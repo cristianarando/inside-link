@@ -59,7 +59,7 @@ export function createDebounceController<T>(
 }
 
 /**
- * Hook que retrasa la actualización de un valor hasta que transcurran `delay` ms sin cambios (300ms por defecto).
+ * Delays updating a reactive value until `delay` ms elapse without changes (default 300ms).
  */
 export function useDebouncedValue<T>(value: T, delay = 300): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);

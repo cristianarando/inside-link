@@ -21,11 +21,11 @@ export async function getAdminSession(customHeaders?: Headers) {
       return sessionData;
     }
   } catch {
-    // Ignorar error de lectura de sesión
+    // Ignore session parsing errors and treat as unauthenticated
   }
 
-  // En desarrollo local antes de configurar credenciales reales de GitHub OAuth,
-  // habilitamos una sesión de vista previa local para poder inspeccionar /admin.
+  // In local dev before GitHub OAuth credentials are configured,
+  // allow a local preview session so /admin routes can be inspected safely.
   if (isLocalDevPreviewBypassEnabled()) {
     const now = new Date();
     return {

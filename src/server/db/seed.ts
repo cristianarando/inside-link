@@ -168,7 +168,7 @@ async function runSeed() {
     },
     {
       id: ulid(),
-      slug: "proyecto-guia-turistica",
+      slug: "travel-guide-app",
       type: "HUB",
       destinationUrl: null,
       redirectStatus: 307,
@@ -185,7 +185,7 @@ async function runSeed() {
           label: "Smart Travel Guide Repository",
           sublabel:
             "Offline-first Next.js & React Native travel discovery monorepo.",
-          url: "https://github.com/cristianarando/guia-turistica",
+          url: "https://github.com/cristianarando/travel-guide-app",
           icon: "github",
           variant: "primary",
         },
@@ -194,7 +194,7 @@ async function runSeed() {
           kind: "button",
           label: "Try Live Demo",
           sublabel: "Interactive map explorer with curated local routes",
-          url: "https://guia-turistica.cristianarando.dev",
+          url: "https://travel-guide.cristianarando.dev",
           icon: "external-link",
           variant: "primary",
         },
@@ -223,7 +223,7 @@ async function runSeed() {
           label: "Run Locally with Docker",
           codeLanguage: "bash",
           codeText:
-            "git clone https://github.com/cristianarando/guia-turistica.git\ncd guia-turistica && pnpm install && pnpm dev",
+            "git clone https://github.com/cristianarando/travel-guide-app.git\ncd travel-guide-app && pnpm install && pnpm dev",
           icon: "code-2",
           variant: "outline",
         },
@@ -231,7 +231,7 @@ async function runSeed() {
           id: "docs",
           kind: "button",
           label: "Architecture & Documentation",
-          url: "https://github.com/cristianarando/guia-turistica/tree/main/docs",
+          url: "https://github.com/cristianarando/travel-guide-app/tree/main/docs",
           icon: "book-open",
           variant: "outline",
         },
@@ -251,7 +251,7 @@ async function runSeed() {
     },
     {
       id: ulid(),
-      slug: "mi-cv",
+      slug: "resume",
       type: "DIRECT",
       destinationUrl: "https://cristianarando.dev/cv",
       redirectStatus: 307,
@@ -367,10 +367,9 @@ async function runSeed() {
     },
     {
       id: ulid(),
-      slug: "presupuesto-confidencial",
+      slug: "confidential-quote",
       type: "DIRECT",
-      destinationUrl:
-        "https://drive.google.com/file/d/demo-presupuesto-hash/view",
+      destinationUrl: "https://drive.google.com/file/d/demo-quote-hash/view",
       redirectStatus: 307,
       forwardQueryParams: false,
       title: "Project Proposal & Quote (Protected)",
@@ -389,7 +388,7 @@ async function runSeed() {
     },
     {
       id: ulid(),
-      slug: "enlace-expirado",
+      slug: "expired-demo",
       type: "DIRECT",
       destinationUrl: "https://meet.google.com/xyz-demo",
       redirectStatus: 307,
@@ -619,7 +618,7 @@ async function runSeed() {
     },
     {
       id: ulid(),
-      slug: "enlace-pausado",
+      slug: "paused-demo",
       type: "DIRECT",
       destinationUrl: "https://example.com/demo",
       redirectStatus: 307,

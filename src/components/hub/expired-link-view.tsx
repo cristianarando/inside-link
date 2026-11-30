@@ -1,4 +1,3 @@
-import React from "react";
 import {
   resolveThemeTokens,
   themeTokensToInlineStyle,
@@ -97,46 +96,4 @@ export function renderExpiredLinkHtml(params: {
   </main>
 </body>
 </html>`;
-}
-
-export function ExpiredLinkView({
-  reason,
-  slug,
-}: {
-  reason: InactiveReason;
-  slug: string;
-}) {
-  const copy = getExpiredLinkCopy(reason);
-  const baseUrl = getPortfolioBaseUrl();
-
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-zinc-50">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900/80 p-8 text-center shadow-2xl">
-        <span className="inline-block rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 font-mono text-xs uppercase tracking-wider text-amber-300">
-          {copy.badge}
-        </span>
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight">
-          {copy.heading}
-        </h1>
-        <p className="mt-1 font-mono text-xs text-zinc-500">/{slug}</p>
-        <p className="mt-3 text-sm leading-relaxed text-zinc-400">
-          {copy.message}
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <a
-            href={baseUrl}
-            className="inline-flex items-center rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-medium text-zinc-950 hover:bg-white"
-          >
-            Go to cristianarando.dev
-          </a>
-          <a
-            href="/"
-            className="inline-flex items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-200 hover:bg-zinc-800"
-          >
-            Browse public links
-          </a>
-        </div>
-      </div>
-    </main>
-  );
 }

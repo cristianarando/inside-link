@@ -100,8 +100,8 @@ export interface UseInfiniteScrollOptions {
 }
 
 /**
- * Hook de Infinite Scroll basado en IntersectionObserver.
- * Devuelve un ref callback para colocar en el elemento centinela al final de la lista.
+ * IntersectionObserver-based Infinite Scroll hook.
+ * Returns a ref callback to attach to the sentinel element at the bottom of a list.
  */
 export function useInfiniteScroll(options: UseInfiniteScrollOptions) {
   const {

@@ -47,9 +47,9 @@ export function escapeHtml(value: string): string {
 }
 
 /**
- * Genera el documento HTML ligero con metadatos Open Graph y Twitter Cards
- * para crawlers de redes sociales (WhatsApp, LinkedIn, X, Discord, Slack, Telegram).
- * Jamás expone la URL de destino privada si el enlace está protegido por PIN.
+ * Renders a lightweight HTML document with Open Graph and Twitter Card metadata
+ * for social preview crawlers (WhatsApp, LinkedIn, X, Discord, Slack, Telegram).
+ * Never exposes the private destination URL when the link is PIN-protected.
  */
 export function renderOpenGraphHtml(link: LinkDTO): string {
   const presentation = buildOgPresentation(link);

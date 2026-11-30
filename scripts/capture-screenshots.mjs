@@ -36,7 +36,7 @@ async function run() {
       title: "Public Links Directory (/)",
     },
     {
-      url: `${baseUrl}/proyecto-guia-turistica`,
+      url: `${baseUrl}/travel-guide-app`,
       output: path.join(screenshotsDir, "hub-preview.png"),
       title: "Project Micro-Landing (Rich HUB)",
     },
@@ -46,12 +46,12 @@ async function run() {
       title: "Admin Login Console",
     },
     {
-      url: `${baseUrl}/presupuesto-confidencial`,
+      url: `${baseUrl}/confidential-quote`,
       output: path.join(screenshotsDir, "pin-protection.png"),
       title: "PIN Protection Interstitial",
     },
     {
-      url: `${baseUrl}/enlace-expirado`,
+      url: `${baseUrl}/expired-demo`,
       output: path.join(screenshotsDir, "expired-link.png"),
       title: "Expired Link Notice (HTTP 410)",
     },
