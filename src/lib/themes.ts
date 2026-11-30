@@ -7,6 +7,9 @@ export const THEME_PRESET_IDS = [
   "solar-amber",
   "crimson-oxide",
   "arctic-mono",
+  "laboratory-teal",
+  "sky-architect",
+  "cosmic-indigo",
 ] as const;
 
 export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
@@ -61,6 +64,28 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePresetDefinition> = {
     description: "Minimalist monochrome zinc-white precision.",
     accentHex: "#f4f4f5",
     accentTextHex: "#09090b",
+  },
+  "laboratory-teal": {
+    id: "laboratory-teal",
+    label: "Laboratory Teal",
+    description:
+      "Calibrated scientific teal calibrated for dark laboratory telemetry.",
+    accentHex: "#14b8a6",
+    accentTextHex: "#042f2e",
+  },
+  "sky-architect": {
+    id: "sky-architect",
+    label: "Sky Architect",
+    description: "Structured sky-blue precision for scheduling and workflows.",
+    accentHex: "#0ea5e9",
+    accentTextHex: "#082f49",
+  },
+  "cosmic-indigo": {
+    id: "cosmic-indigo",
+    label: "Cosmic Indigo",
+    description: "Deep editorial indigo glow crafted for digital identity.",
+    accentHex: "#6366f1",
+    accentTextHex: "#fafafa",
   },
 };
 
@@ -211,7 +236,7 @@ export function isDirectoryLayout(value: unknown): value is DirectoryLayout {
   );
 }
 
-function hexToRgbTuple(hex: string): [number, number, number] {
+export function hexToRgbTuple(hex: string): [number, number, number] {
   const clean = hex.replace(/^#/, "");
   const r = Number.parseInt(clean.slice(0, 2), 16);
   const g = Number.parseInt(clean.slice(2, 4), 16);
@@ -220,6 +245,11 @@ function hexToRgbTuple(hex: string): [number, number, number] {
     return [16, 185, 129];
   }
   return [r, g, b];
+}
+
+export function hexToRgbString(hex: string): string {
+  const [r, g, b] = hexToRgbTuple(hex);
+  return `${r}, ${g}, ${b}`;
 }
 
 function rgbTupleToHex(r: number, g: number, b: number): string {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { normalizeCategorySlug } from "@/lib/categories";
 import {
   isSafeEditorialImageUrl,
+  resolveHubPresetId,
   safeParseHubAppearance,
   type HubAppearance,
 } from "@/lib/hub-appearance";
@@ -284,15 +285,15 @@ export function toPublicLinkDTO(
   const scheduled = isLinkScheduled(row, now);
   const hasPin = row.passwordHash !== null;
   const appearance = safeParseHubAppearance(row.hubAppearanceJson);
+  const canExposePublicVisuals =
+    row.type === "HUB" && row.isPublic && !hasPin && !scheduled;
   const canExposeCover =
-    row.type === "HUB" &&
-    row.isPublic &&
-    !hasPin &&
-    !scheduled &&
+    canExposePublicVisuals &&
     Boolean(
       appearance?.coverImageUrl &&
       isSafeEditorialImageUrl(appearance.coverImageUrl),
     );
+  const categorySlug = toCategory(row.category);
 
   return {
     slug: row.slug,
@@ -300,7 +301,7 @@ export function toPublicLinkDTO(
     type: row.type,
     title: row.title,
     description: row.description,
-    category: toCategory(row.category),
+    category: categorySlug,
     tags: safeJsonArray<string>(row.tagsJson, TagsSchema) ?? [],
     icon: row.icon,
     isPinned: row.isPinned,
@@ -312,6 +313,13 @@ export function toPublicLinkDTO(
     coverImageUrl: canExposeCover ? appearance!.coverImageUrl! : null,
     coverAlt: canExposeCover ? (appearance?.coverAlt ?? null) : null,
     coverFit: canExposeCover ? (appearance?.coverFit ?? "cover") : null,
+    heroArtwork: canExposePublicVisuals
+      ? (appearance?.heroArtwork ?? null)
+      : null,
+    eyebrow: canExposePublicVisuals ? (appearance?.eyebrow ?? null) : null,
+    layoutPreset: canExposePublicVisuals
+      ? resolveHubPresetId(appearance, categorySlug)
+      : null,
   };
 }
 

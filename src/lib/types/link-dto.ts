@@ -2,7 +2,12 @@
  * Link Data Transfer Object (DTO) contracts.
  * Pure client-safe TypeScript interfaces. Never expose `password_hash` or sensitive DB fields.
  */
-import type { HubAppearance, HubCoverFit } from "../hub-appearance";
+import type {
+  HubAppearance,
+  HubCoverFit,
+  HubHeroArtworkId,
+  HubLayoutPresetId,
+} from "../hub-appearance";
 import type { RoutingRule } from "../smart-routing";
 import type {
   CardStyle,
@@ -113,6 +118,9 @@ export interface PublicLinkDTO {
   coverImageUrl?: string | null;
   coverAlt?: string | null;
   coverFit?: HubCoverFit | null;
+  heroArtwork?: HubHeroArtworkId | null;
+  eyebrow?: string | null;
+  layoutPreset?: HubLayoutPresetId | null;
 }
 
 export interface SocialLinkItem {
