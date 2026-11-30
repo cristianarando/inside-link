@@ -1,14 +1,25 @@
 "use client";
 
-import React from "react";
-import { ChevronDown, ChevronRight, Sparkles } from "lucide-react";
-import { HubEditorialCard } from "@/components/hub/hub-landing-view";
-import type { HubAppearance } from "@/lib/hub-appearance";
-import type { LinkCategory } from "@/lib/types/link-dto";
+import React, { useMemo, useState } from "react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  Sparkles,
+} from "lucide-react";
+import { renderHubDocumentHtml } from "@/components/hub/hub-document-renderer";
+import {
+  normalizeHubAppearance,
+  type HubAppearance,
+} from "@/lib/hub-appearance";
 import type { ResolvedThemeTokens } from "@/lib/themes";
+import type { LinkCategory, LinkDTO } from "@/lib/types/link-dto";
 import type { HubLinkItem } from "@/lib/validations/link.schema";
 
-/** Responsive Mobile/Desktop live preview sharing the exact editorial HUB card design. */
+export type PreviewDeviceMode = "mobile" | "tablet" | "desktop";
+
+/** True 1:1 live preview rendering the exact production HUB HTML inside a sandboxed iframe. */
 export function HubLivePreviewPanel({
   open,
   onToggle,
@@ -25,8 +36,8 @@ export function HubLivePreviewPanel({
 }: {
   open: boolean;
   onToggle: () => void;
-  device: "mobile" | "desktop";
-  onDeviceChange: (device: "mobile" | "desktop") => void;
+  device: PreviewDeviceMode;
+  onDeviceChange: (device: PreviewDeviceMode) => void;
   previewThemeTokens: ResolvedThemeTokens;
   category: LinkCategory;
   slug?: string;
@@ -36,6 +47,78 @@ export function HubLivePreviewPanel({
   hubLinks: HubLinkItem[];
   hubAppearance?: HubAppearance | null;
 }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const previewHtml = useMemo(() => {
+    if (!open) return "";
+    const normalizedAppearance = normalizeHubAppearance(hubAppearance);
+    const cleanSlug = slug?.trim() || "preview-hub";
+    const dto: LinkDTO = {
+      id: "preview",
+      slug: cleanSlug,
+      shortUrl: `https://links.cristianarando.dev/${cleanSlug}`,
+      type: "HUB",
+      destinationUrl: null,
+      redirectStatus: 307,
+      forwardQueryParams: false,
+      hubLinks,
+      title: title.trim() || "Untitled HUB",
+      description: description.trim() || null,
+      ogImageUrl: null,
+      ogMode: "auto",
+      category,
+      tags: tags ?? [],
+      icon: "link",
+      isActive: true,
+      isPublic: true,
+      isPinned: false,
+      sortOrder: 0,
+      isNoindex: false,
+      hasPin: false,
+      isScheduled: false,
+      startsAt: null,
+      isExpired: false,
+      expiresAt: null,
+      expiredRedirectUrl: null,
+      maxClicks: null,
+      clicksCount: 0,
+      isCloaked: false,
+      theme: null,
+      hubAppearance: normalizedAppearance,
+      routingRules: [],
+      healthStatus: null,
+      healthStatusCode: null,
+      healthLatencyMs: null,
+      healthCheckedAt: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+
+    return renderHubDocumentHtml(dto, {
+      themeTokens: previewThemeTokens,
+      previewMode: true,
+    });
+  }, [
+    open,
+    hubAppearance,
+    slug,
+    hubLinks,
+    title,
+    description,
+    category,
+    tags,
+    previewThemeTokens,
+  ]);
+
+  const frameWidthClass =
+    device === "mobile"
+      ? "w-[390px] max-w-full"
+      : device === "tablet"
+        ? "w-[768px] max-w-full"
+        : "w-full";
+
+  const frameHeightClass = expanded ? "h-[78vh]" : "h-[540px]";
+
   return (
     <div className="rounded-xl border border-zinc-800/90 bg-[#111114]/60">
       <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
@@ -51,61 +134,65 @@ export function HubLivePreviewPanel({
             <ChevronRight className="h-4 w-4 text-zinc-400" />
           )}
           <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-          Live HUB Preview
+          1:1 Production HUB Preview
         </button>
 
         {open && (
-          <div className="inline-flex rounded-lg border border-zinc-800 bg-[#09090b] p-0.5 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-zinc-800 bg-[#09090b] p-0.5 text-[11px]">
+              {(
+                [
+                  { id: "mobile", label: "Mobile (390px)" },
+                  { id: "tablet", label: "Tablet (768px)" },
+                  { id: "desktop", label: "Desktop" },
+                ] as const
+              ).map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => onDeviceChange(mode.id)}
+                  className={`cursor-pointer rounded-md px-2 py-1 ${
+                    device === mode.id
+                      ? "bg-zinc-800 text-white"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
-              onClick={() => onDeviceChange("mobile")}
-              className={`cursor-pointer rounded-md px-2 py-1 ${
-                device === "mobile" ? "bg-zinc-800 text-white" : "text-zinc-400"
-              }`}
+              onClick={() => setExpanded((prev) => !prev)}
+              aria-label={
+                expanded ? "Collapse preview height" : "Expand preview height"
+              }
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-800 bg-[#09090b] px-2 py-1 text-[11px] text-zinc-300 hover:border-zinc-700 hover:text-white"
             >
-              Mobile (375px)
-            </button>
-            <button
-              type="button"
-              onClick={() => onDeviceChange("desktop")}
-              className={`cursor-pointer rounded-md px-2 py-1 ${
-                device === "desktop"
-                  ? "bg-zinc-800 text-white"
-                  : "text-zinc-400"
-              }`}
-            >
-              Desktop
+              {expanded ? (
+                <>
+                  <Minimize2 className="h-3 w-3" /> Compact
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3 w-3" /> Tall
+                </>
+              )}
             </button>
           </div>
         )}
       </div>
 
       {open && (
-        <div className="border-t border-zinc-800/80 p-3.5">
-          <div
-            style={{
-              backgroundColor: previewThemeTokens.canvasHex,
-              backgroundImage: `radial-gradient(ellipse 80% 45% at 50% -10%, rgba(${previewThemeTokens.accentRgb}, ${previewThemeTokens.glowAlpha}), transparent 70%)`,
-            }}
-            className="rounded-xl border border-zinc-800/70 p-3 sm:p-4"
-          >
-            <div
-              className={`mx-auto w-full ${
-                device === "mobile" ? "max-w-[375px]" : "max-w-[660px]"
-              }`}
-            >
-              <HubEditorialCard
-                title={title.trim() || "Untitled HUB"}
-                description={description.trim() || null}
-                slug={slug?.trim() || undefined}
-                category={category}
-                tags={tags ?? []}
-                hubLinks={hubLinks}
-                hubAppearance={hubAppearance}
-                tokens={previewThemeTokens}
-                compactPreview
-              />
-            </div>
+        <div className="border-t border-zinc-800/80 bg-[#06070a] p-3">
+          <div className="flex justify-center overflow-x-auto">
+            <iframe
+              title="Live 1:1 HUB Preview"
+              srcDoc={previewHtml}
+              sandbox="allow-scripts"
+              className={`${frameWidthClass} ${frameHeightClass} rounded-xl border border-zinc-800 bg-[#09090b] transition-all`}
+            />
           </div>
         </div>
       )}

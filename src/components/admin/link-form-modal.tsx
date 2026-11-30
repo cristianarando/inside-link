@@ -53,7 +53,12 @@ import {
   type SlugStatusState,
 } from "./link-form/destination-and-slug-fields";
 import { HubAppearanceSection } from "./link-form/hub-appearance-section";
-import { HubLivePreviewPanel } from "./link-form/hub-live-preview-panel";
+import { HubGalleryEditor } from "./link-form/hub-gallery-editor";
+import {
+  HubLivePreviewPanel,
+  type PreviewDeviceMode,
+} from "./link-form/hub-live-preview-panel";
+import { HubTechStackEditor } from "./link-form/hub-tech-stack-editor";
 import {
   HubThemeOverrideSection,
   IframeCloakingSection,
@@ -133,10 +138,11 @@ export function LinkFormModal({
   const [sortOrderInput, setSortOrderInput] = useState<string>("0");
   const [isNoindex, setIsNoindex] = useState(false);
   const [hubPreviewOpen, setHubPreviewOpen] = useState(false);
-  const [hubPreviewDevice, setHubPreviewDevice] = useState<
-    "mobile" | "desktop"
-  >("mobile");
+  const [hubPreviewDevice, setHubPreviewDevice] =
+    useState<PreviewDeviceMode>("desktop");
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [techStackOpen, setTechStackOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [hubAppearance, setHubAppearance] = useState<HubAppearance>({});
   const [pinInput, setPinInput] = useState("");
   const [clearExistingPin, setClearExistingPin] = useState(false);
@@ -254,6 +260,8 @@ export function LinkFormModal({
       setThemeGlowIntensity(override?.glowIntensity ?? "");
       setHubAppearance(sourceLink.hubAppearance ?? {});
       setAppearanceOpen(Boolean(sourceLink.hubAppearance));
+      setTechStackOpen(Boolean(sourceLink.hubAppearance?.techStack?.length));
+      setGalleryOpen(Boolean(sourceLink.hubAppearance?.gallery?.length));
       setOgMode(
         sourceLink.ogMode ?? (sourceLink.ogImageUrl ? "custom" : "auto"),
       );
@@ -278,6 +286,8 @@ export function LinkFormModal({
       setIsNoindex(false);
       setHubPreviewOpen(false);
       setAppearanceOpen(false);
+      setTechStackOpen(false);
+      setGalleryOpen(false);
       setHubAppearance({});
       setScheduleOpen(false);
       setStartsAtInput("");
@@ -606,13 +616,19 @@ export function LinkFormModal({
       ? `Duplicate /${duplicateFrom.slug}`
       : "Create New Short Link";
 
+  const parsedTagsList = tagsText
+    .split(",")
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 10);
+
   return (
     <DialogModal
       open={open}
       onClose={onClose}
       title={modalTitle}
       description={`Configure a direct redirect or a Rich HUB micro-landing for ${canonicalHost}.`}
-      maxWidthClass="max-w-2xl"
+      maxWidthClass={type === "HUB" ? "max-w-4xl" : "max-w-2xl"}
     >
       <form
         onSubmit={(e) => {
@@ -726,6 +742,27 @@ export function LinkFormModal({
               appearance={hubAppearance}
               onChange={setHubAppearance}
               customOgImageUrl={ogMode === "custom" ? ogImageUrl : ""}
+              themePreset={themePreset}
+              onThemePresetChange={setThemePreset}
+              themeAccentHex={themeAccentHex}
+              onThemeAccentHexChange={setThemeAccentHex}
+            />
+            <HubTechStackEditor
+              open={techStackOpen}
+              onToggle={() => setTechStackOpen((prev) => !prev)}
+              items={hubAppearance.techStack ?? []}
+              tags={parsedTagsList}
+              onChange={(techStack) =>
+                setHubAppearance((prev) => ({ ...prev, techStack }))
+              }
+            />
+            <HubGalleryEditor
+              open={galleryOpen}
+              onToggle={() => setGalleryOpen((prev) => !prev)}
+              items={hubAppearance.gallery ?? []}
+              onChange={(gallery) =>
+                setHubAppearance((prev) => ({ ...prev, gallery }))
+              }
             />
             <HubLinksEditor items={hubLinks} onChange={setHubLinks} />
             <HubLivePreviewPanel
@@ -738,11 +775,7 @@ export function LinkFormModal({
               slug={slugInput}
               title={title}
               description={description}
-              tags={tagsText
-                .split(",")
-                .map((t) => t.trim().toLowerCase())
-                .filter(Boolean)
-                .slice(0, 10)}
+              tags={parsedTagsList}
               hubLinks={hubLinks}
               hubAppearance={hubAppearance}
             />

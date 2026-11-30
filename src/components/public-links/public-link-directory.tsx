@@ -401,10 +401,9 @@ export function PublicLinkDirectory({
       visibleItems.some(
         (item) =>
           item.type === "HUB" &&
-          item.category === "project" &&
           !item.hasPin &&
           !item.isScheduled &&
-          Boolean(item.coverImageUrl),
+          Boolean(item.heroArtwork || item.coverImageUrl),
       ),
     [visibleItems],
   );

@@ -1,18 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  ArrowUpRight,
-  Check,
-  Clock,
-  Copy,
-  Lock,
-  Pin,
-  Sparkles,
-} from "lucide-react";
+import { ArrowUpRight, Check, Clock, Copy, Lock, Pin } from "lucide-react";
+import { HeroArtworkThumb } from "@/components/hub/hero-artwork-thumb";
 import { LinkIcon } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/primitives";
-import { resolveThemeTokens, type DirectoryLayout } from "@/lib/themes";
+import {
+  resolveThemeTokens,
+  type DirectoryLayout,
+  type ResolvedThemeTokens,
+} from "@/lib/themes";
 import type { PublicLinkDTO, SiteSettingsDTO } from "@/lib/types/link-dto";
 import { cn } from "@/lib/utils";
 
@@ -51,12 +48,6 @@ function PublicCardActions({
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      {item.type === "HUB" ? (
-        <Badge variant="violet">
-          <Sparkles className="h-3 w-3" />
-          HUB
-        </Badge>
-      ) : null}
       {item.hasPin ? (
         <Badge variant="amber">
           <Lock className="h-3 w-3" />
@@ -68,7 +59,7 @@ function PublicCardActions({
         onClick={(e) => onCopy(e, item)}
         aria-label={`Copy short link for ${item.title}`}
         title="Copy short link"
-        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-zinc-800 bg-[var(--il-canvas)]/80 text-zinc-400 transition hover:border-[rgba(var(--il-accent-rgb),0.45)] hover:text-[var(--il-accent-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition hover:border-[rgba(var(--il-accent-rgb),0.45)] hover:text-[var(--il-accent-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
       >
         {isCopied ? (
           <Check className="h-3.5 w-3.5 text-[var(--il-accent)]" />
@@ -76,8 +67,265 @@ function PublicCardActions({
           <Copy className="h-3.5 w-3.5" />
         )}
       </button>
-      <ArrowUpRight className="h-4 w-4 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--il-accent-muted)]" />
+      <ArrowUpRight className="h-4 w-4 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--il-accent-muted)]" />
     </div>
+  );
+}
+
+function HubVisualMedia({
+  item,
+  imgFailed,
+  onImgError,
+  className = "",
+}: {
+  item: PublicLinkDTO;
+  imgFailed: boolean;
+  onImgError: () => void;
+  className?: string;
+}) {
+  if (item.heroArtwork) {
+    return (
+      <div
+        className={cn(
+          "relative aspect-[16/9] w-full overflow-hidden bg-[#04060a]",
+          className,
+        )}
+      >
+        <HeroArtworkThumb artworkId={item.heroArtwork} uid={item.slug} />
+      </div>
+    );
+  }
+
+  if (item.coverImageUrl && !imgFailed) {
+    return (
+      <div
+        className={cn(
+          "relative aspect-[16/9] w-full overflow-hidden",
+          item.coverFit === "contain" ? "bg-[#06070b]" : "bg-[#0c0c10]",
+          className,
+        )}
+      >
+        <img
+          src={item.coverImageUrl}
+          alt={item.coverAlt?.trim() || `${item.title} preview`}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy={
+            item.coverImageUrl.startsWith("https://")
+              ? "no-referrer"
+              : undefined
+          }
+          onError={onImgError}
+          className={cn(
+            "h-full w-full transition duration-300 group-hover:scale-[1.02]",
+            item.coverFit === "contain" ? "object-contain" : "object-cover",
+          )}
+        />
+      </div>
+    );
+  }
+
+  return null;
+}
+
+function buildItemThemeStyle(
+  settings: SiteSettingsDTO,
+  item: PublicLinkDTO,
+): { tokens: ResolvedThemeTokens | null; style?: React.CSSProperties } {
+  const tokens = item.theme ? resolveThemeTokens(settings, item.theme) : null;
+  if (!tokens) return { tokens: null };
+  return {
+    tokens,
+    style: {
+      "--il-accent": tokens.accentHex,
+      "--il-accent-rgb": tokens.accentRgb,
+      "--il-accent-muted": tokens.accentMutedHex,
+    } as React.CSSProperties,
+  };
+}
+
+/** Compact sleek card for utility DIRECT links (GitHub, LinkedIn, CV, Portfolio, Reading Paths, etc.). */
+export function CompactDirectLinkCard({
+  item,
+  isCopied,
+  fullRow = false,
+  onCopy,
+}: {
+  item: PublicLinkDTO;
+  isCopied: boolean;
+  fullRow?: boolean;
+  onCopy: (e: React.MouseEvent<HTMLButtonElement>, item: PublicLinkDTO) => void;
+}) {
+  return (
+    <a
+      href={`/${item.slug}`}
+      className={cn(
+        "group relative flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-white/[0.075] bg-white/[0.02] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.4)] hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
+        fullRow && "col-span-full",
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-zinc-300 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
+          <LinkIcon name={item.icon} className="h-4 w-4" />
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <h3 className="truncate text-sm font-medium text-zinc-100 group-hover:text-white">
+              {item.title}
+            </h3>
+            <span className="font-mono text-[11px] text-zinc-500">
+              /{item.slug}
+            </span>
+            {item.isPinned ? (
+              <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-[var(--il-accent-muted)]">
+                <Pin className="h-2.5 w-2.5" />
+                Featured
+              </span>
+            ) : null}
+          </div>
+          {item.description ? (
+            <p className="mt-0.5 truncate text-xs text-zinc-400">
+              {item.description}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <PublicCardActions item={item} isCopied={isCopied} onCopy={onCopy} />
+    </a>
+  );
+}
+
+/** Wide horizontal showcase card for Flagship Spotlight project HUBs in Grouped mode. */
+function HorizontalSpotlightHubCard({
+  item,
+  settings,
+  isCopied,
+  activeTag,
+  showThumbnails,
+  onCopy,
+  onTagClick,
+}: {
+  item: PublicLinkDTO;
+  settings: SiteSettingsDTO;
+  isCopied: boolean;
+  activeTag: string;
+  showThumbnails: boolean;
+  onCopy: (e: React.MouseEvent<HTMLButtonElement>, item: PublicLinkDTO) => void;
+  onTagClick: (e: React.MouseEvent<HTMLButtonElement>, tag: string) => void;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const { tokens, style } = buildItemThemeStyle(settings, item);
+  const hasVisual = Boolean(
+    showThumbnails &&
+    !item.hasPin &&
+    !item.isScheduled &&
+    (item.heroArtwork || (item.coverImageUrl && !imgFailed)),
+  );
+
+  return (
+    <a
+      href={`/${item.slug}`}
+      style={style}
+      className="group relative col-span-full grid min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-white/[0.1] bg-[color-mix(in_srgb,var(--il-card)_82%,transparent)] transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)] md:grid-cols-12"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-80 transition group-hover:opacity-100"
+        style={{
+          background: `radial-gradient(ellipse 75% 75% at 100% 0%, rgba(${tokens?.accentRgb ?? "var(--il-accent-rgb)"}, 0.14), transparent 65%)`,
+        }}
+      />
+
+      {hasVisual ? (
+        <div className="relative border-b border-white/[0.07] md:col-span-6 md:border-b-0 md:border-r lg:col-span-7">
+          <HubVisualMedia
+            item={item}
+            imgFailed={imgFailed}
+            onImgError={() => setImgFailed(true)}
+            className="h-full md:aspect-auto md:min-h-[240px]"
+          />
+        </div>
+      ) : null}
+
+      <div
+        className={cn(
+          "relative flex min-w-0 flex-col justify-between gap-4 p-5 sm:p-6",
+          hasVisual ? "md:col-span-6 lg:col-span-5" : "md:col-span-12",
+        )}
+      >
+        <div className="space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[var(--il-accent-muted)]">
+                {item.isPinned ? (
+                  <Pin className="h-3 w-3 text-[var(--il-accent)]" />
+                ) : (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--il-accent)]"
+                    aria-hidden="true"
+                  />
+                )}
+                {item.eyebrow?.trim() || "Featured Engineering HUB"}
+              </span>
+            </div>
+            <PublicCardActions
+              item={item}
+              isCopied={isCopied}
+              onCopy={onCopy}
+            />
+          </div>
+
+          <div>
+            <h3 className="text-lg font-semibold tracking-tight text-white sm:text-xl">
+              {item.title}
+            </h3>
+            <p className="mt-0.5 font-mono text-xs text-zinc-500">
+              /{item.slug}
+            </p>
+          </div>
+
+          {item.description ? (
+            <p className="line-clamp-3 text-sm leading-relaxed text-zinc-300/90">
+              {item.description}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          {item.tags.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {item.tags.slice(0, 4).map((tag) => {
+                const isSelectedTag =
+                  activeTag.toLowerCase() === tag.toLowerCase();
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={(e) => onTagClick(e, tag)}
+                    className={cn(
+                      "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
+                      isSelectedTag
+                        ? "il-accent-pill border"
+                        : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200",
+                    )}
+                  >
+                    #{tag}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <span />
+          )}
+
+          <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[var(--il-accent-muted)]">
+            Open showcase →
+          </span>
+        </div>
+      </div>
+    </a>
   );
 }
 
@@ -106,24 +354,9 @@ export function PublicLinkCard({
   onTagClick: (e: React.MouseEvent<HTMLButtonElement>, tag: string) => void;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const isBentoSpotlight = allowWideBentoSpotlight && item.isPinned;
-  const itemTokens = item.theme
-    ? resolveThemeTokens(settings, item.theme)
-    : null;
-  const cardAccentStyle = itemTokens
-    ? ({
-        "--card-accent-rgb": itemTokens.accentRgb,
-      } as React.CSSProperties)
-    : undefined;
-  const showCoverThumb = Boolean(
-    showThumbnails &&
-    !imgFailed &&
-    layout !== "list" &&
-    item.type === "HUB" &&
-    item.category === "project" &&
-    !item.hasPin &&
-    !item.isScheduled &&
-    item.coverImageUrl,
+  const { tokens, style: cardAccentStyle } = buildItemThemeStyle(
+    settings,
+    item,
   );
 
   if (layout === "list") {
@@ -131,10 +364,10 @@ export function PublicLinkCard({
       <a
         href={`/${item.slug}`}
         style={cardAccentStyle}
-        className="il-themed-card group relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border px-4 py-3.5 transition hover:-translate-y-0.5 sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+        className="group relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-white/[0.08] bg-[color-mix(in_srgb,var(--il-card)_78%,transparent)] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.45)] sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
       >
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-[var(--il-canvas)] text-zinc-200 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-zinc-200 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
             <LinkIcon name={item.icon} className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -175,54 +408,55 @@ export function PublicLinkCard({
     );
   }
 
+  // Tier 3: Utility DIRECT links stay compact and sleek across Bento & Grid
+  if (item.type === "DIRECT" && !item.isPinned) {
+    return (
+      <CompactDirectLinkCard item={item} isCopied={isCopied} onCopy={onCopy} />
+    );
+  }
+
+  const isBentoSpotlight =
+    allowWideBentoSpotlight && item.isPinned && item.type === "HUB";
+  const showVisual = Boolean(
+    showThumbnails &&
+    item.type === "HUB" &&
+    !item.hasPin &&
+    !item.isScheduled &&
+    (item.heroArtwork || (item.coverImageUrl && !imgFailed)),
+  );
+
   return (
     <a
       href={`/${item.slug}`}
       style={cardAccentStyle}
       className={cn(
-        "il-themed-card group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
-        showCoverThumb
-          ? isBentoSpotlight
-            ? "border-[rgba(var(--il-accent-rgb),0.32)] sm:col-span-2"
-            : ""
-          : isBentoSpotlight
-            ? "border-[rgba(var(--il-accent-rgb),0.32)] p-5 sm:col-span-2 sm:p-6"
-            : "p-4 sm:p-5",
+        "group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.085] bg-[color-mix(in_srgb,var(--il-card)_82%,transparent)] transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
+        isBentoSpotlight ? "sm:col-span-2" : "",
+        !showVisual && (isBentoSpotlight ? "p-5 sm:p-6" : "p-4 sm:p-5"),
       )}
     >
       {isBentoSpotlight ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-90 transition group-hover:opacity-100"
+          className="pointer-events-none absolute inset-0 opacity-85 transition group-hover:opacity-100"
           style={{
-            background: `radial-gradient(ellipse 85% 75% at 100% 0%, rgba(${itemTokens?.accentRgb ?? "var(--il-accent-rgb)"}, 0.14), transparent 65%)`,
+            background: `radial-gradient(ellipse 85% 75% at 100% 0%, rgba(${tokens?.accentRgb ?? "var(--il-accent-rgb)"}, 0.14), transparent 65%)`,
           }}
         />
       ) : null}
 
-      {showCoverThumb ? (
+      {showVisual ? (
         <div
           className={cn(
-            "relative aspect-[16/9] w-full overflow-hidden border-b border-zinc-800/80",
-            isBentoSpotlight ? "max-h-60" : "max-h-44",
-            item.coverFit === "contain" ? "bg-[#050507]" : "bg-[#0c0c10]",
+            "relative w-full overflow-hidden border-b border-white/[0.07]",
+            isBentoSpotlight ? "max-h-60" : "max-h-48",
           )}
         >
-          <img
-            src={item.coverImageUrl!}
-            alt={item.coverAlt?.trim() || `${item.title} preview`}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy={
-              item.coverImageUrl!.startsWith("https://")
-                ? "no-referrer"
-                : undefined
-            }
-            onError={() => setImgFailed(true)}
-            className={cn(
-              "h-full w-full transition duration-300 group-hover:scale-[1.02]",
-              item.coverFit === "contain" ? "object-contain" : "object-cover",
-            )}
+          <HubVisualMedia
+            item={item}
+            imgFailed={imgFailed}
+            onImgError={() => setImgFailed(true)}
+            className="h-full"
           />
         </div>
       ) : null}
@@ -230,41 +464,42 @@ export function PublicLinkCard({
       <div
         className={cn(
           "relative flex min-w-0 flex-1 flex-col justify-between",
-          showCoverThumb && (isBentoSpotlight ? "p-5 sm:p-6" : "p-4 sm:p-5"),
+          showVisual && (isBentoSpotlight ? "p-5 sm:p-6" : "p-4 sm:p-5"),
         )}
       >
         <div className="relative min-w-0">
           <div className="flex items-start justify-between gap-2.5">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span
-                className={cn(
-                  "flex shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-[var(--il-canvas)] text-zinc-200 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]",
-                  isBentoSpotlight ? "h-11 w-11" : "h-10 w-10",
-                )}
-              >
-                <LinkIcon name={item.icon} className="h-5 w-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <h3
-                    className={cn(
-                      "truncate font-semibold text-zinc-100 group-hover:text-white",
-                      isBentoSpotlight ? "text-base" : "text-sm",
-                    )}
-                  >
-                    {item.title}
-                  </h3>
-                  {item.isPinned ? (
-                    <span className="il-accent-pill inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium">
-                      <Pin className="h-2.5 w-2.5" />
-                      Featured
-                    </span>
-                  ) : null}
+            <div className="min-w-0 flex-1 space-y-1">
+              {item.eyebrow || item.type === "HUB" ? (
+                <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--il-accent-muted)]">
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--il-accent)]"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {item.eyebrow?.trim() || "Interactive HUB"}
+                  </span>
                 </div>
-                <p className="truncate font-mono text-xs text-zinc-400">
-                  /{item.slug}
-                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                <h3
+                  className={cn(
+                    "truncate font-semibold tracking-tight text-zinc-100 group-hover:text-white",
+                    isBentoSpotlight ? "text-lg" : "text-base",
+                  )}
+                >
+                  {item.title}
+                </h3>
+                {item.isPinned ? (
+                  <span className="il-accent-pill inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-medium">
+                    <Pin className="h-2.5 w-2.5" />
+                    Featured
+                  </span>
+                ) : null}
               </div>
+              <p className="truncate font-mono text-[11px] text-zinc-500">
+                /{item.slug}
+              </p>
             </div>
 
             <PublicCardActions
@@ -286,7 +521,7 @@ export function PublicLinkCard({
           {item.description ? (
             <p
               className={cn(
-                "mt-3 text-xs leading-relaxed text-zinc-300/90",
+                "mt-2.5 text-xs leading-relaxed text-zinc-400",
                 isBentoSpotlight ? "line-clamp-3" : "line-clamp-2",
               )}
             >
@@ -296,8 +531,8 @@ export function PublicLinkCard({
         </div>
 
         {item.tags.length > 0 ? (
-          <div className="relative mt-3 flex flex-wrap gap-1.5 pt-2">
-            {item.tags.slice(0, isBentoSpotlight ? 6 : 4).map((tag) => {
+          <div className="relative mt-3.5 flex flex-wrap gap-1.5 pt-1">
+            {item.tags.slice(0, isBentoSpotlight ? 5 : 3).map((tag) => {
               const isSelectedTag =
                 activeTag.toLowerCase() === tag.toLowerCase();
               return (
@@ -309,7 +544,7 @@ export function PublicLinkCard({
                     "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
                     isSelectedTag
                       ? "il-accent-pill border"
-                      : "border-zinc-800/80 bg-[var(--il-canvas)]/80 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200",
+                      : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200",
                   )}
                 >
                   #{tag}
@@ -323,7 +558,7 @@ export function PublicLinkCard({
   );
 }
 
-/** Renders editorial category sections when `directoryLayout === "grouped"`. */
+/** Renders editorial category sections with 3-tier hierarchy when `directoryLayout === "grouped"`. */
 export function GroupedCategorySections({
   sections,
   settings,
@@ -344,55 +579,105 @@ export function GroupedCategorySections({
   onTagClick: (e: React.MouseEvent<HTMLButtonElement>, tag: string) => void;
 }) {
   return (
-    <div className="space-y-8">
-      {sections.map((section) => (
-        <section
-          key={section.slug}
-          aria-labelledby={`section-heading-${section.slug}`}
-          className="space-y-3"
-        >
-          <div className="flex flex-col gap-1 border-b border-zinc-800/70 pb-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-[var(--il-canvas)] text-[var(--il-accent)]">
-                <LinkIcon name={section.icon} className="h-3.5 w-3.5" />
-              </span>
-              <div>
-                <h2
-                  id={`section-heading-${section.slug}`}
-                  className="text-sm font-semibold tracking-tight text-white sm:text-base"
-                >
-                  {section.label}
-                </h2>
-                {section.description ? (
-                  <p className="text-xs text-zinc-400">{section.description}</p>
-                ) : null}
-              </div>
-            </div>
-            <span className="self-start rounded-full border border-zinc-800 bg-[var(--il-canvas)] px-2.5 py-0.5 font-mono text-[11px] text-zinc-400 sm:self-center">
-              {section.items.length}{" "}
-              {section.items.length === 1 ? "item" : "items"}
-            </span>
-          </div>
+    <div className="space-y-10">
+      {sections.map((section) => {
+        const hubItems = section.items.filter((i) => i.type === "HUB");
+        const directItems = section.items.filter((i) => i.type === "DIRECT");
+        const featuredSpotlight =
+          hubItems.find((i) => i.isPinned) ??
+          (hubItems.length === 1 ? hubItems[0] : undefined);
+        const gridHubs = featuredSpotlight
+          ? hubItems.filter((i) => i.slug !== featuredSpotlight.slug)
+          : hubItems;
+        const singleDirectOnly =
+          hubItems.length === 0 && directItems.length === 1;
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {section.items.map((item) => (
-              <PublicLinkCard
-                key={item.slug}
-                item={item}
-                layout="grouped"
-                settings={settings}
-                canonicalHost={canonicalHost}
-                isCopied={copiedSlug === item.slug}
-                activeTag={activeTag}
-                allowWideBentoSpotlight={false}
-                showThumbnails={showThumbnails}
-                onCopy={onCopy}
-                onTagClick={onTagClick}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+        return (
+          <section
+            key={section.slug}
+            aria-labelledby={`section-heading-${section.slug}`}
+            className="space-y-4"
+          >
+            <div className="flex flex-col gap-1 border-b border-white/[0.07] pb-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-[var(--il-accent)]">
+                  <LinkIcon name={section.icon} className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2
+                    id={`section-heading-${section.slug}`}
+                    className="text-base font-semibold tracking-tight text-white"
+                  >
+                    {section.label}
+                  </h2>
+                  {section.description ? (
+                    <p className="text-xs text-zinc-400">
+                      {section.description}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <span className="self-start rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 font-mono text-[11px] text-zinc-400 sm:self-center">
+                {section.items.length}{" "}
+                {section.items.length === 1 ? "item" : "items"}
+              </span>
+            </div>
+
+            {hubItems.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {featuredSpotlight ? (
+                  <HorizontalSpotlightHubCard
+                    key={featuredSpotlight.slug}
+                    item={featuredSpotlight}
+                    settings={settings}
+                    isCopied={copiedSlug === featuredSpotlight.slug}
+                    activeTag={activeTag}
+                    showThumbnails={showThumbnails}
+                    onCopy={onCopy}
+                    onTagClick={onTagClick}
+                  />
+                ) : null}
+                {gridHubs.map((item) => (
+                  <PublicLinkCard
+                    key={item.slug}
+                    item={item}
+                    layout="grouped"
+                    settings={settings}
+                    canonicalHost={canonicalHost}
+                    isCopied={copiedSlug === item.slug}
+                    activeTag={activeTag}
+                    allowWideBentoSpotlight={false}
+                    showThumbnails={showThumbnails}
+                    onCopy={onCopy}
+                    onTagClick={onTagClick}
+                  />
+                ))}
+              </div>
+            ) : null}
+
+            {directItems.length > 0 ? (
+              <div
+                className={cn(
+                  "grid gap-3",
+                  singleDirectOnly
+                    ? "grid-cols-1"
+                    : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+                )}
+              >
+                {directItems.map((item) => (
+                  <CompactDirectLinkCard
+                    key={item.slug}
+                    item={item}
+                    isCopied={copiedSlug === item.slug}
+                    fullRow={singleDirectOnly}
+                    onCopy={onCopy}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </section>
+        );
+      })}
     </div>
   );
 }
