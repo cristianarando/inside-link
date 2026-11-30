@@ -55,7 +55,7 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="bg-obsidian-glow flex min-h-screen items-center justify-center p-4 text-zinc-100 selection:bg-emerald-500/25 selection:text-emerald-200">
+    <main className="bg-obsidian-glow flex min-h-screen items-center justify-center p-4 text-zinc-100 selection:bg-emerald-500/25 selection:text-emerald-200">
       <div className="obsidian-surface-elevated w-full max-w-sm rounded-2xl border border-zinc-800/90 p-8 backdrop-blur-xl">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
@@ -105,6 +105,6 @@ export default function LoginForm() {
           </a>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

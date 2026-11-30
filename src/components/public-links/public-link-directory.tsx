@@ -725,13 +725,13 @@ export function PublicLinkDirectory({
             </div>
           </div>
 
-          <div className="relative w-full lg:w-72">
+          <div className="relative w-full shrink-0 lg:w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <Input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search projects, slugs, or tags..."
+              placeholder="Search links, slugs, or tags..."
               aria-label="Search public directory"
               className="pl-9"
             />
