@@ -152,7 +152,7 @@ describe("RFC 9110 Accept-Language Routing, Templates & Loop Guard", () => {
           type: "DIRECT",
           destinationUrl: "https://links.cristianarando.dev/loop-test",
         }),
-      ).rejects.toMatchObject<Partial<LinkServiceError>>({
+      ).rejects.toMatchObject({
         code: "VALIDATION_ERROR",
       });
     } finally {
