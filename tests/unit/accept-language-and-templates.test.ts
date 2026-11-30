@@ -9,10 +9,7 @@ import {
 } from "@/lib/hub-templates";
 import { evaluateSmartRouting, type RoutingRule } from "@/lib/smart-routing";
 import * as schema from "@/server/db/schema";
-import {
-  createLinkService,
-  LinkServiceError,
-} from "@/server/services/link.service";
+import { createLinkService } from "@/server/services/link.service";
 
 const CV_RULES: RoutingRule[] = [
   {
