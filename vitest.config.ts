@@ -10,6 +10,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    pool: "threads",
     include: ["tests/**/*.test.ts", "tests/e2e/**/*.spec.ts"],
     coverage: {
       reporter: ["text", "json", "html"],

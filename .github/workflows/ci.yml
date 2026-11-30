@@ -27,10 +27,31 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Restore Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'next.config.ts') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-
+            ${{ runner.os }}-nextjs-
       - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm exec next typegen
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - name: Generate Next.js route types
+        run: pnpm exec next typegen
+      - name: Run format, lint, and typecheck concurrently
+        shell: bash
+        run: |
+          pnpm format:check & p1=$!
+          pnpm lint & p2=$!
+          pnpm typecheck & p3=$!
+          rc=0
+          wait $p1 || rc=$?
+          wait $p2 || rc=$?
+          wait $p3 || rc=$?
+          exit $rc
+      - name: Run test suite
+        run: pnpm test
+      - name: Build production bundle
+        env:
+          SKIP_BUILD_TYPECHECK: "1"
+        run: pnpm build

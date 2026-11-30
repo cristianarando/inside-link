@@ -15,7 +15,8 @@
     "db:seed": "tsx src/server/db/seed.ts",
     "lint": "eslint src tests",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" eslint.config.mjs",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" eslint.config.mjs"
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" eslint.config.mjs",
+    "verify:ci": "pnpm format:check && pnpm lint && pnpm exec next typegen && pnpm typecheck && pnpm test"
   },
   "dependencies": {
     "@libsql/client": "^0.15.2",
