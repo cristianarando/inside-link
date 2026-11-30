@@ -18,7 +18,7 @@ export const links = sqliteTable(
     redirectStatus: integer("redirect_status").notNull().default(307),
     forwardQueryParams: integer("forward_query_params", { mode: "boolean" })
       .notNull()
-      .default(true),
+      .default(false),
     hubLinksJson: text("hub_links_json"),
     title: text("title").notNull(),
     description: text("description"),
@@ -34,6 +34,10 @@ export const links = sqliteTable(
       .notNull()
       .default(false),
     isPinned: integer("is_pinned", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isNoindex: integer("is_noindex", { mode: "boolean" })
       .notNull()
       .default(false),
     passwordHash: text("password_hash"),
@@ -56,15 +60,39 @@ export const links = sqliteTable(
   },
   (table) => [
     uniqueIndex("idx_links_slug_unique").on(table.slug),
-    index("idx_links_admin_cursor").on(table.isPinned, table.id),
-    index("idx_links_public_cursor").on(
+    index("idx_links_admin_sort_cursor").on(table.sortOrder, table.id),
+    index("idx_links_public_sort_cursor").on(
       table.isPublic,
       table.isActive,
-      table.isPinned,
+      table.sortOrder,
       table.id,
     ),
-    index("idx_links_category").on(table.category, table.isPinned, table.id),
+    index("idx_links_category_sort_cursor").on(
+      table.category,
+      table.sortOrder,
+      table.id,
+    ),
   ],
+);
+
+export const categories = sqliteTable(
+  "categories",
+  {
+    slug: text("slug").primaryKey(),
+    label: text("label").notNull(),
+    description: text("description"),
+    icon: text("icon").notNull().default("folder-git-2"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isVisible: integer("is_visible", { mode: "boolean" })
+      .notNull()
+      .default(true),
+    isSystem: integer("is_system", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("idx_categories_sort").on(table.sortOrder, table.slug)],
 );
 
 export const siteSettings = sqliteTable("site_settings", {
@@ -192,6 +220,8 @@ export const verification = sqliteTable("verification", {
 
 export type Link = typeof links.$inferSelect;
 export type NewLink = typeof links.$inferInsert;
+export type Category = typeof categories.$inferSelect;
+export type NewCategory = typeof categories.$inferInsert;
 export type SiteSettings = typeof siteSettings.$inferSelect;
 export type NewSiteSettings = typeof siteSettings.$inferInsert;
 export type ClickEvent = typeof clickEvents.$inferSelect;

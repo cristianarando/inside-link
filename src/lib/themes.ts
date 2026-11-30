@@ -104,7 +104,7 @@ export const GLOW_ALPHA_MAP: Record<GlowIntensity, number> = {
 export const CARD_STYLES = ["glass", "bordered", "minimal"] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
 
-export const DIRECTORY_LAYOUTS = ["bento", "grid", "list"] as const;
+export const DIRECTORY_LAYOUTS = ["grouped", "bento", "grid", "list"] as const;
 export type DirectoryLayout = (typeof DIRECTORY_LAYOUTS)[number];
 
 export const STATUS_COLORS = [

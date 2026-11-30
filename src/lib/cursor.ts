@@ -1,12 +1,21 @@
 export interface LinkCursor {
-  p: 0 | 1;
+  v: 2;
+  s: number;
   id: string;
 }
 
 const ULID_REGEX = /^[0-9A-HJ-KM-NP-TV-Z]{26}$/i;
 
-export function encodeLinkCursor(cursor: LinkCursor): string {
-  const json = JSON.stringify({ p: cursor.p, id: cursor.id });
+export function encodeLinkCursor(cursor: {
+  v?: 2;
+  s: number;
+  id: string;
+}): string {
+  const json = JSON.stringify({
+    v: 2,
+    s: Math.trunc(cursor.s),
+    id: cursor.id.toUpperCase(),
+  });
   return Buffer.from(json, "utf-8")
     .toString("base64")
     .replace(/\+/g, "-")
@@ -34,12 +43,16 @@ export function decodeLinkCursor(
     if (
       typeof parsed === "object" &&
       parsed !== null &&
-      (parsed["p"] === 0 || parsed["p"] === 1) &&
+      parsed["v"] === 2 &&
+      typeof parsed["s"] === "number" &&
+      Number.isInteger(parsed["s"]) &&
+      Math.abs(parsed["s"]) <= 10_000_000 &&
       typeof parsed["id"] === "string" &&
       ULID_REGEX.test(parsed["id"])
     ) {
       return {
-        p: parsed["p"] as 0 | 1,
+        v: 2,
+        s: parsed["s"],
         id: parsed["id"].toUpperCase(),
       };
     }
