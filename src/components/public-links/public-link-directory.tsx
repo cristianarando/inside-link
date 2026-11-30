@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Search, Tag, X } from "lucide-react";
+import { Image as ImageIcon, Search, Tag, X } from "lucide-react";
 import { HeroHeader } from "@/components/public-links/hero-header";
 import {
   GroupedCategorySections,
@@ -55,6 +55,7 @@ const CLIENT_FALLBACK_SETTINGS: SiteSettingsDTO = {
   glowIntensity: "subtle",
   cardStyle: "glass",
   directoryLayout: "grouped",
+  showProjectThumbnails: true,
   socialLinks: [],
   resolvedTheme: resolveThemeTokens(),
   updatedAt: "2026-01-01T00:00:00.000Z",
@@ -126,7 +127,14 @@ export function PublicLinkDirectory({
   );
 
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [showThumbnails, setShowThumbnails] = useState<boolean>(
+    settings.showProjectThumbnails ?? true,
+  );
   const [isInitialLoading, setIsInitialLoading] = useState(false);
+
+  useEffect(() => {
+    setShowThumbnails(settings.showProjectThumbnails ?? true);
+  }, [settings.showProjectThumbnails]);
   const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
 
   const debouncedQuery = useDebouncedValue(searchQuery, 300);
@@ -388,6 +396,19 @@ export function PublicLinkDirectory({
     categoryMetaMap,
   ]);
 
+  const hasCoverThumbnails = useMemo(
+    () =>
+      visibleItems.some(
+        (item) =>
+          item.type === "HUB" &&
+          item.category === "project" &&
+          !item.hasPin &&
+          !item.isScheduled &&
+          Boolean(item.coverImageUrl),
+      ),
+    [visibleItems],
+  );
+
   const containerLayoutClass =
     layout === "list"
       ? "flex flex-col gap-3"
@@ -470,6 +491,23 @@ export function PublicLinkDirectory({
                 );
               })}
             </div>
+
+            {layout !== "list" && hasCoverThumbnails ? (
+              <button
+                type="button"
+                onClick={() => setShowThumbnails((prev) => !prev)}
+                aria-pressed={showThumbnails}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
+                  showThumbnails
+                    ? "border-[rgba(var(--il-accent-rgb),0.4)] bg-[rgba(var(--il-accent-rgb),0.1)] text-[var(--il-accent-muted)]"
+                    : "border-zinc-800 bg-[var(--il-canvas)]/90 text-zinc-400 hover:text-zinc-200",
+                )}
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                {showThumbnails ? "Covers: On" : "Covers: Off"}
+              </button>
+            ) : null}
           </div>
 
           <div className="relative w-full shrink-0 lg:w-72">
@@ -558,6 +596,7 @@ export function PublicLinkDirectory({
               canonicalHost={canonicalHost}
               copiedSlug={copiedSlug}
               activeTag={activeTag}
+              showThumbnails={showThumbnails}
               onCopy={handleCopyShortLink}
               onTagClick={handleTagClick}
             />
@@ -589,6 +628,7 @@ export function PublicLinkDirectory({
                     isCopied={copiedSlug === item.slug}
                     activeTag={activeTag}
                     allowWideBentoSpotlight={allowWide}
+                    showThumbnails={showThumbnails}
                     onCopy={handleCopyShortLink}
                     onTagClick={handleTagClick}
                   />

@@ -1,14 +1,27 @@
 "use client";
 
 import React, { useState } from "react";
+import { ImageOff } from "lucide-react";
 import { formatCategoryFallbackLabel } from "@/lib/categories";
 import {
   parseGitHubRepoUrl,
   parseSpotifyEmbed,
   parseYouTubeEmbed,
 } from "@/lib/embed-parsers";
-import { resolveThemeTokens, themeTokensToCssVars } from "@/lib/themes";
-import type { LinkDTO } from "@/lib/types/link-dto";
+import {
+  getCoverAspectCssValue,
+  HUB_COVER_SUB_LINK_ID,
+  isSafeEditorialImageUrl,
+  partitionHubBlocks,
+  resolveHubLayout,
+  type HubAppearance,
+} from "@/lib/hub-appearance";
+import {
+  resolveThemeTokens,
+  themeTokensToCssVars,
+  type ResolvedThemeTokens,
+} from "@/lib/themes";
+import type { LinkCategory, LinkDTO } from "@/lib/types/link-dto";
 import type { HubLinkItem } from "@/lib/validations/link.schema";
 import { getCanonicalBaseUrl } from "@/server/og/presentation";
 import { getPortfolioBaseUrl } from "@/server/services/og-render.service";
@@ -134,6 +147,54 @@ function HubLinkIcon({ icon }: { icon: string }) {
   }
 }
 
+function EditorialImageBox({
+  src,
+  alt,
+  aspectRatio,
+  fit = "cover",
+  className = "",
+  eager = false,
+}: {
+  src: string;
+  alt: string;
+  aspectRatio: string;
+  fit?: "cover" | "contain";
+  className?: string;
+  eager?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div
+      style={{ aspectRatio }}
+      className={`relative w-full overflow-hidden ${
+        fit === "contain" ? "bg-[#050507]" : "bg-[#0c0c10]"
+      } ${className}`}
+    >
+      {!failed ? (
+        <img
+          src={src}
+          alt={alt}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          referrerPolicy={
+            src.startsWith("https://") ? "no-referrer" : undefined
+          }
+          onError={() => setFailed(true)}
+          className={`h-full w-full ${
+            fit === "contain" ? "object-contain" : "object-cover"
+          }`}
+        />
+      ) : (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 px-4 text-center text-xs text-zinc-500">
+          <ImageOff className="h-5 w-5 opacity-75" />
+          <span>Visual preview unavailable</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function HubBlockRenderer({
   item,
   onSubLinkClick,
@@ -145,6 +206,56 @@ export function HubBlockRenderer({
   const [copiedCode, setCopiedCode] = useState(false);
   const kind = item.kind ?? "button";
 
+  if (kind === "image") {
+    if (!isSafeEditorialImageUrl(item.imageUrl)) return null;
+    const alt = item.imageAlt?.trim() || item.label;
+    const hasTarget = isSafeHttpUrl(item.url);
+
+    return (
+      <figure className="m-0 flex min-w-0 flex-col gap-1.5">
+        {hasTarget ? (
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => onSubLinkClick(item.id)}
+            className="group overflow-hidden rounded-xl border border-zinc-800 bg-[var(--il-canvas,#09090b)] transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.55)]"
+          >
+            <EditorialImageBox
+              src={item.imageUrl}
+              alt={alt}
+              aspectRatio="16 / 9"
+              fit={item.imageFit === "contain" ? "contain" : "cover"}
+            />
+            <div className="flex items-center justify-between gap-2 border-t border-zinc-800/80 px-3.5 py-2.5 text-xs font-medium text-zinc-200">
+              <span className="truncate">{item.label}</span>
+              <span aria-hidden="true" className="shrink-0 text-zinc-400">
+                ↗
+              </span>
+            </div>
+          </a>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-zinc-800 bg-[var(--il-canvas,#09090b)]">
+            <EditorialImageBox
+              src={item.imageUrl}
+              alt={alt}
+              aspectRatio="16 / 9"
+              fit={item.imageFit === "contain" ? "contain" : "cover"}
+            />
+            <div className="border-t border-zinc-800/80 px-3.5 py-2 text-xs font-medium text-zinc-300">
+              <span className="truncate">{item.label}</span>
+            </div>
+          </div>
+        )}
+        {item.caption ? (
+          <figcaption className="px-0.5 text-[11px] leading-snug text-zinc-400">
+            {item.caption}
+          </figcaption>
+        ) : null}
+      </figure>
+    );
+  }
+
   if (kind === "github-repo") {
     if (!isSafeHttpUrl(item.url)) return null;
     const repo = parseGitHubRepoUrl(item.url);
@@ -154,15 +265,15 @@ export function HubBlockRenderer({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => onSubLinkClick(item.id)}
-        className="flex flex-col gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950 p-4 text-zinc-100 transition hover:-translate-y-0.5 hover:border-zinc-600"
+        className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-zinc-800 bg-[var(--il-canvas,#09090b)] p-4 text-zinc-100 transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.5)]"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex min-w-0 items-center gap-2 font-mono text-xs font-semibold">
             <HubLinkIcon icon="github" />
-            <span>{repo?.fullName ?? item.label}</span>
+            <span className="truncate">{repo?.fullName ?? item.label}</span>
           </span>
           <span aria-hidden="true" className="text-xs text-zinc-400">
-            ↗
+            View repository ↗
           </span>
         </div>
         {item.sublabel ? (
@@ -344,10 +455,10 @@ export function HubBlockRenderer({
   const isPrimary = item.variant !== "secondary" && item.variant !== "outline";
   const variantClass =
     item.variant === "secondary"
-      ? "border border-zinc-700 bg-zinc-800 text-zinc-100 hover:border-zinc-500"
+      ? "border border-zinc-700 bg-[var(--il-elevated,#27272a)] text-zinc-100 hover:border-zinc-500"
       : item.variant === "outline"
         ? "border border-zinc-700 bg-transparent text-zinc-200 hover:border-zinc-500"
-        : "font-semibold";
+        : "font-semibold min-h-[46px]";
 
   return (
     <a
@@ -363,12 +474,12 @@ export function HubBlockRenderer({
             }
           : undefined
       }
-      className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium transition hover:-translate-y-0.5 ${variantClass}`}
+      className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium transition hover:-translate-y-0.5 ${variantClass}`}
     >
-      <span className="inline-flex items-center gap-2.5">
+      <span className="inline-flex min-w-0 items-center gap-2.5">
         <HubLinkIcon icon={item.icon} />
-        <span className="flex flex-col">
-          <span>{item.label}</span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{item.label}</span>
           {item.sublabel ? (
             <span className="text-xs font-normal opacity-80">
               {item.sublabel}
@@ -381,23 +492,245 @@ export function HubBlockRenderer({
   );
 }
 
-export function HubLandingView({ link }: { link: LinkDTO }) {
-  const baseUrl = getPortfolioBaseUrl();
-  const shortUrl = link.shortUrl || `${getCanonicalBaseUrl()}/${link.slug}`;
+export interface HubEditorialCardProps {
+  title: string;
+  description?: string | null;
+  slug?: string;
+  shortUrl?: string;
+  category: LinkCategory;
+  categoryLabel?: string;
+  tags: string[];
+  hubLinks: HubLinkItem[];
+  hubAppearance?: HubAppearance | null;
+  tokens: ResolvedThemeTokens;
+  compactPreview?: boolean;
+  onSubLinkClick?: (subLinkId: string) => void;
+}
+
+/** Shared editorial showcase/classic HUB card used by React views and the Admin live preview. */
+export function HubEditorialCard({
+  title,
+  description,
+  slug,
+  shortUrl,
+  category,
+  categoryLabel,
+  tags,
+  hubLinks,
+  hubAppearance,
+  tokens,
+  compactPreview = false,
+  onSubLinkClick,
+}: HubEditorialCardProps) {
   const [copied, setCopied] = useState(false);
-  const tokens = resolveThemeTokens(null, link.theme);
   const cssVars = themeTokensToCssVars(tokens) as React.CSSProperties;
+  const layoutMode = resolveHubLayout(hubAppearance);
+  const isShowcase = layoutMode === "showcase";
+  const coverUrl = isSafeEditorialImageUrl(hubAppearance?.coverImageUrl)
+    ? hubAppearance!.coverImageUrl!.trim()
+    : null;
+  const coverTarget = isSafeHttpUrl(hubAppearance?.coverTargetUrl)
+    ? hubAppearance!.coverTargetUrl!
+    : null;
+  const coverAlt =
+    hubAppearance?.coverAlt?.trim() || `${title || "Project"} preview`;
+  const ratioCss = getCoverAspectCssValue(hubAppearance?.coverAspectRatio);
+  const hasCustomEyebrow = Boolean(hubAppearance?.eyebrow?.trim());
+  const eyebrowText = hasCustomEyebrow
+    ? hubAppearance!.eyebrow!.trim()
+    : `${categoryLabel || formatCategoryFallbackLabel(category)} · HUB`;
+  const metadataLabel =
+    category === "research" || category === "security"
+      ? "Research Areas"
+      : "Topics & Stack";
+  const segments = partitionHubBlocks(hubLinks);
+  const baseUrl = getPortfolioBaseUrl();
 
   const handleCopy = async () => {
+    const value =
+      shortUrl ||
+      (slug ? `${getCanonicalBaseUrl()}/${slug}` : getCanonicalBaseUrl());
     if (typeof navigator === "undefined" || !navigator.clipboard) return;
     try {
-      await navigator.clipboard.writeText(shortUrl);
+      await navigator.clipboard.writeText(value);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // Ignore clipboard permission errors.
     }
   };
+
+  return (
+    <div
+      style={{
+        ...cssVars,
+        backgroundColor: tokens.cardHex,
+      }}
+      className={`mx-auto w-full overflow-hidden border border-zinc-800/90 shadow-2xl ${
+        isShowcase
+          ? "max-w-[680px] rounded-[20px]"
+          : "max-w-[520px] rounded-[22px]"
+      }`}
+    >
+      {coverUrl ? (
+        coverTarget ? (
+          <a
+            href={coverTarget}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => onSubLinkClick?.(HUB_COVER_SUB_LINK_ID)}
+            aria-label={`Open ${title}`}
+            className="block border-b border-zinc-800/90"
+          >
+            <EditorialImageBox
+              src={coverUrl}
+              alt={coverAlt}
+              aspectRatio={ratioCss}
+              fit={hubAppearance?.coverFit === "contain" ? "contain" : "cover"}
+              eager
+            />
+          </a>
+        ) : (
+          <div className="border-b border-zinc-800/90">
+            <EditorialImageBox
+              src={coverUrl}
+              alt={coverAlt}
+              aspectRatio={ratioCss}
+              fit={hubAppearance?.coverFit === "contain" ? "contain" : "cover"}
+              eager
+            />
+          </div>
+        )
+      ) : null}
+
+      <div
+        className={
+          compactPreview
+            ? "p-4 sm:p-5"
+            : isShowcase
+              ? "p-5 sm:p-7"
+              : "p-6 sm:p-8"
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {hasCustomEyebrow ? (
+            <span
+              style={{ color: tokens.accentMutedHex }}
+              className="font-mono text-[11px] font-semibold uppercase tracking-[0.085em]"
+            >
+              {eyebrowText}
+            </span>
+          ) : (
+            <span
+              style={{
+                borderColor: `rgba(${tokens.accentRgb}, 0.35)`,
+                backgroundColor: `rgba(${tokens.accentRgb}, 0.1)`,
+                color: tokens.accentMutedHex,
+              }}
+              className="inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider"
+            >
+              {eyebrowText}
+            </span>
+          )}
+
+          <div className="flex items-center gap-2">
+            {slug ? (
+              <span className="font-mono text-[11px] text-zinc-500">
+                /{slug}
+              </span>
+            ) : null}
+            {!compactPreview && (
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="rounded-full border border-zinc-800 bg-[var(--il-canvas,#09090b)] px-3 py-1 font-mono text-xs text-zinc-400 transition hover:border-[rgba(var(--il-accent-rgb),0.5)] hover:text-[var(--il-accent-muted)]"
+              >
+                {copied ? "Copied!" : "Copy link"}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <h1
+          className={
+            compactPreview
+              ? "mt-3 text-xl font-semibold tracking-tight text-white"
+              : "mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl"
+          }
+        >
+          {title || "Untitled HUB"}
+        </h1>
+        {description ? (
+          <p className="mt-2 text-sm leading-relaxed text-zinc-400 sm:text-[15px]">
+            {description}
+          </p>
+        ) : null}
+
+        <div className="mt-5 flex flex-col gap-2.5">
+          {segments.map((segment, segIdx) => {
+            if (segment.type === "gallery") {
+              return (
+                <div
+                  key={`gallery-${segIdx}`}
+                  className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                >
+                  {segment.items.map((block) => (
+                    <HubBlockRenderer
+                      key={block.id}
+                      item={block}
+                      onSubLinkClick={(id) => onSubLinkClick?.(id)}
+                    />
+                  ))}
+                </div>
+              );
+            }
+            return (
+              <HubBlockRenderer
+                key={segment.item.id}
+                item={segment.item}
+                onSubLinkClick={(id) => onSubLinkClick?.(id)}
+              />
+            );
+          })}
+        </div>
+
+        {tags.length > 0 ? (
+          <div className="mt-5 border-t border-white/[0.07] pt-4">
+            <div className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.09em] text-zinc-500">
+              {metadataLabel}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-lg border border-zinc-800 bg-[var(--il-canvas,#09090b)] px-2.5 py-0.5 font-mono text-[11px] text-zinc-400"
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {!compactPreview && (
+          <footer className="mt-5 flex items-center justify-between border-t border-zinc-800 pt-4 text-xs text-zinc-500">
+            <a href={baseUrl} className="hover:text-zinc-300">
+              Portfolio
+            </a>
+            <a href="/" className="hover:text-zinc-300">
+              All links →
+            </a>
+          </footer>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function HubLandingView({ link }: { link: LinkDTO }) {
+  const shortUrl = link.shortUrl || `${getCanonicalBaseUrl()}/${link.slug}`;
+  const tokens = resolveThemeTokens(null, link.theme);
+  const cssVars = themeTokensToCssVars(tokens) as React.CSSProperties;
 
   const handleSubLinkClick = (subLinkId: string) => {
     const url = `/api/v1/slug/${encodeURIComponent(link.slug)}/hub-click`;
@@ -419,63 +752,25 @@ export function HubLandingView({ link }: { link: LinkDTO }) {
 
   return (
     <main
-      style={cssVars}
-      className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 py-10 text-zinc-50"
+      style={{
+        ...cssVars,
+        backgroundColor: tokens.canvasHex,
+        backgroundImage: `radial-gradient(ellipse 80% 45% at 50% -10%, rgba(${tokens.accentRgb}, ${tokens.glowAlpha}), transparent 70%)`,
+      }}
+      className="flex min-h-screen flex-col items-center justify-center px-3 py-6 text-zinc-50 sm:px-4 sm:py-10"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900/80 p-8 shadow-2xl">
-        <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs uppercase tracking-wider text-emerald-300">
-            {formatCategoryFallbackLabel(link.category)} · HUB
-          </span>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="rounded-full border border-zinc-800 bg-zinc-950 px-3 py-1 font-mono text-xs text-zinc-400 transition hover:border-emerald-500/40 hover:text-emerald-300"
-          >
-            {copied ? "Copied!" : "Copy link"}
-          </button>
-        </div>
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight">
-          {link.title}
-        </h1>
-        {link.description ? (
-          <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-            {link.description}
-          </p>
-        ) : null}
-
-        {link.tags.length > 0 ? (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {link.tags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-0.5 font-mono text-xs text-zinc-400"
-              >
-                #{tag}
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="mt-6 flex flex-col gap-2.5">
-          {(link.hubLinks ?? []).map((item) => (
-            <HubBlockRenderer
-              key={item.id}
-              item={item}
-              onSubLinkClick={handleSubLinkClick}
-            />
-          ))}
-        </div>
-
-        <footer className="mt-6 flex items-center justify-between border-t border-zinc-800 pt-4 text-xs text-zinc-500">
-          <a href={baseUrl} className="hover:text-zinc-300">
-            cristianarando.dev
-          </a>
-          <a href="/" className="hover:text-zinc-300">
-            Browse public links →
-          </a>
-        </footer>
-      </div>
+      <HubEditorialCard
+        title={link.title}
+        description={link.description}
+        slug={link.slug}
+        shortUrl={shortUrl}
+        category={link.category}
+        tags={link.tags}
+        hubLinks={link.hubLinks ?? []}
+        hubAppearance={link.hubAppearance}
+        tokens={tokens}
+        onSubLinkClick={handleSubLinkClick}
+      />
     </main>
   );
 }

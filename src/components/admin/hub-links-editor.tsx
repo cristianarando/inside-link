@@ -8,6 +8,7 @@ import {
   Code2,
   CopyPlus,
   FolderGit2,
+  Image as ImageIcon,
   Link2,
   Music,
   Plus,
@@ -26,6 +27,14 @@ import {
   parseSpotifyEmbed,
   parseYouTubeEmbed,
 } from "@/lib/embed-parsers";
+import {
+  classifyEditorialImageOrigin,
+  HUB_COVER_FITS,
+  isSafeEditorialImageUrl,
+  LOCAL_COVER_ASSET_OPTIONS,
+  validateEditorialImageUrl,
+  type HubCoverFit,
+} from "@/lib/hub-appearance";
 import {
   buildHubBlocksFromTemplate,
   HUB_TEMPLATES,
@@ -66,6 +75,12 @@ const KIND_META: Record<
     badgeVariant: "default",
     defaultIcon: "github",
   },
+  image: {
+    label: "Image / Screenshot",
+    shortLabel: "Image",
+    badgeVariant: "sky",
+    defaultIcon: "image",
+  },
   youtube: {
     label: "YouTube Facade",
     shortLabel: "YouTube",
@@ -94,6 +109,20 @@ const KIND_META: Record<
 
 function createEmptyBlock(kind: HubBlockKind): HubLinkItem {
   const meta = KIND_META[kind];
+  if (kind === "image") {
+    return {
+      id: makeHubBlockId("img"),
+      kind,
+      label: "Screenshot Preview",
+      sublabel: null,
+      imageUrl: "",
+      imageAlt: "",
+      caption: null,
+      imageFit: "cover",
+      icon: meta.defaultIcon,
+      variant: "outline",
+    };
+  }
   if (kind === "code") {
     return {
       id: makeHubBlockId("code"),
@@ -132,6 +161,8 @@ function renderKindIcon(kind: HubBlockKind) {
   switch (kind) {
     case "github-repo":
       return <FolderGit2 className="h-3 w-3" />;
+    case "image":
+      return <ImageIcon className="h-3 w-3" />;
     case "youtube":
       return <BrandYouTubeSvg className="h-3 w-3" />;
     case "spotify":
@@ -194,17 +225,38 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
       base.codeLanguage = existing.codeLanguage || "typescript";
       base.codeText = existing.codeText || "";
       base.calloutTone = null;
+      base.imageUrl = null;
+      base.imageAlt = null;
+      base.caption = null;
+      base.imageFit = null;
     } else if (nextKind === "callout") {
       base.url = undefined;
       base.calloutTone = existing.calloutTone || "info";
       base.sublabel = existing.sublabel || "";
       base.codeText = null;
       base.codeLanguage = null;
+      base.imageUrl = null;
+      base.imageAlt = null;
+      base.caption = null;
+      base.imageFit = null;
+    } else if (nextKind === "image") {
+      base.url = existing.url || undefined;
+      base.imageUrl = existing.imageUrl ?? "";
+      base.imageAlt = existing.imageAlt ?? "";
+      base.caption = existing.caption ?? null;
+      base.imageFit = existing.imageFit ?? "cover";
+      base.codeText = null;
+      base.codeLanguage = null;
+      base.calloutTone = null;
     } else {
       base.url = existing.url ?? "";
       base.codeText = null;
       base.codeLanguage = null;
       base.calloutTone = null;
+      base.imageUrl = null;
+      base.imageAlt = null;
+      base.caption = null;
+      base.imageFit = null;
     }
 
     handleUpdate(index, base);
@@ -484,6 +536,21 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                       className="font-mono text-xs"
                     />
                   </div>
+                ) : kind === "image" ? (
+                  <div className="sm:col-span-7">
+                    <Input
+                      type="url"
+                      placeholder="Optional target URL (https://...)"
+                      aria-label={`Block ${idx + 1} optional target URL`}
+                      value={item.url ?? ""}
+                      onChange={(e) =>
+                        handleUpdate(idx, {
+                          url: e.target.value ? e.target.value : undefined,
+                        })
+                      }
+                      className="font-mono text-xs"
+                    />
+                  </div>
                 ) : kind === "code" ? (
                   <div className="sm:col-span-6">
                     <Input
@@ -533,6 +600,86 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                   }
                   className="w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3 py-2 font-mono text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none"
                 />
+              ) : kind === "image" ? (
+                <div className="space-y-2 rounded-lg border border-zinc-800/80 bg-[#111114]/60 p-2.5">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <Input
+                      required
+                      list="hub-block-cover-presets"
+                      placeholder="/covers/... or https://... (required)"
+                      aria-label={`Block ${idx + 1} image URL`}
+                      value={item.imageUrl ?? ""}
+                      onChange={(e) =>
+                        handleUpdate(idx, { imageUrl: e.target.value })
+                      }
+                      className="font-mono text-xs"
+                    />
+                    <Input
+                      required
+                      maxLength={180}
+                      placeholder="Accessible image alt text * (required)"
+                      aria-label={`Block ${idx + 1} image alt`}
+                      value={item.imageAlt ?? ""}
+                      onChange={(e) =>
+                        handleUpdate(idx, { imageAlt: e.target.value })
+                      }
+                      className="text-xs"
+                    />
+                  </div>
+                  <datalist id="hub-block-cover-presets">
+                    {LOCAL_COVER_ASSET_OPTIONS.map((opt) => (
+                      <option key={opt.path} value={opt.path}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </datalist>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <div className="sm:col-span-2">
+                      <Input
+                        maxLength={160}
+                        placeholder="Optional caption"
+                        aria-label={`Block ${idx + 1} image caption`}
+                        value={item.caption ?? ""}
+                        onChange={(e) =>
+                          handleUpdate(idx, {
+                            caption: e.target.value ? e.target.value : null,
+                          })
+                        }
+                        className="text-xs"
+                      />
+                    </div>
+                    <select
+                      value={item.imageFit ?? "cover"}
+                      onChange={(e) =>
+                        handleUpdate(idx, {
+                          imageFit: e.target.value as HubCoverFit,
+                        })
+                      }
+                      aria-label={`Block ${idx + 1} image fit`}
+                      className="h-9 w-full rounded-xl border border-zinc-800 bg-[#111114] px-3 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+                    >
+                      {HUB_COVER_FITS.map((fit) => (
+                        <option key={fit} value={fit}>
+                          Fit: {fit}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {item.imageUrl &&
+                    validateEditorialImageUrl(item.imageUrl) && (
+                      <p className="text-[11px] text-red-400">
+                        {validateEditorialImageUrl(item.imageUrl)}
+                      </p>
+                    )}
+                  {item.imageUrl &&
+                    isSafeEditorialImageUrl(item.imageUrl) &&
+                    classifyEditorialImageOrigin(item.imageUrl) ===
+                      "third-party" && (
+                      <p className="text-[11px] text-amber-300">
+                        External host image (loads with no-referrer policy).
+                      </p>
+                    )}
+                </div>
               ) : (
                 <Input
                   required={kind === "callout"}

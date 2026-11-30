@@ -2,13 +2,13 @@
 
 import React from "react";
 import { ChevronDown, ChevronRight, Sparkles } from "lucide-react";
-import { HubBlockRenderer } from "@/components/hub/hub-landing-view";
-import { formatCategoryFallbackLabel } from "@/lib/categories";
+import { HubEditorialCard } from "@/components/hub/hub-landing-view";
+import type { HubAppearance } from "@/lib/hub-appearance";
 import type { LinkCategory } from "@/lib/types/link-dto";
 import type { ResolvedThemeTokens } from "@/lib/themes";
 import type { HubLinkItem } from "@/lib/validations/link.schema";
 
-/** Responsive Mobile/Desktop live preview card for HUB block editing. */
+/** Responsive Mobile/Desktop live preview sharing the exact editorial HUB card design. */
 export function HubLivePreviewPanel({
   open,
   onToggle,
@@ -16,9 +16,12 @@ export function HubLivePreviewPanel({
   onDeviceChange,
   previewThemeTokens,
   category,
+  slug,
   title,
   description,
+  tags,
   hubLinks,
+  hubAppearance,
 }: {
   open: boolean;
   onToggle: () => void;
@@ -26,9 +29,12 @@ export function HubLivePreviewPanel({
   onDeviceChange: (device: "mobile" | "desktop") => void;
   previewThemeTokens: ResolvedThemeTokens;
   category: LinkCategory;
+  slug?: string;
   title: string;
   description: string;
+  tags?: string[];
   hubLinks: HubLinkItem[];
+  hubAppearance?: HubAppearance | null;
 }) {
   return (
     <div className="rounded-xl border border-zinc-800/90 bg-[#111114]/60">
@@ -77,38 +83,28 @@ export function HubLivePreviewPanel({
       {open && (
         <div className="border-t border-zinc-800/80 p-3.5">
           <div
-            className={`mx-auto rounded-2xl border border-zinc-800 p-4 ${
-              device === "mobile" ? "max-w-[375px]" : "max-w-lg"
-            }`}
             style={{
               backgroundColor: previewThemeTokens.canvasHex,
               backgroundImage: `radial-gradient(ellipse 80% 45% at 50% -10%, rgba(${previewThemeTokens.accentRgb}, ${previewThemeTokens.glowAlpha}), transparent 70%)`,
             }}
+            className="rounded-xl border border-zinc-800/70 p-3 sm:p-4"
           >
-            <span
-              className="inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider"
-              style={{
-                borderColor: `rgba(${previewThemeTokens.accentRgb}, 0.35)`,
-                backgroundColor: `rgba(${previewThemeTokens.accentRgb}, 0.1)`,
-                color: previewThemeTokens.accentMutedHex,
-              }}
+            <div
+              className={`mx-auto w-full ${
+                device === "mobile" ? "max-w-[375px]" : "max-w-[660px]"
+              }`}
             >
-              {formatCategoryFallbackLabel(category)} · HUB
-            </span>
-            <h4 className="mt-2.5 text-lg font-semibold text-white">
-              {title.trim() || "Untitled HUB"}
-            </h4>
-            {description.trim() && (
-              <p className="mt-1 text-xs text-zinc-400">{description.trim()}</p>
-            )}
-            <div className="mt-4 flex flex-col gap-2">
-              {hubLinks.map((block) => (
-                <HubBlockRenderer
-                  key={block.id}
-                  item={block}
-                  onSubLinkClick={() => undefined}
-                />
-              ))}
+              <HubEditorialCard
+                title={title.trim() || "Untitled HUB"}
+                description={description.trim() || null}
+                slug={slug?.trim() || undefined}
+                category={category}
+                tags={tags ?? []}
+                hubLinks={hubLinks}
+                hubAppearance={hubAppearance}
+                tokens={previewThemeTokens}
+                compactPreview
+              />
             </div>
           </div>
         </div>

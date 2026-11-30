@@ -42,6 +42,7 @@ interface SettingsDraft {
   glowIntensity: GlowIntensity;
   cardStyle: CardStyle;
   directoryLayout: DirectoryLayout;
+  showProjectThumbnails: boolean;
   socialLinks: SocialLinkItem[];
 }
 
@@ -60,6 +61,7 @@ function dtoToDraft(dto: SiteSettingsDTO): SettingsDraft {
     glowIntensity: dto.glowIntensity,
     cardStyle: dto.cardStyle,
     directoryLayout: dto.directoryLayout,
+    showProjectThumbnails: dto.showProjectThumbnails ?? true,
     socialLinks: dto.socialLinks ?? [],
   };
 }
@@ -160,6 +162,7 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
         glowIntensity: draft.glowIntensity,
         cardStyle: draft.cardStyle,
         directoryLayout: draft.directoryLayout,
+        showProjectThumbnails: draft.showProjectThumbnails,
         socialLinks: draft.socialLinks.map((item) => ({
           ...item,
           label: item.label.trim(),
@@ -318,6 +321,7 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             glowIntensity={draft.glowIntensity}
             cardStyle={draft.cardStyle}
             directoryLayout={draft.directoryLayout}
+            showProjectThumbnails={draft.showProjectThumbnails}
             customHexError={fieldErrors.customAccentHex?.[0]}
             onSelectPreset={(preset) =>
               setDraft((prev) => ({
@@ -351,6 +355,9 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             }
             onDirectoryLayoutChange={(directoryLayout) =>
               setDraft((prev) => ({ ...prev, directoryLayout }))
+            }
+            onShowProjectThumbnailsChange={(showProjectThumbnails) =>
+              setDraft((prev) => ({ ...prev, showProjectThumbnails }))
             }
           />
 

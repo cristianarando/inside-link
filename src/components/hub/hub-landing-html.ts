@@ -5,6 +5,14 @@ import {
   parseYouTubeEmbed,
 } from "@/lib/embed-parsers";
 import {
+  getCoverAspectCssValue,
+  HUB_COVER_SUB_LINK_ID,
+  isSafeEditorialImageUrl,
+  partitionHubBlocks,
+  resolveHubLayout,
+  type HubAppearance,
+} from "@/lib/hub-appearance";
+import {
   resolveThemeTokens,
   themeTokensToInlineStyle,
   type ResolvedThemeTokens,
@@ -29,6 +37,10 @@ function getCanonicalHostLabel(): string {
 
 export function isSafeHttpUrl(url: string | null | undefined): url is string {
   return typeof url === "string" && /^https?:\/\//i.test(url);
+}
+
+function referrerAttrForUrl(url: string): string {
+  return /^https:\/\//i.test(url.trim()) ? ' referrerpolicy="no-referrer"' : "";
 }
 
 function getHubIconPaths(icon: string): string {
@@ -82,6 +94,8 @@ function getHubIconPaths(icon: string): string {
       return '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>';
     case "terminal":
       return '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>';
+    case "image":
+      return '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>';
     case "book":
       return '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>';
     case "link":
@@ -109,6 +123,80 @@ export interface HubLandingRenderOptions {
   categoryLabel?: string;
 }
 
+function renderHubCoverHeroHtml(
+  appearance: HubAppearance | null | undefined,
+  linkTitle: string,
+): string {
+  const coverUrl = appearance?.coverImageUrl;
+  if (!isSafeEditorialImageUrl(coverUrl)) return "";
+
+  const altText = appearance?.coverAlt?.trim() || `${linkTitle} preview`;
+  const ratioCss = getCoverAspectCssValue(appearance?.coverAspectRatio);
+  const fitClass =
+    appearance?.coverFit === "contain" ? "fit-contain" : "fit-cover";
+  const targetUrl = isSafeHttpUrl(appearance?.coverTargetUrl)
+    ? appearance!.coverTargetUrl!
+    : null;
+
+  const frameHtml = `<div class="cover-frame ${fitClass}" style="aspect-ratio:${escapeHtml(ratioCss)}">
+    <img class="cover-img" src="${escapeHtml(coverUrl)}" alt="${escapeHtml(altText)}" loading="eager" decoding="async" fetchpriority="high"${referrerAttrForUrl(coverUrl)} data-fallback-img />
+    <div class="cover-fallback" data-img-fallback hidden>
+      ${renderHubIconSvg("image", "fallback-icon")}
+      <span>Visual preview unavailable</span>
+    </div>
+  </div>`;
+
+  if (targetUrl) {
+    return `<a class="cover-link" href="${escapeHtml(targetUrl)}" data-sub-link-id="${HUB_COVER_SUB_LINK_ID}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(linkTitle)}">
+      ${frameHtml}
+    </a>`;
+  }
+
+  return frameHtml;
+}
+
+function renderHubImageBlockHtml(item: HubLinkItem): string {
+  if (!isSafeEditorialImageUrl(item.imageUrl)) return "";
+  const imageUrl = item.imageUrl.trim();
+  const alt = escapeHtml(item.imageAlt?.trim() || item.label);
+  const label = escapeHtml(item.label);
+  const caption = item.caption ? escapeHtml(item.caption) : "";
+  const fitClass = item.imageFit === "contain" ? "fit-contain" : "fit-cover";
+  const hasTarget = isSafeHttpUrl(item.url);
+  const subId = escapeHtml(item.id);
+
+  const mediaFrame = `<div class="img-block-frame ${fitClass}">
+    <img class="img-block-media" src="${escapeHtml(imageUrl)}" alt="${alt}" loading="lazy" decoding="async"${referrerAttrForUrl(imageUrl)} data-fallback-img />
+    <div class="cover-fallback" data-img-fallback hidden>
+      ${renderHubIconSvg("image", "fallback-icon")}
+      <span>Screenshot unavailable</span>
+    </div>
+  </div>`;
+
+  if (hasTarget) {
+    return `<figure class="img-block">
+      <a class="img-block-link" href="${escapeHtml(item.url!)}" data-sub-link-id="${subId}" target="_blank" rel="noopener noreferrer" aria-label="${label}">
+        ${mediaFrame}
+        <div class="img-link-bar">
+          <span class="img-link-title">${label}</span>
+          <span class="arrow" aria-hidden="true">↗</span>
+        </div>
+      </a>
+      ${caption ? `<figcaption class="img-caption">${caption}</figcaption>` : ""}
+    </figure>`;
+  }
+
+  return `<figure class="img-block">
+    <div class="img-block-surface">
+      ${mediaFrame}
+      <div class="img-static-bar">
+        <span class="img-link-title">${label}</span>
+      </div>
+    </div>
+    ${caption ? `<figcaption class="img-caption">${caption}</figcaption>` : ""}
+  </figure>`;
+}
+
 function renderHubBlockHtml(
   item: HubLinkItem,
   repoPreviews: Record<string, GitHubRepoPreview>,
@@ -117,6 +205,10 @@ function renderHubBlockHtml(
   const subId = escapeHtml(item.id);
   const label = escapeHtml(item.label);
   const sublabel = item.sublabel ? escapeHtml(item.sublabel) : "";
+
+  if (kind === "image") {
+    return renderHubImageBlockHtml(item);
+  }
 
   if (kind === "github-repo") {
     if (!isSafeHttpUrl(item.url)) return "";
@@ -166,7 +258,7 @@ function renderHubBlockHtml(
     >
       <div class="repo-top">
         <span class="repo-name">${renderHubIconSvg("github")}<span>${fullName}</span></span>
-        <span class="arrow" aria-hidden="true">↗</span>
+        <span class="arrow" aria-hidden="true">View repository ↗</span>
       </div>
       ${item.label && item.label !== (preview?.fullName || parsed?.fullName) ? `<div class="repo-label">${label}</div>` : ""}
       ${repoDesc ? `<p class="repo-desc">${repoDesc}</p>` : ""}
@@ -309,9 +401,17 @@ export function renderHubLandingHtml(
 ): string {
   const tokens = options.themeTokens ?? resolveThemeTokens(null, link.theme);
   const repoPreviews = options.repoPreviews ?? {};
-  const categoryLabel = escapeHtml(
-    options.categoryLabel || formatCategoryFallbackLabel(link.category),
-  );
+  const categoryLabel =
+    options.categoryLabel || formatCategoryFallbackLabel(link.category);
+  const appearance = link.hubAppearance ?? null;
+  const layoutMode = resolveHubLayout(appearance);
+  const isShowcase = layoutMode === "showcase";
+  const coverHeroHtml = renderHubCoverHeroHtml(appearance, link.title);
+  const hasCustomEyebrow = Boolean(appearance?.eyebrow?.trim());
+  const eyebrowText = hasCustomEyebrow
+    ? appearance!.eyebrow!.trim()
+    : `${categoryLabel} · HUB`;
+
   const cssVars = escapeHtml(themeTokensToInlineStyle(tokens));
   const baseUrl = escapeHtml(getPortfolioBaseUrl());
   const canonicalHost = escapeHtml(getCanonicalHostLabel());
@@ -331,20 +431,40 @@ export function renderHubLandingHtml(
 
   const cardSurfaceCss =
     tokens.cardStyle === "minimal"
-      ? "background:rgba(9,9,11,.6);border:1px solid rgba(255,255,255,.08)"
+      ? "background:rgba(9,9,11,.74);border:1px solid rgba(255,255,255,.1)"
       : tokens.cardStyle === "bordered"
-        ? "background:var(--il-card);border:1px solid rgba(var(--il-accent-rgb),.32)"
-        : "background:rgba(24,24,27,.84);backdrop-filter:blur(14px);border:1px solid #27272a";
+        ? "background:var(--il-card);border:1px solid rgba(var(--il-accent-rgb),.34)"
+        : "background:rgba(24,24,27,.86);backdrop-filter:blur(14px);border:1px solid #27272a";
+
+  const metadataLabel =
+    link.category === "research" || link.category === "security"
+      ? "Research Areas"
+      : "Topics & Stack";
 
   const tagsHtml =
     link.tags.length > 0
-      ? `<div class="tags">${link.tags
-          .map((tag) => `<span class="tag">#${escapeHtml(tag)}</span>`)
-          .join("")}</div>`
+      ? `<div class="meta-section">
+          <div class="meta-label">${escapeHtml(metadataLabel)}</div>
+          <div class="tags">${link.tags
+            .map((tag) => `<span class="tag">#${escapeHtml(tag)}</span>`)
+            .join("")}</div>
+        </div>`
       : "";
 
-  const blocksHtml = (link.hubLinks ?? [])
-    .map((item) => renderHubBlockHtml(item, repoPreviews))
+  const segments = partitionHubBlocks(link.hubLinks ?? []);
+  const blocksHtml = segments
+    .map((segment) => {
+      if (segment.type === "gallery") {
+        const galleryCards = segment.items
+          .map((item) => renderHubImageBlockHtml(item))
+          .filter(Boolean)
+          .join("\n");
+        return galleryCards
+          ? `<div class="img-gallery-grid">${galleryCards}</div>`
+          : "";
+      }
+      return renderHubBlockHtml(segment.item, repoPreviews);
+    })
     .filter(Boolean)
     .join("\n");
 
@@ -360,40 +480,63 @@ export function renderHubLandingHtml(
   ${renderOgMetaTags(link)}
   <style>
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background-color:var(--il-canvas);background-image:radial-gradient(ellipse 80% 45% at 50% -10%,rgba(var(--il-accent-rgb),var(--il-glow-alpha)),transparent 70%);color:#fafafa;font-family:system-ui,-apple-system,sans-serif;padding:24px 16px}
-    .card{max-width:520px;width:100%;${cardSurfaceCss};border-radius:22px;padding:32px;box-shadow:0 24px 52px rgba(0,0,0,.58)}
-    .header-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-    .eyebrow{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid rgba(var(--il-accent-rgb),.35);background:rgba(var(--il-accent-rgb),.1);color:var(--il-accent-muted);font-family:ui-monospace,monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-    .copy-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid #27272a;background:var(--il-canvas);color:#a1a1aa;font-family:ui-monospace,monospace;font-size:11px;cursor:pointer;transition:border-color .15s ease,color .15s ease}
+    body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;background-color:var(--il-canvas);background-image:radial-gradient(ellipse 80% 45% at 50% -10%,rgba(var(--il-accent-rgb),var(--il-glow-alpha)),transparent 70%);color:#fafafa;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:24px 16px 36px;overflow-x:hidden}
+    .card{margin:auto 0;max-width:${isShowcase ? "680px" : "520px"};width:100%;${cardSurfaceCss};border-radius:${isShowcase ? "20px" : "22px"};overflow:hidden;box-shadow:0 24px 56px rgba(0,0,0,.62)}
+    .card-body{padding:${isShowcase ? "24px 26px 24px" : "32px"}}
+    .cover-link{display:block;text-decoration:none;color:inherit;position:relative;overflow:hidden}
+    .cover-frame{position:relative;width:100%;overflow:hidden;background:#0c0c10;border-bottom:1px solid #27272a}
+    .cover-frame.fit-contain{background:#050507}
+    .cover-img{display:block;width:100%;height:100%;transition:transform .25s ease}
+    .cover-frame.fit-cover .cover-img{object-fit:cover}
+    .cover-frame.fit-contain .cover-img{object-fit:contain}
+    .cover-link:hover .cover-img{transform:scale(1.015)}
+    .cover-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;color:#71717a;font-size:12px;background:#0c0c10}
+    .cover-fallback[hidden]{display:none}
+    .fallback-icon{width:22px;height:22px;opacity:.75}
+    .header-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+    .eyebrow{display:inline-flex;align-items:center;gap:6px;${hasCustomEyebrow ? "padding:0;border:0;background:transparent" : "padding:4px 10px;border-radius:999px;border:1px solid rgba(var(--il-accent-rgb),.35);background:rgba(var(--il-accent-rgb),.1)"};color:var(--il-accent-muted);font-family:ui-monospace,monospace;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.085em;min-width:0;max-width:100%}
+    .slug-actions{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
+    .slug-code{font-family:ui-monospace,monospace;font-size:11px;color:#71717a}
+    .copy-btn{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 10px;border-radius:999px;border:1px solid #27272a;background:var(--il-canvas);color:#a1a1aa;font-family:ui-monospace,monospace;font-size:11px;cursor:pointer;transition:border-color .15s ease,color .15s ease}
     .copy-btn:hover{border-color:rgba(var(--il-accent-rgb),.5);color:var(--il-accent-muted)}
-    h1{margin:16px 0 8px;font-size:24px;font-weight:600;letter-spacing:-.02em}
-    p.desc{margin:0 0 16px;font-size:14px;line-height:1.6;color:#a1a1aa}
-    .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:22px}
-    .tag{padding:3px 9px;border-radius:8px;background:var(--il-canvas);border:1px solid #27272a;font-family:ui-monospace,monospace;font-size:11px;color:#a1a1aa}
+    h1{margin:12px 0 8px;font-size:clamp(24px,4vw,32px);font-weight:650;line-height:1.18;letter-spacing:-.025em;overflow-wrap:anywhere}
+    p.desc{margin:0 0 20px;font-size:15px;line-height:1.6;color:#a1a1aa;overflow-wrap:anywhere}
     .links{display:flex;flex-direction:column;gap:11px}
-    a.btn{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-radius:13px;font-size:14px;font-weight:500;text-decoration:none;transition:transform .12s ease,background .15s ease,border-color .15s ease}
+    a.btn{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:12px 16px;border-radius:13px;font-size:14px;font-weight:500;text-decoration:none;transition:transform .12s ease,background .15s ease,border-color .15s ease}
     a.btn:hover{transform:translateY(-1px)}
     .btn-label{display:inline-flex;align-items:center;gap:11px;min-width:0}
     .btn-text-group{display:flex;flex-direction:column;gap:2px;min-width:0}
-    .btn-title{line-height:1.25}
-    .btn-sublabel{font-size:12px;font-weight:400;opacity:.78;line-height:1.35}
+    .btn-title{line-height:1.25;overflow-wrap:anywhere}
+    .btn-sublabel{font-size:12px;font-weight:400;opacity:.8;line-height:1.35;overflow-wrap:anywhere}
     .hub-icon{flex-shrink:0}
-    a.primary{background:var(--il-accent);color:var(--il-accent-text);font-weight:600}
+    a.primary{min-height:46px;background:var(--il-accent);color:var(--il-accent-text);font-weight:600}
     a.primary:hover{background:var(--il-accent-hover)}
     a.secondary{background:var(--il-elevated);color:#fafafa;border:1px solid #3f3f46}
     a.secondary:hover{border-color:rgba(var(--il-accent-rgb),.5)}
     a.outline{background:transparent;color:#e4e4e7;border:1px solid #3f3f46}
     a.outline:hover{border-color:rgba(var(--il-accent-rgb),.55);color:var(--il-accent-muted)}
-    .arrow{font-size:13px;opacity:.75;flex-shrink:0}
-    .repo-card{display:flex;flex-direction:column;gap:8px;padding:15px 16px;border-radius:14px;background:var(--il-canvas);border:1px solid #27272a;color:#fafafa;text-decoration:none;transition:transform .12s ease,border-color .15s ease}
+    .arrow{font-size:12.5px;opacity:.78;flex-shrink:0}
+    .repo-card{display:flex;flex-direction:column;gap:8px;padding:15px 16px;border-radius:14px;background:var(--il-canvas);border:1px solid #27272a;color:#fafafa;text-decoration:none;transition:transform .12s ease,border-color .15s ease;min-width:0}
     .repo-card:hover{transform:translateY(-1px);border-color:rgba(var(--il-accent-rgb),.5)}
-    .repo-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-    .repo-name{display:inline-flex;align-items:center;gap:8px;font-family:ui-monospace,monospace;font-size:13px;font-weight:600;color:#fafafa}
+    .repo-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+    .repo-name{display:inline-flex;align-items:center;gap:8px;font-family:ui-monospace,monospace;font-size:13px;font-weight:600;color:#fafafa;min-width:0;overflow-wrap:anywhere}
     .repo-label{font-size:13px;font-weight:500;color:#e4e4e7}
-    .repo-desc{margin:0;font-size:12.5px;line-height:1.5;color:#a1a1aa}
+    .repo-desc{margin:0;font-size:12.5px;line-height:1.5;color:#a1a1aa;overflow-wrap:anywhere}
     .repo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-family:ui-monospace,monospace;font-size:11px;color:#a1a1aa;margin-top:2px}
     .repo-stat{display:inline-flex;align-items:center;gap:5px}
     .lang-dot{width:8px;height:8px;border-radius:999px;display:inline-block}
+    .img-gallery-grid{display:grid;grid-template-columns:1fr;gap:12px}
+    .img-block{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+    .img-block-link,.img-block-surface{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid #27272a;background:var(--il-canvas);color:#fafafa;text-decoration:none;transition:transform .12s ease,border-color .15s ease}
+    .img-block-link:hover{transform:translateY(-1px);border-color:rgba(var(--il-accent-rgb),.55)}
+    .img-block-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#0c0c10}
+    .img-block-frame.fit-contain{background:#050507}
+    .img-block-media{display:block;width:100%;height:100%}
+    .img-block-frame.fit-cover .img-block-media{object-fit:cover}
+    .img-block-frame.fit-contain .img-block-media{object-fit:contain}
+    .img-link-bar,.img-static-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;border-top:1px solid #1f1f23;font-size:12.5px;font-weight:500;color:#e4e4e7}
+    .img-link-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .img-caption{font-size:12px;line-height:1.45;color:#a1a1aa;padding:0 2px}
     .embed-slot{border-radius:14px;overflow:hidden;border:1px solid #27272a;background:var(--il-canvas)}
     .embed-facade{width:100%;border:0;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;text-align:left;padding:16px;color:#fafafa;background-size:cover;background-position:center;transition:border-color .15s ease,transform .12s ease}
     .embed-youtube{min-height:186px;background-color:#0c0c10}
@@ -408,7 +551,7 @@ export function renderHubLandingHtml(
     .embed-iframe-sp{width:100%;border:0;display:block;background:#09090b}
     .code-card{border-radius:14px;border:1px solid #27272a;background:#070709;overflow:hidden}
     .code-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid #1f1f23;background:#0e0e12}
-    .code-meta{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:#e4e4e7}
+    .code-meta{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:#e4e4e7;min-width:0}
     .code-lang{padding:2px 6px;border-radius:6px;background:#18181b;border:1px solid #27272a;font-family:ui-monospace,monospace;font-size:10px;text-transform:uppercase;color:#a1a1aa}
     .code-copy-btn{padding:4px 9px;border-radius:7px;border:1px solid #27272a;background:#18181b;color:#d4d4d8;font-family:ui-monospace,monospace;font-size:11px;cursor:pointer}
     .code-copy-btn:hover{border-color:rgba(var(--il-accent-rgb),.5);color:var(--il-accent-muted)}
@@ -421,27 +564,41 @@ export function renderHubLandingHtml(
     .callout-info .callout-head{color:var(--il-accent-muted)}
     .callout-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:5px}
     .callout-body{margin:0;font-size:12.5px;line-height:1.55;color:#d4d4d8;white-space:pre-line}
-    footer{margin-top:24px;padding-top:16px;border-top:1px solid #27272a;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#71717a}
+    .meta-section{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.07)}
+    .meta-label{margin-bottom:8px;font-family:ui-monospace,monospace;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:#71717a}
+    .tags{display:flex;flex-wrap:wrap;gap:6px}
+    .tag{padding:3px 9px;border-radius:8px;background:var(--il-canvas);border:1px solid #27272a;font-family:ui-monospace,monospace;font-size:11px;color:#a1a1aa}
+    footer{margin-top:20px;padding-top:16px;border-top:1px solid #27272a;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;font-size:12px;color:#71717a}
     footer a{color:#a1a1aa;text-decoration:none}
     footer a:hover{color:#fafafa}
+    :focus-visible{outline:2px solid var(--il-accent);outline-offset:2px}
+    @media (min-width:520px){.img-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media (max-width:480px){body{padding:14px 12px 28px}.card{border-radius:16px}.card-body{padding:18px 16px 18px}}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms !important;transform:none !important}}
   </style>
 </head>
 <body>
-  <main class="card" data-hub-slug="${slug}" data-short-url="${shortUrl}">
-    <div class="header-row">
-      <span class="eyebrow">${categoryLabel} · HUB</span>
-      <button type="button" id="copy-hub-link" class="copy-btn" aria-label="Copy short link">Copy link</button>
+  <main class="card" data-hub-slug="${slug}" data-short-url="${shortUrl}" data-hub-layout="${layoutMode}">
+    ${coverHeroHtml}
+    <div class="card-body">
+      <div class="header-row">
+        <span class="eyebrow">${escapeHtml(eyebrowText)}</span>
+        <div class="slug-actions">
+          <span class="slug-code">/${slug}</span>
+          <button type="button" id="copy-hub-link" class="copy-btn" aria-label="Copy short link">Copy link</button>
+        </div>
+      </div>
+      <h1>${title}</h1>
+      <p class="desc">${description}</p>
+      <div class="links">
+        ${blocksHtml}
+      </div>
+      ${tagsHtml}
+      <footer>
+        <a href="${baseUrl}">Portfolio</a>
+        <a href="/">All links →</a>
+      </footer>
     </div>
-    <h1>${title}</h1>
-    <p class="desc">${description}</p>
-    ${tagsHtml}
-    <div class="links">
-      ${blocksHtml}
-    </div>
-    <footer>
-      <a href="${baseUrl}">cristianarando.dev</a>
-      <a href="/">Browse public links →</a>
-    </footer>
   </main>
   <script>
     (function(){
@@ -461,6 +618,21 @@ export function renderHubLandingHtml(
           fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function(){});
         }
       }
+
+      var fallbackImgs = main.querySelectorAll('img[data-fallback-img]');
+      fallbackImgs.forEach(function(img){
+        function showFallback() {
+          var box = img.parentElement;
+          if (!box) return;
+          img.style.display = 'none';
+          var fb = box.querySelector('[data-img-fallback]');
+          if (fb) fb.hidden = false;
+        }
+        img.addEventListener('error', showFallback);
+        if (img.complete && img.naturalWidth === 0) {
+          showFallback();
+        }
+      });
 
       var copyBtn = document.getElementById('copy-hub-link');
       if (copyBtn && navigator.clipboard) {

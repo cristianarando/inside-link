@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -90,6 +90,7 @@ export function PublicLinkCard({
   isCopied,
   activeTag,
   allowWideBentoSpotlight,
+  showThumbnails = true,
   onCopy,
   onTagClick,
 }: {
@@ -100,9 +101,11 @@ export function PublicLinkCard({
   isCopied: boolean;
   activeTag: string;
   allowWideBentoSpotlight: boolean;
+  showThumbnails?: boolean;
   onCopy: (e: React.MouseEvent<HTMLButtonElement>, item: PublicLinkDTO) => void;
   onTagClick: (e: React.MouseEvent<HTMLButtonElement>, tag: string) => void;
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
   const isBentoSpotlight = allowWideBentoSpotlight && item.isPinned;
   const itemTokens = item.theme
     ? resolveThemeTokens(settings, item.theme)
@@ -112,6 +115,16 @@ export function PublicLinkCard({
         "--card-accent-rgb": itemTokens.accentRgb,
       } as React.CSSProperties)
     : undefined;
+  const showCoverThumb = Boolean(
+    showThumbnails &&
+    !imgFailed &&
+    layout !== "list" &&
+    item.type === "HUB" &&
+    item.category === "project" &&
+    !item.hasPin &&
+    !item.isScheduled &&
+    item.coverImageUrl,
+  );
 
   if (layout === "list") {
     return (
@@ -168,9 +181,13 @@ export function PublicLinkCard({
       style={cardAccentStyle}
       className={cn(
         "il-themed-card group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
-        isBentoSpotlight
-          ? "border-[rgba(var(--il-accent-rgb),0.32)] p-5 sm:col-span-2 sm:p-6"
-          : "p-4 sm:p-5",
+        showCoverThumb
+          ? isBentoSpotlight
+            ? "border-[rgba(var(--il-accent-rgb),0.32)] sm:col-span-2"
+            : ""
+          : isBentoSpotlight
+            ? "border-[rgba(var(--il-accent-rgb),0.32)] p-5 sm:col-span-2 sm:p-6"
+            : "p-4 sm:p-5",
       )}
     >
       {isBentoSpotlight ? (
@@ -183,86 +200,125 @@ export function PublicLinkCard({
         />
       ) : null}
 
-      <div className="relative min-w-0">
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span
-              className={cn(
-                "flex shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-[var(--il-canvas)] text-zinc-200 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]",
-                isBentoSpotlight ? "h-11 w-11" : "h-10 w-10",
-              )}
-            >
-              <LinkIcon name={item.icon} className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h3
-                  className={cn(
-                    "truncate font-semibold text-zinc-100 group-hover:text-white",
-                    isBentoSpotlight ? "text-base" : "text-sm",
-                  )}
-                >
-                  {item.title}
-                </h3>
-                {item.isPinned ? (
-                  <span className="il-accent-pill inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium">
-                    <Pin className="h-2.5 w-2.5" />
-                    Featured
-                  </span>
-                ) : null}
-              </div>
-              <p className="truncate font-mono text-xs text-zinc-400">
-                /{item.slug}
-              </p>
-            </div>
-          </div>
-
-          <PublicCardActions item={item} isCopied={isCopied} onCopy={onCopy} />
-        </div>
-
-        {item.isScheduled ? (
-          <div className="mt-2.5">
-            <Badge variant="sky">
-              <Clock className="h-3 w-3" />
-              {formatLaunchLabel(item.startsAt)}
-            </Badge>
-          </div>
-        ) : null}
-
-        {item.description ? (
-          <p
+      {showCoverThumb ? (
+        <div
+          className={cn(
+            "relative aspect-[16/9] w-full overflow-hidden border-b border-zinc-800/80",
+            isBentoSpotlight ? "max-h-60" : "max-h-44",
+            item.coverFit === "contain" ? "bg-[#050507]" : "bg-[#0c0c10]",
+          )}
+        >
+          <img
+            src={item.coverImageUrl!}
+            alt={item.coverAlt?.trim() || `${item.title} preview`}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy={
+              item.coverImageUrl!.startsWith("https://")
+                ? "no-referrer"
+                : undefined
+            }
+            onError={() => setImgFailed(true)}
             className={cn(
-              "mt-3 text-xs leading-relaxed text-zinc-300/90",
-              isBentoSpotlight ? "line-clamp-3" : "line-clamp-2",
+              "h-full w-full transition duration-300 group-hover:scale-[1.02]",
+              item.coverFit === "contain" ? "object-contain" : "object-cover",
             )}
-          >
-            {item.description}
-          </p>
-        ) : null}
-      </div>
-
-      {item.tags.length > 0 ? (
-        <div className="relative mt-3 flex flex-wrap gap-1.5 pt-2">
-          {item.tags.slice(0, isBentoSpotlight ? 6 : 4).map((tag) => {
-            const isSelectedTag = activeTag.toLowerCase() === tag.toLowerCase();
-            return (
-              <button
-                key={tag}
-                type="button"
-                onClick={(e) => onTagClick(e, tag)}
-                className={cn(
-                  "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
-                  isSelectedTag
-                    ? "il-accent-pill border"
-                    : "border-zinc-800/80 bg-[var(--il-canvas)]/80 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200",
-                )}
-              >
-                #{tag}
-              </button>
-            );
-          })}
+          />
         </div>
       ) : null}
+
+      <div
+        className={cn(
+          "relative flex min-w-0 flex-1 flex-col justify-between",
+          showCoverThumb && (isBentoSpotlight ? "p-5 sm:p-6" : "p-4 sm:p-5"),
+        )}
+      >
+        <div className="relative min-w-0">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span
+                className={cn(
+                  "flex shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-[var(--il-canvas)] text-zinc-200 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]",
+                  isBentoSpotlight ? "h-11 w-11" : "h-10 w-10",
+                )}
+              >
+                <LinkIcon name={item.icon} className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h3
+                    className={cn(
+                      "truncate font-semibold text-zinc-100 group-hover:text-white",
+                      isBentoSpotlight ? "text-base" : "text-sm",
+                    )}
+                  >
+                    {item.title}
+                  </h3>
+                  {item.isPinned ? (
+                    <span className="il-accent-pill inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium">
+                      <Pin className="h-2.5 w-2.5" />
+                      Featured
+                    </span>
+                  ) : null}
+                </div>
+                <p className="truncate font-mono text-xs text-zinc-400">
+                  /{item.slug}
+                </p>
+              </div>
+            </div>
+
+            <PublicCardActions
+              item={item}
+              isCopied={isCopied}
+              onCopy={onCopy}
+            />
+          </div>
+
+          {item.isScheduled ? (
+            <div className="mt-2.5">
+              <Badge variant="sky">
+                <Clock className="h-3 w-3" />
+                {formatLaunchLabel(item.startsAt)}
+              </Badge>
+            </div>
+          ) : null}
+
+          {item.description ? (
+            <p
+              className={cn(
+                "mt-3 text-xs leading-relaxed text-zinc-300/90",
+                isBentoSpotlight ? "line-clamp-3" : "line-clamp-2",
+              )}
+            >
+              {item.description}
+            </p>
+          ) : null}
+        </div>
+
+        {item.tags.length > 0 ? (
+          <div className="relative mt-3 flex flex-wrap gap-1.5 pt-2">
+            {item.tags.slice(0, isBentoSpotlight ? 6 : 4).map((tag) => {
+              const isSelectedTag =
+                activeTag.toLowerCase() === tag.toLowerCase();
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={(e) => onTagClick(e, tag)}
+                  className={cn(
+                    "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
+                    isSelectedTag
+                      ? "il-accent-pill border"
+                      : "border-zinc-800/80 bg-[var(--il-canvas)]/80 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200",
+                  )}
+                >
+                  #{tag}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
     </a>
   );
 }
@@ -274,6 +330,7 @@ export function GroupedCategorySections({
   canonicalHost,
   copiedSlug,
   activeTag,
+  showThumbnails = true,
   onCopy,
   onTagClick,
 }: {
@@ -282,6 +339,7 @@ export function GroupedCategorySections({
   canonicalHost: string;
   copiedSlug: string | null;
   activeTag: string;
+  showThumbnails?: boolean;
   onCopy: (e: React.MouseEvent<HTMLButtonElement>, item: PublicLinkDTO) => void;
   onTagClick: (e: React.MouseEvent<HTMLButtonElement>, tag: string) => void;
 }) {
@@ -327,6 +385,7 @@ export function GroupedCategorySections({
                 isCopied={copiedSlug === item.slug}
                 activeTag={activeTag}
                 allowWideBentoSpotlight={false}
+                showThumbnails={showThumbnails}
                 onCopy={onCopy}
                 onTagClick={onTagClick}
               />

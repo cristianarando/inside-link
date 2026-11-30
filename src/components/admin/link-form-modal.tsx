@@ -15,6 +15,10 @@ import {
   SEEDED_CATEGORIES,
 } from "@/lib/categories";
 import { getCanonicalHost } from "@/lib/env";
+import {
+  normalizeHubAppearance,
+  type HubAppearance,
+} from "@/lib/hub-appearance";
 import { cloneHubBlocksWithFreshIds } from "@/lib/hub-templates";
 import {
   isValidHexColor,
@@ -48,6 +52,7 @@ import {
   type RedirectStatusCode,
   type SlugStatusState,
 } from "./link-form/destination-and-slug-fields";
+import { HubAppearanceSection } from "./link-form/hub-appearance-section";
 import { HubLivePreviewPanel } from "./link-form/hub-live-preview-panel";
 import {
   HubThemeOverrideSection,
@@ -131,6 +136,8 @@ export function LinkFormModal({
   const [hubPreviewDevice, setHubPreviewDevice] = useState<
     "mobile" | "desktop"
   >("mobile");
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [hubAppearance, setHubAppearance] = useState<HubAppearance>({});
   const [pinInput, setPinInput] = useState("");
   const [clearExistingPin, setClearExistingPin] = useState(false);
 
@@ -245,6 +252,8 @@ export function LinkFormModal({
       );
       setThemeSurfaceTone(override?.surfaceTone ?? "");
       setThemeGlowIntensity(override?.glowIntensity ?? "");
+      setHubAppearance(sourceLink.hubAppearance ?? {});
+      setAppearanceOpen(Boolean(sourceLink.hubAppearance));
       setOgMode(
         sourceLink.ogMode ?? (sourceLink.ogImageUrl ? "custom" : "auto"),
       );
@@ -268,6 +277,8 @@ export function LinkFormModal({
       setSortOrderInput("0");
       setIsNoindex(false);
       setHubPreviewOpen(false);
+      setAppearanceOpen(false);
+      setHubAppearance({});
       setScheduleOpen(false);
       setStartsAtInput("");
       setExpiresAtInput("");
@@ -540,6 +551,8 @@ export function LinkFormModal({
         routingRules:
           type === "DIRECT" ? sanitizeRoutingDrafts(routingRules) : [],
         theme: buildThemeOverride(),
+        hubAppearance:
+          type === "HUB" ? normalizeHubAppearance(hubAppearance) : null,
       };
 
       if (pinInput.trim()) payload.pin = pinInput.trim();
@@ -707,6 +720,13 @@ export function LinkFormModal({
           />
         ) : (
           <div className="space-y-3">
+            <HubAppearanceSection
+              open={appearanceOpen}
+              onToggle={() => setAppearanceOpen((prev) => !prev)}
+              appearance={hubAppearance}
+              onChange={setHubAppearance}
+              customOgImageUrl={ogMode === "custom" ? ogImageUrl : ""}
+            />
             <HubLinksEditor items={hubLinks} onChange={setHubLinks} />
             <HubLivePreviewPanel
               open={hubPreviewOpen}
@@ -715,9 +735,16 @@ export function LinkFormModal({
               onDeviceChange={setHubPreviewDevice}
               previewThemeTokens={previewThemeTokens}
               category={category}
+              slug={slugInput}
               title={title}
               description={description}
+              tags={tagsText
+                .split(",")
+                .map((t) => t.trim().toLowerCase())
+                .filter(Boolean)
+                .slice(0, 10)}
               hubLinks={hubLinks}
+              hubAppearance={hubAppearance}
             />
           </div>
         )}

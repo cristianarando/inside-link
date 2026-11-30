@@ -4,13 +4,14 @@ import React from "react";
 import {
   Check,
   Grid2x2,
+  Image as ImageIcon,
   Layers,
   LayoutGrid,
   List,
   Palette,
   RotateCcw,
 } from "lucide-react";
-import { Input } from "@/components/ui/primitives";
+import { Input, Switch } from "@/components/ui/primitives";
 import {
   CARD_STYLES,
   DIRECTORY_LAYOUTS,
@@ -79,6 +80,7 @@ export interface ThemeStudioSectionProps {
   glowIntensity: GlowIntensity;
   cardStyle: CardStyle;
   directoryLayout: DirectoryLayout;
+  showProjectThumbnails: boolean;
   customHexError?: string;
   onSelectPreset: (preset: ThemePresetId) => void;
   onCustomHexChange: (hex: string) => void;
@@ -87,6 +89,7 @@ export interface ThemeStudioSectionProps {
   onGlowIntensityChange: (glow: GlowIntensity) => void;
   onCardStyleChange: (style: CardStyle) => void;
   onDirectoryLayoutChange: (layout: DirectoryLayout) => void;
+  onShowProjectThumbnailsChange: (show: boolean) => void;
 }
 
 export function ThemeStudioSection({
@@ -96,6 +99,7 @@ export function ThemeStudioSection({
   glowIntensity,
   cardStyle,
   directoryLayout,
+  showProjectThumbnails,
   customHexError,
   onSelectPreset,
   onCustomHexChange,
@@ -104,6 +108,7 @@ export function ThemeStudioSection({
   onGlowIntensityChange,
   onCardStyleChange,
   onDirectoryLayoutChange,
+  onShowProjectThumbnailsChange,
 }: ThemeStudioSectionProps) {
   const effectivePickerHex = HEX_COLOR_REGEX.test(customAccentHex.trim())
     ? customAccentHex.trim().toLowerCase()
@@ -396,6 +401,26 @@ export function ThemeStudioSection({
           </div>
         </div>
       </div>
+
+      <label className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800/80 bg-[var(--il-canvas)]/70 px-3.5 py-3 text-xs text-zinc-200">
+        <div className="flex items-center gap-2.5">
+          <ImageIcon className="h-4 w-4 shrink-0 text-[var(--il-accent)]" />
+          <div>
+            <span className="block font-medium text-white">
+              Show Project Cover Thumbnails
+            </span>
+            <span className="text-[11px] text-zinc-400">
+              Display optional 16:9 cover previews on public project HUB cards
+              (social, CV, and list rows remain compact).
+            </span>
+          </div>
+        </div>
+        <Switch
+          checked={showProjectThumbnails}
+          onCheckedChange={onShowProjectThumbnailsChange}
+          ariaLabel="Show project cover thumbnails on public directory"
+        />
+      </label>
     </section>
   );
 }
