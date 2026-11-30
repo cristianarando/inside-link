@@ -4,6 +4,7 @@ import React from "react";
 import {
   Check,
   Grid2x2,
+  Layers,
   LayoutGrid,
   List,
   Palette,
@@ -49,9 +50,14 @@ const LAYOUT_LABELS: Record<
   DirectoryLayout,
   { label: string; note: string; icon: React.ReactNode }
 > = {
+  grouped: {
+    label: "Editorial Sections",
+    note: "Grouped by visible category hierarchy",
+    icon: <Layers className="h-4 w-4" />,
+  },
   bento: {
     label: "Bento Mosaic",
-    note: "Pinned cards span 2 columns",
+    note: "Featured cards span 2 columns (capped)",
     icon: <LayoutGrid className="h-4 w-4" />,
   },
   grid: {

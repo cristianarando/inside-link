@@ -1,15 +1,17 @@
 import React from "react";
 import type { Metadata } from "next";
 import { PublicLinkDirectory } from "@/components/public-links/public-link-directory";
+import { CategorySlugSchema } from "@/lib/categories";
 import { env, getCanonicalHost, getCanonicalUrl } from "@/lib/env";
 import type {
-  LinkCategory,
   PaginatedResult,
+  PublicCategoryDTO,
   PublicLinkDTO,
   SiteSettingsDTO,
 } from "@/lib/types/link-dto";
 import {
   buildDefaultSiteSettings,
+  categoryService,
   linkService,
   settingsService,
 } from "@/server/services";
@@ -20,14 +22,6 @@ const FALLBACK_TITLE = "Official Links & Projects — Cristian Arando";
 const FALLBACK_DESCRIPTION =
   "Public directory of software projects, repositories, social profiles, and technical resources by Cristian Arando.";
 
-const VALID_CATEGORIES = new Set<LinkCategory>([
-  "social",
-  "project",
-  "resource",
-  "personal",
-  "temporary",
-]);
-
 const canonicalHost = getCanonicalHost();
 
 async function getSafeSiteSettings(): Promise<SiteSettingsDTO> {
@@ -35,6 +29,14 @@ async function getSafeSiteSettings(): Promise<SiteSettingsDTO> {
     return await settingsService.getSiteSettings();
   } catch {
     return buildDefaultSiteSettings();
+  }
+}
+
+async function getSafePublicCategories(): Promise<PublicCategoryDTO[]> {
+  try {
+    return await categoryService.listPublicCategories();
+  } catch {
+    return [];
   }
 }
 
@@ -99,35 +101,50 @@ export default async function PublicLinksPage({
   const rawKind = readSingleParam(resolvedParams.kind);
   const initialTag = readSingleParam(resolvedParams.tag);
 
-  const resolvedCategory: LinkCategory | "all" = VALID_CATEGORIES.has(
-    rawCategory as LinkCategory,
-  )
-    ? (rawCategory as LinkCategory)
-    : VALID_CATEGORIES.has(rawKind.toLowerCase() as LinkCategory)
-      ? (rawKind.toLowerCase() as LinkCategory)
-      : "all";
-
   const normalizedKind =
     rawKind.toUpperCase() === "DIRECT" || rawKind.toUpperCase() === "HUB"
       ? rawKind.toUpperCase()
       : "";
 
-  const [siteSettings, initialPage] = await Promise.all([
+  const parsedCategory = rawCategory
+    ? CategorySlugSchema.safeParse(rawCategory)
+    : null;
+  const legacyKindAsCategory =
+    !normalizedKind && rawKind
+      ? CategorySlugSchema.safeParse(rawKind.toLowerCase())
+      : null;
+
+  const resolvedCategory: string | "all" = parsedCategory?.success
+    ? parsedCategory.data
+    : legacyKindAsCategory?.success
+      ? legacyKindAsCategory.data
+      : "all";
+
+  const [siteSettings, publicCategories] = await Promise.all([
     getSafeSiteSettings(),
-    linkService
-      .listPublicLinks({
-        limit: initialTag || normalizedKind ? 50 : 12,
-        q: initialQuery || undefined,
-        category: resolvedCategory !== "all" ? resolvedCategory : undefined,
-      })
-      .catch(
-        (): PaginatedResult<PublicLinkDTO> => ({
-          items: [],
-          nextCursor: null,
-          hasNextPage: false,
-        }),
-      ),
+    getSafePublicCategories(),
   ]);
+
+  const initialLimit =
+    siteSettings.directoryLayout === "grouped" ||
+    Boolean(initialTag) ||
+    Boolean(normalizedKind)
+      ? 50
+      : 12;
+
+  const initialPage = await linkService
+    .listPublicLinks({
+      limit: initialLimit,
+      q: initialQuery || undefined,
+      category: resolvedCategory !== "all" ? resolvedCategory : undefined,
+    })
+    .catch(
+      (): PaginatedResult<PublicLinkDTO> => ({
+        items: [],
+        nextCursor: null,
+        hasNextPage: false,
+      }),
+    );
 
   const portfolioUrl = env.NEXT_PUBLIC_PORTFOLIO_URL.replace(/\/+$/, "");
   const canonicalUrl = getCanonicalUrl();
@@ -156,6 +173,7 @@ export default async function PublicLinksPage({
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-16">
         <PublicLinkDirectory
           initialPage={initialPage}
+          publicCategories={publicCategories}
           siteSettings={siteSettings}
           initialQuery={initialQuery}
           initialCategory={resolvedCategory}

@@ -81,7 +81,7 @@ export function StatusPill({
     <>
       <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
         <span
-          className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${styles.ping}`}
+          className={`absolute inline-flex h-full w-full rounded-full opacity-75 motion-safe:animate-ping ${styles.ping}`}
         />
         <span
           className={`relative inline-flex h-2 w-2 rounded-full ${styles.dot}`}

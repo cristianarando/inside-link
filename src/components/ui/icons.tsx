@@ -1,22 +1,32 @@
 import React from "react";
 import {
   Activity,
+  Award,
   Book,
   BookOpen,
+  Briefcase,
   Clock,
   Code2,
+  Compass,
+  Cpu,
   ExternalLink,
+  FileBadge,
   FileText,
   FolderGit2,
   Globe,
+  GraduationCap,
   Headphones,
+  Layers,
+  Library,
   Link2,
   Lock,
   MapPin,
   MessageCircle,
+  Microscope,
   Music,
   Palette,
   PauseCircle,
+  PenTool,
   Pin,
   Play,
   ShieldCheck,
@@ -62,7 +72,17 @@ export const ICON_OPTIONS: IconOption[] = [
   { id: "terminal", label: "Terminal / Code", group: "general" },
   { id: "music", label: "Music / Spotify", group: "general" },
   { id: "activity", label: "Health / Status", group: "general" },
-  { id: "shield-check", label: "Verified / Safe", group: "general" },
+  { id: "shield-check", label: "Verified / Security", group: "general" },
+  { id: "briefcase", label: "Professional", group: "general" },
+  { id: "microscope", label: "Research / Science", group: "general" },
+  { id: "graduation-cap", label: "Education", group: "general" },
+  { id: "award", label: "Credentials / Award", group: "general" },
+  { id: "library", label: "Knowledge / Shelf", group: "general" },
+  { id: "pen-tool", label: "Writing / Blog", group: "general" },
+  { id: "cpu", label: "Systems / Compute", group: "general" },
+  { id: "layers", label: "Architecture / Stack", group: "general" },
+  { id: "file-badge", label: "Certificate", group: "general" },
+  { id: "compass", label: "Explore / Paths", group: "general" },
 ];
 
 export function BrandGitHubSvg({
@@ -197,6 +217,26 @@ export function LinkIcon({
       return <Activity className={className} />;
     case "shield-check":
       return <ShieldCheck className={className} />;
+    case "briefcase":
+      return <Briefcase className={className} />;
+    case "microscope":
+      return <Microscope className={className} />;
+    case "graduation-cap":
+      return <GraduationCap className={className} />;
+    case "award":
+      return <Award className={className} />;
+    case "library":
+      return <Library className={className} />;
+    case "pen-tool":
+      return <PenTool className={className} />;
+    case "cpu":
+      return <Cpu className={className} />;
+    case "layers":
+      return <Layers className={className} />;
+    case "file-badge":
+      return <FileBadge className={className} />;
+    case "compass":
+      return <Compass className={className} />;
     case "link":
     default:
       return <Link2 className={className} />;

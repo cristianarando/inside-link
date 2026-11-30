@@ -168,78 +168,132 @@ export function LiveMiniPreview({
         </div>
 
         {/* Mini Cards Layout */}
-        <div
-          className={cn(
-            "mt-3 gap-2.5",
-            directoryLayout === "list" ? "flex flex-col" : "grid grid-cols-2",
-          )}
-        >
-          {/* Featured Pinned Card */}
+        {directoryLayout === "grouped" ? (
+          <div className="mt-3 space-y-2.5">
+            <div>
+              <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-400">
+                Professional
+              </p>
+              <div
+                className="rounded-xl border p-2.5"
+                style={{
+                  ...cardSurfaceStyle,
+                  borderColor: `rgba(${tokens.accentRgb}, 0.35)`,
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-[11px] font-semibold text-white">
+                    InsideLink v2 Studio
+                  </span>
+                  <ArrowUpRight
+                    className="h-3 w-3 shrink-0"
+                    style={{ color: tokens.accentHex }}
+                  />
+                </div>
+                <p className="mt-0.5 truncate text-[10px] text-zinc-400">
+                  Featured engineering directory &amp; smart edge router
+                </p>
+              </div>
+            </div>
+            <div>
+              <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-400">
+                Projects &amp; Research
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl border p-2" style={cardSurfaceStyle}>
+                  <span className="truncate text-[10px] font-semibold text-zinc-100">
+                    Open Source Hub
+                  </span>
+                  <p className="mt-0.5 font-mono text-[9px] text-zinc-500">
+                    /oss
+                  </p>
+                </div>
+                <div className="rounded-xl border p-2" style={cardSurfaceStyle}>
+                  <span className="truncate text-[10px] font-semibold text-zinc-100">
+                    v3 Release Notes
+                  </span>
+                  <span className="mt-0.5 inline-flex items-center gap-1 text-[9px] text-sky-300">
+                    <Clock className="h-2.5 w-2.5" />
+                    Launching soon
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
           <div
             className={cn(
-              "relative overflow-hidden rounded-xl border p-3",
-              directoryLayout === "bento" && "col-span-2",
+              "mt-3 gap-2.5",
+              directoryLayout === "list" ? "flex flex-col" : "grid grid-cols-2",
             )}
-            style={{
-              ...cardSurfaceStyle,
-              borderColor: `rgba(${tokens.accentRgb}, 0.35)`,
-              backgroundImage:
-                directoryLayout === "bento"
-                  ? `radial-gradient(ellipse 80% 70% at 100% 0%, rgba(${tokens.accentRgb}, 0.16), transparent 65%)`
-                  : undefined,
-            }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-xs font-semibold text-white">
-                  InsideLink v2 Studio
-                </span>
-                <span
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium"
-                  style={{
-                    backgroundColor: `rgba(${tokens.accentRgb}, 0.14)`,
-                    color: tokens.accentMutedHex,
-                  }}
-                >
-                  <Pin className="h-2 w-2" />
-                  Featured
-                </span>
+            {/* Featured Pinned Card */}
+            <div
+              className={cn(
+                "relative overflow-hidden rounded-xl border p-3",
+                directoryLayout === "bento" && "col-span-2",
+              )}
+              style={{
+                ...cardSurfaceStyle,
+                borderColor: `rgba(${tokens.accentRgb}, 0.35)`,
+                backgroundImage:
+                  directoryLayout === "bento"
+                    ? `radial-gradient(ellipse 80% 70% at 100% 0%, rgba(${tokens.accentRgb}, 0.16), transparent 65%)`
+                    : undefined,
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-xs font-semibold text-white">
+                    InsideLink v2 Studio
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium"
+                    style={{
+                      backgroundColor: `rgba(${tokens.accentRgb}, 0.14)`,
+                      color: tokens.accentMutedHex,
+                    }}
+                  >
+                    <Pin className="h-2 w-2" />
+                    Featured
+                  </span>
+                </div>
+                <ArrowUpRight
+                  className="h-3.5 w-3.5 shrink-0"
+                  style={{ color: tokens.accentHex }}
+                />
               </div>
-              <ArrowUpRight
-                className="h-3.5 w-3.5 shrink-0"
-                style={{ color: tokens.accentHex }}
-              />
+              <p className="mt-1 truncate text-[10px] text-zinc-400">
+                Flagship Bento directory &amp; smart edge router
+              </p>
             </div>
-            <p className="mt-1 truncate text-[10px] text-zinc-400">
-              Flagship Bento directory &amp; smart edge router
-            </p>
-          </div>
 
-          {/* HUB Card */}
-          <div className="rounded-xl border p-2.5" style={cardSurfaceStyle}>
-            <div className="flex items-center justify-between gap-1">
-              <span className="truncate text-[11px] font-semibold text-zinc-100">
-                Open Source Hub
-              </span>
-              <Sparkles className="h-3 w-3 shrink-0 text-violet-400" />
+            {/* HUB Card */}
+            <div className="rounded-xl border p-2.5" style={cardSurfaceStyle}>
+              <div className="flex items-center justify-between gap-1">
+                <span className="truncate text-[11px] font-semibold text-zinc-100">
+                  Open Source Hub
+                </span>
+                <Sparkles className="h-3 w-3 shrink-0 text-violet-400" />
+              </div>
+              <p className="mt-1 font-mono text-[9px] text-zinc-500">/oss</p>
             </div>
-            <p className="mt-1 font-mono text-[9px] text-zinc-500">/oss</p>
-          </div>
 
-          {/* Scheduled / Protected Card */}
-          <div className="rounded-xl border p-2.5" style={cardSurfaceStyle}>
-            <div className="flex items-center justify-between gap-1">
-              <span className="truncate text-[11px] font-semibold text-zinc-100">
-                v3 Release Notes
+            {/* Scheduled / Protected Card */}
+            <div className="rounded-xl border p-2.5" style={cardSurfaceStyle}>
+              <div className="flex items-center justify-between gap-1">
+                <span className="truncate text-[11px] font-semibold text-zinc-100">
+                  v3 Release Notes
+                </span>
+                <Lock className="h-3 w-3 shrink-0 text-amber-400" />
+              </div>
+              <span className="mt-1 inline-flex items-center gap-1 text-[9px] text-sky-300">
+                <Clock className="h-2.5 w-2.5" />
+                Launching soon
               </span>
-              <Lock className="h-3 w-3 shrink-0 text-amber-400" />
             </div>
-            <span className="mt-1 inline-flex items-center gap-1 text-[9px] text-sky-300">
-              <Clock className="h-2.5 w-2.5" />
-              Launching soon
-            </span>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { ulid } from "ulidx";
+import { SEEDED_CATEGORIES } from "@/lib/categories";
 import { hashPin } from "../crypto/pin";
 import * as schema from "./schema";
 
@@ -46,6 +47,24 @@ async function runSeed() {
   await client.execute("DELETE FROM click_events;");
   await client.execute("DELETE FROM links;");
   await client.execute("DELETE FROM site_settings;");
+
+  console.log("Ensuring default category catalog...");
+  for (const cat of SEEDED_CATEGORIES) {
+    await db
+      .insert(schema.categories)
+      .values({
+        slug: cat.slug,
+        label: cat.label,
+        description: cat.description,
+        icon: cat.icon,
+        sortOrder: cat.sortOrder,
+        isVisible: cat.isVisible,
+        isSystem: cat.isSystem,
+        createdAt: new Date(now),
+        updatedAt: new Date(now),
+      })
+      .onConflictDoNothing({ target: schema.categories.slug });
+  }
 
   console.log("Seeding default Bento site settings...");
   await db.insert(schema.siteSettings).values({
