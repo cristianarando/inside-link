@@ -104,6 +104,9 @@ describe("Public Directory (/) & Private/Inactive Link Isolation", () => {
         isPublic: true,
         isActive: true,
         hubAppearance: {
+          layoutPreset: "cinematic",
+          heroArtwork: "kerr-black-hole",
+          eyebrow: "ASTROPHYSICS / RELATIVITY",
           coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
           coverAlt: "Project visual cover",
           coverTargetUrl: "https://secret-staging.example.com",
@@ -129,6 +132,9 @@ describe("Public Directory (/) & Private/Inactive Link Isolation", () => {
         isActive: true,
         pin: "4321",
         hubAppearance: {
+          layoutPreset: "scientific-research",
+          heroArtwork: "crowdsafe-evacuation",
+          eyebrow: "PRIVATE RESEARCH LAB",
           coverImageUrl: "/covers/onelink-saas.webp",
           coverAlt: "Private cover",
         },
@@ -159,10 +165,16 @@ describe("Public Directory (/) & Private/Inactive Link Isolation", () => {
         "/covers/kerr-spacetime-workstation.webp",
       );
       expect(publicVisual?.coverFit).toBe("contain");
+      expect(publicVisual?.heroArtwork).toBe("kerr-black-hole");
+      expect(publicVisual?.eyebrow).toBe("ASTROPHYSICS / RELATIVITY");
+      expect(publicVisual?.layoutPreset).toBe("cinematic");
       expect(JSON.stringify(publicVisual)).not.toContain(
         "secret-staging.example.com",
       );
       expect(lockedVisual?.coverImageUrl).toBeNull();
+      expect(lockedVisual?.heroArtwork).toBeNull();
+      expect(lockedVisual?.eyebrow).toBeNull();
+      expect(lockedVisual?.layoutPreset).toBeNull();
 
       const updatedSettings = await settingsService.updateSiteSettings({
         showProjectThumbnails: false,

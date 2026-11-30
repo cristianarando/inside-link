@@ -203,13 +203,16 @@ describe("E2E (Admin, HUB, PIN & Security/Accessibility Audit)", () => {
       );
       expect(showcaseRes.status).toBe(200);
       const showcaseHtml = await showcaseRes.text();
-      expect(showcaseHtml).toContain('<main class="card"');
+      expect(showcaseHtml).toContain('<main class="hub-shell"');
+      expect(showcaseHtml).toContain('data-hub-layout="showcase"');
       expect(showcaseHtml).toContain('alt="Kerr accretion simulation"');
       expect(showcaseHtml).not.toMatch(/\sonerror\s*=/i);
-      // Verify cover anchor closes before any nested links appear
-      const coverAnchorEnd = showcaseHtml.indexOf("</a>");
+      // Verify cover anchor closes before any nested links or <h1> appear
+      const coverAnchorStart = showcaseHtml.indexOf('class="cover-link"');
+      const coverAnchorEnd = showcaseHtml.indexOf("</a>", coverAnchorStart);
       const h1Start = showcaseHtml.indexOf("<h1>");
-      expect(coverAnchorEnd).toBeGreaterThan(-1);
+      expect(coverAnchorStart).toBeGreaterThan(-1);
+      expect(coverAnchorEnd).toBeGreaterThan(coverAnchorStart);
       expect(h1Start).toBeGreaterThan(coverAnchorEnd);
     } finally {
       client.close();

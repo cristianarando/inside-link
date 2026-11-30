@@ -290,4 +290,118 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
       client.close();
     }
   });
+
+  it("renders preset hero artworks, split wide composition, tech stack cards, lightbox gallery, and respects sectionVisibility", async () => {
+    const { client, linkService, resolutionService } = await setupEnv();
+    try {
+      await linkService.createLink({
+        slug: "onelink-pilot-test",
+        type: "HUB",
+        title: "OneLink Architecture",
+        description: "Multi-tenant link platform with distributed telemetry.",
+        category: "project",
+        isPublic: true,
+        theme: { preset: "midnight-cyan" },
+        hubAppearance: {
+          layoutPreset: "saas-product",
+          heroComposition: "split",
+          heroArtwork: "onelink-architecture",
+          eyebrow: "CREATOR SAAS / INFRASTRUCTURE",
+          secondaryAccentHex: "#3b82f6",
+          coverTargetUrl: "https://onelink-saas.vercel.app/",
+          backgroundStyle: "aurora",
+          techStack: [
+            {
+              name: "Next.js & <script>Edge</script>",
+              role: "Sub-millisecond SSR & ISR",
+              icon: "zap",
+            },
+            {
+              name: "TimescaleDB",
+              role: "Time-series click telemetry",
+              icon: "database",
+            },
+          ],
+          gallery: [
+            {
+              id: "g1",
+              imageUrl: "/covers/onelink-saas.webp",
+              imageAlt: "OneLink landing overview",
+              label: "Landing Page",
+              caption: "Primary creator storefront",
+              fit: "cover",
+            },
+            {
+              id: "g2",
+              imageUrl: "/covers/inside-link.webp",
+              imageAlt: "InsideLink comparison view",
+              label: "Directory View",
+              fit: "cover",
+            },
+          ],
+          sectionVisibility: {
+            tags: false,
+            gallery: true,
+          },
+        },
+        tags: ["saas", "hidden-tag"],
+        hubLinks: [
+          {
+            id: "demo",
+            kind: "button",
+            label: "Explore Live Platform",
+            url: "https://onelink-saas.vercel.app/",
+            icon: "external-link",
+            variant: "primary",
+          },
+          {
+            id: "source",
+            kind: "github-repo",
+            label: "Source code",
+            url: "https://github.com/cristianarando/onelink-saas",
+            icon: "github",
+            variant: "outline",
+          },
+          {
+            id: "overview",
+            kind: "callout",
+            label: "Engineering focus",
+            sublabel: "Should be superseded by structured tech cards",
+            icon: "sparkles",
+            variant: "secondary",
+          },
+        ],
+      });
+
+      const res = await handleSlugGet(
+        new Request("https://links.cristianarando.dev/onelink-pilot-test", {
+          headers: { "user-agent": "Mozilla/5.0 Chrome/135.0" },
+        }),
+        "onelink-pilot-test",
+        resolutionService,
+      );
+      expect(res.status).toBe(200);
+      const html = await res.text();
+
+      expect(html).toContain('data-hub-preset="saas-product"');
+      expect(html).toContain('data-hero-composition="split"');
+      expect(html).toContain("is-split");
+      expect(html).toContain("hero-chrome-bar");
+      expect(html).toContain("LIVE ARCHITECTURE");
+      expect(html).toContain("DISTRIBUTED TELEMETRY");
+      expect(html).toContain("&lt;script&gt;Edge&lt;/script&gt;");
+      expect(html).toContain("Time-series click telemetry");
+      expect(html).not.toContain(
+        "Should be superseded by structured tech cards",
+      );
+      expect(html).toContain("data-hub-lightbox");
+      expect(html).toContain("data-lightbox-open");
+      expect(html).not.toContain("#hidden-tag");
+      expect(html).toContain("cristianarando");
+      expect(html).toContain("onelink-saas");
+      expect(html).not.toContain(">Source code<");
+    } finally {
+      client.close();
+    }
+  });
 });

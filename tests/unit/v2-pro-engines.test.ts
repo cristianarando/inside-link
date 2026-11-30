@@ -33,8 +33,8 @@ const privateLookup: LookupAddressFn = async () => [
 ];
 
 describe("Theme Engine — resolveThemeTokens", () => {
-  it("resolves all 6 curated dark presets with expected accent tokens", () => {
-    expect(THEME_PRESET_IDS).toHaveLength(6);
+  it("resolves all 9 curated dark presets with expected accent tokens", () => {
+    expect(THEME_PRESET_IDS).toHaveLength(9);
 
     for (const presetId of THEME_PRESET_IDS) {
       const preset = THEME_PRESETS[presetId];

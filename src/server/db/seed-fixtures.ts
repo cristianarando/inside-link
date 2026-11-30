@@ -79,6 +79,9 @@ export function buildShowcaseSeedLinks(
         glowIntensity: "subtle",
       }),
       hubAppearanceJson: JSON.stringify({
+        layoutPreset: "cinematic",
+        heroComposition: "conceptual",
+        heroArtwork: "kerr-black-hole",
         coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
         coverAlt:
           "Kerr Spacetime Workstation WebGL simulation showing a rotating black hole accretion disk and geodesic telemetry",
@@ -87,7 +90,46 @@ export function buildShowcaseSeedLinks(
         eyebrow: "SCIENTIFIC COMPUTING / NUMERICAL RELATIVITY",
         coverFit: "cover",
         coverAspectRatio: "16:9",
+        secondaryAccentHex: "#f59e0b",
+        backgroundStyle: "aurora",
+        overlayGradient: "bottom-fade",
+        heroAnimated: true,
         layout: "showcase",
+        techStack: [
+          {
+            name: "WebGL 2.0 & GLSL",
+            role: "Real-time relativistic ray-marching shaders",
+            icon: "zap",
+          },
+          {
+            name: "Three.js r160",
+            role: "Interactive 3D spacetime camera & geometry",
+            icon: "layers",
+          },
+          {
+            name: "RK4 Integrator",
+            role: "4th-order timelike & null geodesic solver",
+            icon: "activity",
+          },
+          {
+            name: "Boyer-Lindquist",
+            role: "Exact Kerr metric tensor g_μν evaluation",
+            icon: "cpu",
+          },
+        ],
+        gallery: [
+          {
+            id: "kerr-ui",
+            imageUrl: "/covers/kerr-spacetime-workstation.webp",
+            imageAlt:
+              "Kerr Spacetime Workstation WebGL simulation and covariant tensor telemetry",
+            label: "Interactive Workstation Viewport",
+            caption:
+              "Real-time metric tensor diagnostics, photon sphere rings, and effective potential plots.",
+            fit: "cover",
+            aspectRatio: "16:9",
+          },
+        ],
       }),
       hubLinksJson: JSON.stringify([
         {
@@ -149,6 +191,9 @@ export function buildShowcaseSeedLinks(
         glowIntensity: "subtle",
       }),
       hubAppearanceJson: JSON.stringify({
+        layoutPreset: "saas-product",
+        heroComposition: "split",
+        heroArtwork: "onelink-architecture",
         coverImageUrl: "/covers/onelink-saas.webp",
         coverAlt:
           "OneLink SaaS creator link-in-bio platform landing and live studio interface",
@@ -156,7 +201,45 @@ export function buildShowcaseSeedLinks(
         eyebrow: "CREATOR ARCHITECTURE / MULTI-TENANT SAAS",
         coverFit: "cover",
         coverAspectRatio: "16:9",
+        secondaryAccentHex: "#3b82f6",
+        backgroundStyle: "aurora",
+        overlayGradient: "subtle",
+        heroAnimated: true,
         layout: "showcase",
+        techStack: [
+          {
+            name: "Next.js & Turborepo",
+            role: "Sub-millisecond ISR vanity profiles",
+            icon: "layers",
+          },
+          {
+            name: "NestJS SWC",
+            role: "Clean hexagonal backend & OpenAPI contracts",
+            icon: "server",
+          },
+          {
+            name: "TimescaleDB & Postgres",
+            role: "Relational core with hypertable click rollups",
+            icon: "database",
+          },
+          {
+            name: "Redis & BullMQ",
+            role: "Cache-aside lookups & async telemetry queues",
+            icon: "zap",
+          },
+        ],
+        gallery: [
+          {
+            id: "onelink-ui",
+            imageUrl: "/covers/onelink-saas.webp",
+            imageAlt: "OneLink SaaS creator link-in-bio platform overview",
+            label: "Multi-Tenant Creator Platform",
+            caption:
+              "Public creator hub experience backed by asynchronous telemetry and RBAC controls.",
+            fit: "cover",
+            aspectRatio: "16:9",
+          },
+        ],
       }),
       hubLinksJson: JSON.stringify([
         {
@@ -213,6 +296,9 @@ export function buildShowcaseSeedLinks(
         glowIntensity: "subtle",
       }),
       hubAppearanceJson: JSON.stringify({
+        layoutPreset: "cinematic",
+        heroComposition: "conceptual",
+        heroArtwork: "fluenttube-waveform",
         coverImageUrl: "/covers/fluenttube.webp",
         coverAlt:
           "FluentTube AI local-first video library interface for sentence-by-sentence English practice",
@@ -220,7 +306,67 @@ export function buildShowcaseSeedLinks(
         eyebrow: "LOCAL-FIRST AI / AUDIO & SPEECH SYSTEMS",
         coverFit: "contain",
         coverAspectRatio: "16:9",
+        backgroundStyle: "aurora",
+        overlayGradient: "bottom-fade",
+        heroAnimated: true,
         layout: "showcase",
+        techStack: [
+          {
+            name: "Faster-Whisper",
+            role: "Checkpointed local video-to-sentence ASR",
+            icon: "headphones",
+          },
+          {
+            name: "FastAPI & SQLite WAL",
+            role: "Bounded import queue & progress persistence",
+            icon: "database",
+          },
+          {
+            name: "React & Zustand",
+            role: "Listen, write & shadow practice studio",
+            icon: "layers",
+          },
+          {
+            name: "FFmpeg & British IPA",
+            role: "Audio extraction & 67k-spelling offline lexicon",
+            icon: "code-2",
+          },
+        ],
+        gallery: [
+          {
+            id: "fluenttube-overview",
+            imageUrl: "/covers/fluenttube.webp",
+            imageAlt:
+              "FluentTube personal local video library with progress filters",
+            label: "Local Video Library",
+            caption:
+              "Offline-first media workspace with resume checkpoints and sentence counts.",
+            fit: "contain",
+            aspectRatio: "16:9",
+          },
+          {
+            id: "dictation-preview",
+            imageUrl: "/covers/fluenttube-dictation.webp",
+            imageAlt:
+              "FluentTube sentence dictation practice screen with word-level feedback",
+            label: "Sentence Dictation Workspace",
+            caption:
+              "Interactive word-by-word checking with hints and contraction support.",
+            fit: "cover",
+            aspectRatio: "16:9",
+          },
+          {
+            id: "speaking-preview",
+            imageUrl: "/covers/fluenttube-speaking.webp",
+            imageAlt:
+              "FluentTube speaking practice studio with IPA phonetic guide",
+            label: "Shadowing & Phonetics Studio",
+            caption:
+              "British IPA sentence reference paired with local voice recording playback.",
+            fit: "cover",
+            aspectRatio: "16:9",
+          },
+        ],
       }),
       hubLinksJson: JSON.stringify([
         {
@@ -239,30 +385,6 @@ export function buildShowcaseSeedLinks(
             "React, FastAPI, Faster-Whisper, and offline pronunciation practice.",
           url: "https://github.com/cristianarando/fluenttube",
           icon: "github",
-          variant: "outline",
-        },
-        {
-          id: "dictation-preview",
-          kind: "image",
-          label: "Sentence Dictation Workspace",
-          imageUrl: "/covers/fluenttube-dictation.webp",
-          imageAlt:
-            "FluentTube sentence dictation practice screen with word-level feedback",
-          caption: "Interactive sentence dictation & hints",
-          imageFit: "cover",
-          icon: "image",
-          variant: "outline",
-        },
-        {
-          id: "speaking-preview",
-          kind: "image",
-          label: "Shadowing & Phonetics Studio",
-          imageUrl: "/covers/fluenttube-speaking.webp",
-          imageAlt:
-            "FluentTube speaking practice studio with IPA phonetic guide",
-          caption: "Shadowing workspace & IPA phonetic comparison",
-          imageFit: "cover",
-          icon: "image",
           variant: "outline",
         },
       ]),
@@ -288,20 +410,62 @@ export function buildShowcaseSeedLinks(
       redirectStatus: 307,
       forwardQueryParams: false,
       themeJson: JSON.stringify({
-        preset: "solar-amber",
+        preset: "laboratory-teal",
         surfaceTone: "obsidian",
         glowIntensity: "subtle",
       }),
       hubAppearanceJson: JSON.stringify({
+        layoutPreset: "scientific-research",
+        heroComposition: "conceptual",
+        heroArtwork: "crowdsafe-evacuation",
         coverImageUrl: "/covers/crowdsafe-physics.webp",
         coverAlt:
           "CrowdSafe Physics pedestrian evacuation simulation canvas and live telemetry panel",
         coverTargetUrl:
           "https://cristianarando.dev/en/projects/crowdsafe-physics/",
         eyebrow: "PEDESTRIAN DYNAMICS / SCIENTIFIC SIMULATION",
-        coverFit: "contain",
+        coverFit: "cover",
         coverAspectRatio: "16:9",
+        secondaryAccentHex: "#f59e0b",
+        backgroundStyle: "grid",
+        overlayGradient: "subtle",
+        heroAnimated: true,
         layout: "showcase",
+        techStack: [
+          {
+            name: "Python",
+            role: "Numerical computation & scientific experiments",
+            icon: "terminal",
+          },
+          {
+            name: "FastAPI",
+            role: "Simulation lifecycle & API architecture",
+            icon: "server",
+          },
+          {
+            name: "NumPy",
+            role: "Helbing-Farkas-Vicsek social-force math",
+            icon: "cpu",
+          },
+          {
+            name: "WebSockets",
+            role: "Real-time crowd telemetry & frame streaming",
+            icon: "radio",
+          },
+        ],
+        gallery: [
+          {
+            id: "crowdsafe-ui",
+            imageUrl: "/covers/crowdsafe-physics.webp",
+            imageAlt:
+              "CrowdSafe Physics studio showing scenario geometry and live pressure metrics",
+            label: "Evacuation Simulation Studio",
+            caption:
+              "Scenario editor, agent social-force solver, and bottleneck pressure telemetry.",
+            fit: "cover",
+            aspectRatio: "16:9",
+          },
+        ],
       }),
       hubLinksJson: JSON.stringify([
         {
@@ -345,19 +509,60 @@ export function buildShowcaseSeedLinks(
       redirectStatus: 307,
       forwardQueryParams: false,
       themeJson: JSON.stringify({
-        preset: "obsidian-emerald",
+        preset: "sky-architect",
         surfaceTone: "obsidian",
         glowIntensity: "subtle",
       }),
       hubAppearanceJson: JSON.stringify({
+        layoutPreset: "saas-product",
+        heroComposition: "conceptual",
+        heroArtwork: "reservations-timeline",
         coverImageUrl: "/covers/reservation-microsystem.webp",
         coverAlt:
           "Reservation Microsystem booking interface for dental clinic appointments and services",
         coverTargetUrl: "https://citas.cristianarando.dev/",
         eyebrow: "SYSTEM ARCHITECTURE / SCHEDULING WORKFLOWS",
-        coverFit: "contain",
+        coverFit: "cover",
         coverAspectRatio: "16:9",
+        backgroundStyle: "grid",
+        overlayGradient: "subtle",
+        heroAnimated: true,
         layout: "showcase",
+        techStack: [
+          {
+            name: "Next.js & React 19",
+            role: "4-step booking wizard, QR pass & .ics calendar export",
+            icon: "calendar",
+          },
+          {
+            name: "Prisma & SQLite WAL",
+            role: "BEGIN IMMEDIATE locks & IANA conflict prevention",
+            icon: "database",
+          },
+          {
+            name: "Native Web Push",
+            role: "Zero-dependency RFC 8292 VAPID reminders (24h/2h)",
+            icon: "radio",
+          },
+          {
+            name: "Role-Scoped SSE",
+            role: "Real-time live schedule updates without PII leaks",
+            icon: "shield-check",
+          },
+        ],
+        gallery: [
+          {
+            id: "reservations-ui",
+            imageUrl: "/covers/reservation-microsystem.webp",
+            imageAlt:
+              "Reservation Microsystem customer scheduling workflow screen",
+            label: "Customer Booking Workflow",
+            caption:
+              "Live slot selection, auto-assigned provider availability, and instant confirmation.",
+            fit: "cover",
+            aspectRatio: "16:9",
+          },
+        ],
       }),
       hubLinksJson: JSON.stringify([
         {
@@ -412,14 +617,55 @@ export function buildShowcaseSeedLinks(
         glowIntensity: "subtle",
       }),
       hubAppearanceJson: JSON.stringify({
+        layoutPreset: "developer-infrastructure",
+        heroComposition: "conceptual",
+        heroArtwork: "insidelink-network",
         coverImageUrl: "/covers/inside-link.webp",
         coverAlt:
           "InsideLink Obsidian public directory showcasing categorized engineering projects and links",
         coverTargetUrl: "https://links.cristianarando.dev/",
-        eyebrow: "EDGE ROUTING / LINK ARCHITECTURE",
+        eyebrow: "EDGE ROUTING / PERSONAL INFRASTRUCTURE",
         coverFit: "cover",
         coverAspectRatio: "16:9",
+        backgroundStyle: "dots",
+        overlayGradient: "subtle",
+        heroAnimated: true,
         layout: "showcase",
+        techStack: [
+          {
+            name: "Next.js 16 App Router",
+            role: "Edge slug resolution & after() non-blocking metrics",
+            icon: "zap",
+          },
+          {
+            name: "Turso & Drizzle ORM",
+            role: "Distributed libSQL storage & single-roundtrip analytics",
+            icon: "database",
+          },
+          {
+            name: "Better-Auth & scrypt",
+            role: "Fail-closed single-owner security & PIN vaults",
+            icon: "shield-check",
+          },
+          {
+            name: "Smart Conditional Routing",
+            role: "Country, language, device & schedule dispatch",
+            icon: "globe",
+          },
+        ],
+        gallery: [
+          {
+            id: "inside-link-ui",
+            imageUrl: "/covers/inside-link.webp",
+            imageAlt:
+              "InsideLink public Bento directory showing curated categories and projects",
+            label: "Public Infrastructure Directory",
+            caption:
+              "Single-owner Bento & Grouped directory with category filters and Rich HUB routing.",
+            fit: "cover",
+            aspectRatio: "16:9",
+          },
+        ],
       }),
       hubLinksJson: JSON.stringify([
         {
@@ -469,19 +715,60 @@ export function buildShowcaseSeedLinks(
       redirectStatus: 307,
       forwardQueryParams: false,
       themeJson: JSON.stringify({
-        preset: "arctic-mono",
+        preset: "cosmic-indigo",
         surfaceTone: "obsidian",
         glowIntensity: "subtle",
       }),
       hubAppearanceJson: JSON.stringify({
+        layoutPreset: "editorial",
+        heroComposition: "conceptual",
+        heroArtwork: "portfolio-constellation",
         coverImageUrl: "/covers/my-portfolio.webp",
         coverAlt:
           "Cristian Arando multilingual Astro digital portfolio hero interface",
         coverTargetUrl: "https://cristianarando.dev/en/",
-        eyebrow: "DIGITAL PLATFORM / ASTRO & I18N",
+        eyebrow: "DIGITAL IDENTITY / ASTRO & MULTILINGUAL",
         coverFit: "cover",
         coverAspectRatio: "16:9",
+        backgroundStyle: "contour",
+        overlayGradient: "vignette",
+        heroAnimated: true,
         layout: "showcase",
+        techStack: [
+          {
+            name: "Astro Islands",
+            role: "Zero-bloat static architecture for deep technical content",
+            icon: "sparkles",
+          },
+          {
+            name: "TypeScript & MDX",
+            role: "Strictly typed case studies, bookshelf & essays",
+            icon: "code-2",
+          },
+          {
+            name: "5-Locale i18n",
+            role: "Synchronized EN · ES · DE · RU · JA navigation",
+            icon: "globe",
+          },
+          {
+            name: "Structured Metadata",
+            role: "Canonical graph, RSS feeds & CI validation",
+            icon: "layers",
+          },
+        ],
+        gallery: [
+          {
+            id: "portfolio-ui",
+            imageUrl: "/covers/my-portfolio.webp",
+            imageAlt:
+              "Cristian Arando Astro portfolio home screen with interactive identity graph",
+            label: "Portfolio Home & Writing Index",
+            caption:
+              "Canonical hub for architectural case studies, reading paths, and engineering essays.",
+            fit: "cover",
+            aspectRatio: "16:9",
+          },
+        ],
       }),
       hubLinksJson: JSON.stringify([
         {
@@ -522,8 +809,37 @@ export function buildShowcaseSeedLinks(
       destinationUrl: null,
       redirectStatus: 307,
       forwardQueryParams: false,
+      themeJson: JSON.stringify({
+        preset: "arctic-mono",
+        surfaceTone: "obsidian",
+        glowIntensity: "subtle",
+      }),
       hubAppearanceJson: JSON.stringify({
-        layout: "classic",
+        layoutPreset: "scientific-research",
+        heroComposition: "conceptual",
+        heroArtwork: "research-lattice",
+        eyebrow: "ACADEMIC RESEARCH · INFORMATION SECURITY",
+        coverTargetUrl: "https://cristianarando.dev/en/blog/my-final-project/",
+        backgroundStyle: "grid",
+        overlayGradient: "subtle",
+        layout: "showcase",
+        techStack: [
+          {
+            name: "OWASP Methodologies",
+            role: "Structured Web & API vulnerability assessment",
+            icon: "shield-check",
+          },
+          {
+            name: "Access & Auth Auditing",
+            role: "Systematic authorization & input validation review",
+            icon: "lock",
+          },
+          {
+            name: "Institutional Reporting",
+            role: "Authorized 2024 academic security evaluation scope",
+            icon: "file-text",
+          },
+        ],
       }),
       hubLinksJson: JSON.stringify([
         {

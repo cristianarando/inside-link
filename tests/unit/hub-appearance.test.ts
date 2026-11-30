@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   classifyEditorialImageOrigin,
   getCoverAspectCssValue,
+  getCoverPositionCssValue,
+  HUB_LAYOUT_PRESET_IDS,
   HubAppearanceSchema,
   normalizeHubAppearance,
   partitionHubBlocks,
+  resolveEffectiveHeroComposition,
   resolveHubLayout,
+  resolveHubPreset,
   validateEditorialImageUrl,
 } from "@/lib/hub-appearance";
 import { HubLinkItemSchema } from "@/lib/validations/link.schema";
@@ -110,5 +114,81 @@ describe("HubAppearance & Editorial Image Validation", () => {
       "single",
       "single",
     ]);
+  });
+
+  it("validates 7 layout presets, hero compositions, bespoke artwork enums, tech cards, gallery, and visibility rules", () => {
+    expect(HUB_LAYOUT_PRESET_IDS).toEqual([
+      "cinematic",
+      "scientific-research",
+      "saas-product",
+      "developer-infrastructure",
+      "editorial",
+      "minimal",
+      "professional",
+    ]);
+
+    expect(resolveHubPreset(null, "project").id).toBe("minimal");
+    expect(resolveHubPreset(null, "research").id).toBe("scientific-research");
+    expect(resolveHubPreset({ coverImageUrl: "/covers/kerr.webp" }).id).toBe(
+      "editorial",
+    );
+    expect(
+      resolveHubPreset({ layoutPreset: "developer-infrastructure" }).id,
+    ).toBe("developer-infrastructure");
+
+    const saasPreset = resolveHubPreset({ layoutPreset: "saas-product" });
+    expect(
+      resolveEffectiveHeroComposition(
+        { heroArtwork: "onelink-architecture" },
+        saasPreset,
+      ),
+    ).toBe("split");
+    expect(resolveEffectiveHeroComposition(null, saasPreset)).toBe("minimal");
+    expect(getCoverAspectCssValue("21:9")).toBe("21 / 9");
+    expect(getCoverAspectCssValue("4:3")).toBe("4 / 3");
+    expect(getCoverPositionCssValue("top")).toBe("50% 15%");
+
+    const parsed = HubAppearanceSchema.safeParse({
+      layoutPreset: "scientific-research",
+      heroComposition: "conceptual",
+      heroArtwork: "crowdsafe-evacuation",
+      secondaryAccentHex: "#F59E0B",
+      backgroundStyle: "grid",
+      overlayGradient: "subtle",
+      coverPosition: "top",
+      heroAnimated: true,
+      techStack: [
+        { name: "Python", role: "Numerical computation", icon: "terminal" },
+        { name: "NumPy", role: "Vectorized force math", icon: "cpu" },
+      ],
+      gallery: [
+        {
+          id: "studio",
+          imageUrl: "/covers/crowdsafe-physics.webp",
+          imageAlt: "CrowdSafe live evacuation scenario view",
+          label: "Studio Workspace",
+          fit: "cover",
+          aspectRatio: "16:9",
+        },
+      ],
+      sectionVisibility: {
+        hero: true,
+        repo: true,
+        techStack: true,
+        gallery: false,
+        tags: false,
+      },
+    });
+    expect(parsed.success).toBe(true);
+    const normalized = normalizeHubAppearance(parsed.data!);
+    expect(normalized?.secondaryAccentHex).toBe("#f59e0b");
+    expect(normalized?.techStack).toHaveLength(2);
+    expect(normalized?.gallery).toHaveLength(1);
+    expect(normalized?.sectionVisibility?.gallery).toBe(false);
+
+    // Invalid artwork enum must be rejected cleanly
+    expect(
+      HubAppearanceSchema.safeParse({ heroArtwork: "<svg>xss</svg>" }).success,
+    ).toBe(false);
   });
 });

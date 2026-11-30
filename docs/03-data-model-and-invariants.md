@@ -15,7 +15,7 @@
 | **Column Naming**       | `snake_case` in SQLite DDL and indexes; `camelCase` properties in Drizzle TypeScript models.                                                                                                                        |
 | **Timestamps**          | `integer("...", { mode: "timestamp_ms" })` storing UTC Unix epoch milliseconds for fast integer range comparisons (`expires_at <= :now_ms`, `starts_at > :now_ms`).                                                 |
 | **Booleans**            | `integer("...", { mode: "boolean" })` (`0` or `1`) with explicit `NOT NULL` defaults.                                                                                                                               |
-| **Structured JSON**     | `text("...")` serialized/parsed in domain services and strictly validated via Zod (`hub_links_json`, `hub_appearance_json`, `tags_json`, `theme_json`, `routing_rules_json`, `social_links_json`).                                         |
+| **Structured JSON**     | `text("...")` serialized/parsed in domain services and strictly validated via Zod (`hub_links_json`, `hub_appearance_json`, `tags_json`, `theme_json`, `routing_rules_json`, `social_links_json`).                  |
 | **Foreign Keys**        | Enforced on Turso Cloud natively and explicitly enabled on local `file:` databases via `PRAGMA foreign_keys = ON;` initialization in `src/server/db/index.ts`.                                                      |
 
 ---
@@ -179,15 +179,26 @@ erDiagram
 // 1. Rich HUB Block Item (links.hub_links_json)
 export interface HubLinkItem {
   id: string;
-  kind: "button" | "github-repo" | "youtube" | "spotify" | "code" | "callout";
+  kind:
+    | "button"
+    | "github-repo"
+    | "image"
+    | "youtube"
+    | "spotify"
+    | "code"
+    | "callout";
   label: string;
   sublabel?: string | null;
-  url?: string | null; // Required for button | github-repo | youtube | spotify
+  url?: string | null; // Required for button | github-repo | youtube | spotify; optional for image
   icon: string;
   variant: "primary" | "secondary" | "outline";
   codeText?: string | null; // Required when kind === "code"
   codeLanguage?: string | null;
   calloutTone?: "info" | "tip" | "warning" | null;
+  imageUrl?: string | null; // Required when kind === "image"
+  imageAlt?: string | null; // Required when kind === "image"
+  caption?: string | null;
+  imageFit?: "cover" | "contain" | null;
 }
 
 // 2. Smart Conditional Routing Rule (links.routing_rules_json)
@@ -210,10 +221,69 @@ export interface LinkThemeOverride {
     | "solar-amber"
     | "crimson-oxide"
     | "arctic-mono"
+    | "laboratory-teal"
+    | "sky-architect"
+    | "cosmic-indigo"
     | "custom";
   accentHex?: string | null;
   surfaceTone?: "obsidian" | "graphite" | "midnight";
   glowIntensity?: "none" | "subtle" | "vibrant";
+}
+
+// 4. Editorial Visual Composer & Layout Preset (links.hub_appearance_json)
+export interface HubAppearance {
+  layoutPreset?:
+    | "cinematic"
+    | "scientific-research"
+    | "saas-product"
+    | "developer-infrastructure"
+    | "editorial"
+    | "minimal"
+    | "professional";
+  heroComposition?: "conceptual" | "framed" | "split" | "minimal";
+  heroArtwork?:
+    | "kerr-black-hole"
+    | "crowdsafe-evacuation"
+    | "onelink-architecture"
+    | "fluenttube-waveform"
+    | "insidelink-network"
+    | "reservations-timeline"
+    | "portfolio-constellation"
+    | "research-lattice"
+    | "abstract-grid"
+    | "abstract-orbital"
+    | "abstract-nodes"
+    | null;
+  eyebrow?: string | null;
+  coverImageUrl?: string | null;
+  coverAlt?: string | null;
+  coverTargetUrl?: string | null;
+  coverFit?: "cover" | "contain";
+  coverAspectRatio?: "16:9" | "2:1" | "3:2" | "21:9" | "4:3";
+  coverPosition?: "center" | "top" | "bottom" | "left" | "right";
+  secondaryAccentHex?: string | null;
+  backgroundStyle?: "aurora" | "grid" | "dots" | "contour" | "minimal";
+  overlayGradient?: "none" | "subtle" | "vignette" | "bottom-fade";
+  heroAnimated?: boolean;
+  techStack?: Array<{ name: string; role: string; icon?: string }>;
+  gallery?: Array<{
+    id: string;
+    imageUrl: string;
+    imageAlt: string;
+    label?: string | null;
+    caption?: string | null;
+    fit?: "cover" | "contain";
+    aspectRatio?: "16:9" | "2:1" | "3:2" | "21:9" | "4:3";
+  }>;
+  sectionVisibility?: {
+    hero?: boolean;
+    repo?: boolean;
+    techStack?: boolean;
+    gallery?: boolean;
+    tags?: boolean;
+    footer?: boolean;
+  };
+  layout?: "showcase" | "classic"; // Legacy fallback
 }
 ```
 
