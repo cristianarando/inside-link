@@ -82,9 +82,9 @@ describe("InsideLink v2 Pro Integration Suite (0003 Schema)", () => {
     try {
       const defaults = await settingsService.getSiteSettings();
       expect(defaults.id).toBe("default");
-      expect(defaults.themePreset).toBe("obsidian-emerald");
+      expect(defaults.themePreset).toBe("arctic-mono");
       expect(defaults.directoryLayout).toBe("bento");
-      expect(defaults.resolvedTheme.accentHex).toBe("#10b981");
+      expect(defaults.resolvedTheme.accentHex).toBe("#f4f4f5");
 
       await expect(
         settingsService.updateSiteSettings({

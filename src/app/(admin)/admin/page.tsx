@@ -1,14 +1,19 @@
 import React from "react";
 import { InfiniteLinkGrid } from "@/components/admin/infinite-link-grid";
 import { getCanonicalHost } from "@/lib/env";
-import { categoryService, linkService } from "@/server/services";
+import {
+  categoryService,
+  linkService,
+  settingsService,
+} from "@/server/services";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const [initialPage, initialCategories] = await Promise.all([
+  const [initialPage, initialCategories, studioSettings] = await Promise.all([
     linkService.listLinksPaginated({ limit: 12 }),
     categoryService.listCategories().catch(() => []),
+    settingsService.getSiteSettings(),
   ]);
   const canonicalHost = getCanonicalHost();
 
@@ -26,6 +31,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       <InfiniteLinkGrid
+        studioSettings={studioSettings}
         initialPage={initialPage}
         initialCategories={initialCategories}
       />

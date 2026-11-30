@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,8 +28,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
-    primary:
-      "bg-emerald-500 text-zinc-950 font-semibold hover:bg-emerald-400 shadow-sm shadow-emerald-950/30",
+    primary: "bg-zinc-100 text-zinc-950 font-semibold hover:bg-white shadow-sm",
     secondary:
       "bg-[#16161b] text-zinc-100 hover:bg-zinc-800 border border-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]",
     outline:
@@ -50,7 +49,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center font-medium transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
+        "inline-flex items-center justify-center font-medium transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50",
         variantClasses[variant],
         sizeClasses[size],
         className,
@@ -67,7 +66,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 transition focus:border-emerald-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 disabled:opacity-50",
+        "w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 transition focus:border-zinc-300/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50 disabled:opacity-50",
         className,
       )}
       {...props}
@@ -142,7 +141,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 disabled:opacity-50",
+        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50 disabled:opacity-50",
         checked
           ? "border-emerald-500/50 bg-emerald-500"
           : "border-zinc-700 bg-zinc-800",
@@ -184,33 +183,37 @@ export function DialogModal({
   children: React.ReactNode;
   maxWidthClass?: string;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!open) return;
-
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const opener = document.activeElement;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-
+    dialog.showModal();
     return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md transition-opacity duration-150"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md transition-opacity duration-150"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -236,14 +239,14 @@ export function DialogModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="shrink-0 cursor-pointer rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+            className="shrink-0 cursor-pointer rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="mt-4">{children}</div>
       </div>
-    </div>
+    </dialog>
   );
 }
 

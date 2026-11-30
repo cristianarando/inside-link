@@ -1,7 +1,15 @@
 "use client";
+import "./link-form/editor.css";
 
+import type { SiteSettingsDTO } from "@/lib/types/link-dto";
 import React, { useEffect, useState } from "react";
-import { AlertCircle, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  Loader2,
+  Check,
+  PanelsTopLeft,
+  Link2,
+} from "lucide-react";
 import {
   Button,
   DialogModal,
@@ -14,8 +22,11 @@ import {
   formatCategoryFallbackLabel,
   SEEDED_CATEGORIES,
 } from "@/lib/categories";
-import { getCanonicalHost } from "@/lib/env";
+import { getCanonicalHost, getCanonicalUrl } from "@/lib/env";
 import {
+  HubAppearanceSchema,
+  HUB_LAYOUT_MODES,
+  type HubLayoutMode,
   normalizeHubAppearance,
   type HubAppearance,
 } from "@/lib/hub-appearance";
@@ -52,6 +63,7 @@ import {
   type RedirectStatusCode,
   type SlugStatusState,
 } from "./link-form/destination-and-slug-fields";
+import { DirectLinkPreview } from "./link-form/direct-link-preview";
 import { HubAppearanceSection } from "./link-form/hub-appearance-section";
 import { HubGalleryEditor } from "./link-form/hub-gallery-editor";
 import {
@@ -72,6 +84,7 @@ import {
 } from "./link-form/routing-rules-section";
 
 export interface LinkFormModalProps {
+  studioSettings?: SiteSettingsDTO;
   open: boolean;
   initialLink?: LinkDTO | null;
   duplicateFrom?: LinkDTO | null;
@@ -109,8 +122,16 @@ function toLocalDatetimeInputValue(
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function serializeDateInput(value: string, saved: string | null | undefined) {
+  if (!value) return null;
+  return saved && toLocalDatetimeInputValue(saved) === value
+    ? saved
+    : new Date(value).toISOString();
+}
+
 export function LinkFormModal({
   open,
+  studioSettings,
   initialLink,
   duplicateFrom,
   categories,
@@ -137,10 +158,12 @@ export function LinkFormModal({
   const [isPinned, setIsPinned] = useState(false);
   const [sortOrderInput, setSortOrderInput] = useState<string>("0");
   const [isNoindex, setIsNoindex] = useState(false);
-  const [hubPreviewOpen, setHubPreviewOpen] = useState(false);
+  const [section, setSection] = useState<
+    "Content" | "Appearance" | "Publishing"
+  >("Content");
+  const [mobilePane, setMobilePane] = useState<"Edit" | "Preview">("Edit");
   const [hubPreviewDevice, setHubPreviewDevice] =
-    useState<PreviewDeviceMode>("desktop");
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
+    useState<PreviewDeviceMode>("mobile");
   const [techStackOpen, setTechStackOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [hubAppearance, setHubAppearance] = useState<HubAppearance>({});
@@ -167,7 +190,7 @@ export function LinkFormModal({
   const [themePreset, setThemePreset] = useState<ThemePresetId | "custom" | "">(
     "",
   );
-  const [themeAccentHex, setThemeAccentHex] = useState("#10b981");
+  const [themeAccentHex, setThemeAccentHex] = useState("#f4f4f5");
   const [themeSurfaceTone, setThemeSurfaceTone] = useState<SurfaceTone | "">(
     "",
   );
@@ -177,6 +200,7 @@ export function LinkFormModal({
 
   const [ogMode, setOgMode] = useState<OgMode>("auto");
   const [ogImageUrl, setOgImageUrl] = useState("");
+  const [generatedFor, setGeneratedFor] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [isPreviewing, setIsPreviewing] = useState(false);
@@ -195,6 +219,8 @@ export function LinkFormModal({
 
   useEffect(() => {
     if (!open) return;
+    setSection("Content");
+    setMobilePane("Edit");
     setPreviewUrl("");
     setPreviewError("");
     setSubmitError(null);
@@ -250,16 +276,18 @@ export function LinkFormModal({
 
       const override = sourceLink.theme;
       setThemeOpen(Boolean(override));
-      setThemePreset(override?.preset ?? "");
+      setThemePreset(
+        override?.preset ??
+          (isValidHexColor(override?.accentHex) ? "custom" : ""),
+      );
       setThemeAccentHex(
         override?.accentHex && isValidHexColor(override.accentHex)
           ? override.accentHex
-          : "#10b981",
+          : "#f4f4f5",
       );
       setThemeSurfaceTone(override?.surfaceTone ?? "");
       setThemeGlowIntensity(override?.glowIntensity ?? "");
       setHubAppearance(sourceLink.hubAppearance ?? {});
-      setAppearanceOpen(Boolean(sourceLink.hubAppearance));
       setTechStackOpen(Boolean(sourceLink.hubAppearance?.techStack?.length));
       setGalleryOpen(Boolean(sourceLink.hubAppearance?.gallery?.length));
       setOgMode(
@@ -284,8 +312,6 @@ export function LinkFormModal({
       setIsPinned(false);
       setSortOrderInput("0");
       setIsNoindex(false);
-      setHubPreviewOpen(false);
-      setAppearanceOpen(false);
       setTechStackOpen(false);
       setGalleryOpen(false);
       setHubAppearance({});
@@ -300,7 +326,7 @@ export function LinkFormModal({
       setIsCloaked(false);
       setThemeOpen(false);
       setThemePreset("");
-      setThemeAccentHex("#10b981");
+      setThemeAccentHex("#f4f4f5");
       setThemeSurfaceTone("");
       setThemeGlowIntensity("");
       setOgImageUrl("");
@@ -493,6 +519,7 @@ export function LinkFormModal({
         reader.onerror = () => reject(reader.error);
         reader.readAsDataURL(png);
       });
+      setGeneratedFor(JSON.stringify(previewBody));
       setPreviewUrl(dataUrl);
     } catch {
       setPreviewError("Could not load the generated preview.");
@@ -502,7 +529,7 @@ export function LinkFormModal({
   };
 
   const buildThemeOverride = (): LinkThemeOverride | null => {
-    if (type !== "HUB") return null;
+    if (type !== "HUB") return sourceLink?.theme ?? null;
     const override: LinkThemeOverride = {};
     if (themePreset) {
       override.preset = themePreset;
@@ -516,12 +543,36 @@ export function LinkFormModal({
   };
 
   const previewThemeTokens = resolveThemeTokens(
-    null,
+    studioSettings,
     buildThemeOverride() ?? undefined,
   );
 
   const submitLink = async (overridePublic?: boolean) => {
     if (slugStatus.state === "blocked") return;
+    if (
+      type === "HUB" &&
+      themePreset === "custom" &&
+      !isValidHexColor(themeAccentHex)
+    ) {
+      setSection("Appearance");
+      setMobilePane("Edit");
+      setSubmitError("Enter a six-digit primary HEX color.");
+      return;
+    }
+    if (type === "HUB") {
+      const result = HubAppearanceSchema.safeParse(hubAppearance);
+      if (!result.success) {
+        const issue = result.error.issues[0]!;
+        setSection(
+          issue.path[0] === "gallery" || issue.path[0] === "techStack"
+            ? "Content"
+            : "Appearance",
+        );
+        setMobilePane("Edit");
+        setSubmitError(issue.message);
+        return;
+      }
+    }
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -551,10 +602,8 @@ export function LinkFormModal({
         isNoindex: type === "HUB" ? isNoindex : false,
         ogMode,
         ogImageUrl: ogMode === "custom" ? ogImageUrl.trim() || null : null,
-        startsAt: startsAtInput ? new Date(startsAtInput).toISOString() : null,
-        expiresAt: expiresAtInput
-          ? new Date(expiresAtInput).toISOString()
-          : null,
+        startsAt: serializeDateInput(startsAtInput, sourceLink?.startsAt),
+        expiresAt: serializeDateInput(expiresAtInput, sourceLink?.expiresAt),
         expiredRedirectUrl: expiredRedirectUrl.trim() || null,
         maxClicks: maxClicksInput.trim() ? Number(maxClicksInput) : null,
         isCloaked: type === "DIRECT" ? isCloaked : false,
@@ -565,6 +614,12 @@ export function LinkFormModal({
           type === "HUB" ? normalizeHubAppearance(hubAppearance) : null,
       };
 
+      if (initialLink) {
+        for (const key of Object.keys(payload) as (keyof LinkDTO)[]) {
+          if (JSON.stringify(payload[key]) === JSON.stringify(initialLink[key]))
+            delete payload[key];
+        }
+      }
       if (pinInput.trim()) payload.pin = pinInput.trim();
       else if (clearExistingPin && isEdit) payload.pin = null;
 
@@ -610,11 +665,32 @@ export function LinkFormModal({
     });
   }
 
+  const categoryVisible =
+    categories?.find((item) => item.slug === category)?.isVisible ?? true;
+  const directoryVisible =
+    isPublic &&
+    isActive &&
+    categoryVisible &&
+    (!expiresAtInput || new Date(expiresAtInput).getTime() > Date.now()) &&
+    (!maxClicksInput ||
+      Number(maxClicksInput) > (initialLink?.clicksCount ?? 0));
+  const hasDraftPin = Boolean(
+    pinInput || (initialLink?.hasPin && !clearExistingPin),
+  );
+  const socialCardDraft = {
+    title,
+    description,
+    slug: normalizeSlug(slugInput),
+    category,
+    type,
+    ogMode,
+    hasPin: hasDraftPin,
+  };
   const modalTitle = isEdit
     ? `Edit /${initialLink?.slug}`
     : duplicateFrom
       ? `Duplicate /${duplicateFrom.slug}`
-      : "Create New Short Link";
+      : "New link";
 
   const parsedTagsList = tagsText
     .split(",")
@@ -627,374 +703,508 @@ export function LinkFormModal({
       open={open}
       onClose={onClose}
       title={modalTitle}
-      description={`Configure a direct redirect or a Rich HUB micro-landing for ${canonicalHost}.`}
-      maxWidthClass={type === "HUB" ? "max-w-4xl" : "max-w-2xl"}
+      maxWidthClass="editor-dialog"
     >
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void submitLink();
         }}
-        className="space-y-4"
+        onInvalidCapture={(event) => {
+          const input = event.target;
+          if (input instanceof HTMLElement) {
+            setMobilePane("Edit");
+            requestAnimationFrame(() => input.focus());
+          }
+        }}
+        className="link-editor"
       >
         {submitError && (
-          <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-950/40 p-3 text-xs text-red-300">
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-950/40 p-3 text-xs text-red-300"
+          >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
             <span>{submitError}</span>
           </div>
         )}
 
-        <SlugInputField
-          canonicalHost={canonicalHost}
-          slugInput={slugInput}
-          onSlugChange={setSlugInput}
-          onGenerateRandomSlug={() => void handleGenerateRandomSlug()}
-          slugStatus={slugStatus}
-        />
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <label className="text-xs font-medium text-zinc-300">
-              Link Title *
-            </label>
-            <Input
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Smart Travel Guide App"
-              className="mt-1"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-medium text-zinc-300">
-              Category
-            </label>
-            <Select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as LinkCategory)}
-              aria-label="Category"
-              className="mt-1"
+        <div className="editor-mobile-switch" aria-label="Editor view">
+          {(["Edit", "Preview"] as const).map((p) => (
+            <button
+              type="button"
+              key={p}
+              aria-pressed={mobilePane === p}
+              onClick={() => setMobilePane(p)}
             >
-              {categoryChoices.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.label}
-                </option>
+              {p}
+            </button>
+          ))}
+        </div>
+        <div className="editor-workspace" data-pane={mobilePane}>
+          <div className="editor-controls">
+            <nav aria-label="Editor sections" className="editor-tabs">
+              {(
+                [
+                  "Content",
+                  ...(type === "HUB" ? ["Appearance" as const] : []),
+                  "Publishing",
+                ] as const
+              ).map((name) => (
+                <button
+                  type="button"
+                  key={name}
+                  aria-pressed={section === name}
+                  onClick={() => setSection(name)}
+                >
+                  {name}
+                </button>
               ))}
-            </Select>
-          </div>
-        </div>
+            </nav>
+            <div className="editor-fields" key={section}>
+              {section === "Content" && (
+                <>
+                  {!isEdit && (
+                    <div className="type-choices">
+                      {(
+                        [
+                          { id: "DIRECT", label: "Direct link", Icon: Link2 },
+                          {
+                            id: "HUB",
+                            label: "Project HUB",
+                            Icon: PanelsTopLeft,
+                          },
+                        ] as const
+                      ).map(({ id, label, Icon }) => (
+                        <button
+                          type="button"
+                          key={id}
+                          aria-pressed={type === id}
+                          onClick={() => setType(id)}
+                        >
+                          <Icon size={16} />
+                          {label}
+                          {type === id && <Check size={14} />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {type === "DIRECT" && (
+                    <DirectDestinationFields
+                      destinationUrl={destinationUrl}
+                      onDestinationUrlChange={setDestinationUrl}
+                      onMagicFill={() => void handleMagicFill()}
+                      isMagicFilling={isMagicFilling}
+                      magicFillMessage={magicFillMessage}
+                      redirectStatus={redirectStatus}
+                      onRedirectStatusChange={setRedirectStatus}
+                      forwardQueryParams={forwardQueryParams}
+                      onForwardQueryParamsChange={setForwardQueryParams}
+                    />
+                  )}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-medium text-zinc-300">
+                        Link Title *
+                      </label>
+                      <Input
+                        required
+                        aria-label="Link title"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="e.g. Smart Travel Guide App"
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-zinc-300">
+                        Category
+                      </label>
+                      <Select
+                        value={category}
+                        onChange={(e) =>
+                          setCategory(e.target.value as LinkCategory)
+                        }
+                        aria-label="Category"
+                        className="mt-1"
+                      >
+                        {categoryChoices.map((c) => (
+                          <option key={c.slug} value={c.slug}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  </div>
+                  {type === "DIRECT" && (
+                    <SlugInputField
+                      canonicalHost={canonicalHost}
+                      slugInput={slugInput}
+                      onSlugChange={setSlugInput}
+                      onGenerateRandomSlug={() =>
+                        void handleGenerateRandomSlug()
+                      }
+                      slugStatus={slugStatus}
+                    />
+                  )}{" "}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="text-xs font-medium text-zinc-300">
+                        Description
+                      </label>
+                      <Input
+                        aria-label="Description"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder="Short summary of the project or destination"
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-zinc-300">
+                        Tags (comma-separated)
+                      </label>
+                      <Input
+                        aria-label="Tags"
+                        value={tagsText}
+                        onChange={(e) => setTagsText(e.target.value)}
+                        placeholder="nextjs, turso, opensource"
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                  {type === "HUB" && (
+                    <HubLinksEditor items={hubLinks} onChange={setHubLinks} />
+                  )}
+                  {type === "HUB" && (
+                    <SlugInputField
+                      canonicalHost={canonicalHost}
+                      slugInput={slugInput}
+                      onSlugChange={setSlugInput}
+                      onGenerateRandomSlug={() =>
+                        void handleGenerateRandomSlug()
+                      }
+                      slugStatus={slugStatus}
+                    />
+                  )}
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                      Icon
+                    </label>
+                    <IconPicker value={icon} onChange={setIcon} />
+                  </div>
+                  {type === "HUB" && (
+                    <>
+                      {" "}
+                      <HubTechStackEditor
+                        open={techStackOpen}
+                        onToggle={() => setTechStackOpen((prev) => !prev)}
+                        items={hubAppearance.techStack ?? []}
+                        tags={parsedTagsList}
+                        onChange={(techStack) =>
+                          setHubAppearance((prev) => ({ ...prev, techStack }))
+                        }
+                      />
+                      <HubGalleryEditor
+                        open={galleryOpen}
+                        onToggle={() => setGalleryOpen((prev) => !prev)}
+                        items={hubAppearance.gallery ?? []}
+                        onChange={(gallery) =>
+                          setHubAppearance((prev) => ({ ...prev, gallery }))
+                        }
+                      />
+                    </>
+                  )}
+                </>
+              )}
+              {section === "Appearance" && (
+                <>
+                  {" "}
+                  <HubAppearanceSection
+                    category={category}
+                    activeAccent={previewThemeTokens.accentHex}
+                    canvas={previewThemeTokens.canvasHex}
+                    studioAccent={resolveThemeTokens(studioSettings).accentHex}
+                    appearance={hubAppearance}
+                    onChange={setHubAppearance}
+                    customOgImageUrl={ogMode === "custom" ? ogImageUrl : ""}
+                    themePreset={themePreset}
+                    onThemePresetChange={setThemePreset}
+                    themeAccentHex={themeAccentHex}
+                    onThemeAccentHexChange={setThemeAccentHex}
+                  />
+                  <HubThemeOverrideSection
+                    open={themeOpen}
+                    onToggle={() => setThemeOpen((prev) => !prev)}
+                    themeSurfaceTone={themeSurfaceTone}
+                    onThemeSurfaceToneChange={setThemeSurfaceTone}
+                    themeGlowIntensity={themeGlowIntensity}
+                    onThemeGlowIntensityChange={setThemeGlowIntensity}
+                    previewThemeTokens={previewThemeTokens}
+                  />
+                </>
+              )}
+              {section === "Publishing" && (
+                <>
+                  {" "}
+                  <div className="space-y-3 rounded-xl border border-zinc-800/80 bg-[#111114]/60 p-3">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
+                        <span>Active Link</span>
+                        <Switch
+                          checked={isActive}
+                          onCheckedChange={setIsActive}
+                          ariaLabel="Active link"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
+                        <span>Public Directory (/)</span>
+                        <Switch
+                          checked={isPublic}
+                          onCheckedChange={setIsPublic}
+                          ariaLabel="Visible on public directory"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
+                        <span>Featured Spotlight</span>
+                        <Switch
+                          checked={isPinned}
+                          onCheckedChange={setIsPinned}
+                          ariaLabel="Featured visual spotlight"
+                        />
+                      </label>
+                    </div>
 
-        <div>
-          <label className="text-xs font-medium text-zinc-300">
-            Resolution Mode
-          </label>
-          <div className="mt-1.5 grid grid-cols-2 gap-2">
-            {(
-              [
-                {
-                  mode: "DIRECT" as const,
-                  heading: "Direct Redirect (301/302/307/308)",
-                  sub: "Redirects in <50ms with smart routing & cloaking options.",
-                },
-                {
-                  mode: "HUB" as const,
-                  heading: "Rich Micro-Landing (HUB)",
-                  sub: "Buttons, GitHub repo cards, YouTube, Spotify, code & callouts.",
-                },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.mode}
-                type="button"
-                onClick={() => setType(opt.mode)}
-                className={`cursor-pointer rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
-                  type === opt.mode
-                    ? "border-emerald-500/50 bg-emerald-500/10 text-white"
-                    : "border-zinc-800 bg-[#111114]/60 text-zinc-400 hover:border-zinc-700"
-                }`}
-              >
-                <div className="text-xs font-semibold">{opt.heading}</div>
-                <div className="mt-0.5 text-[11px] text-zinc-400">
-                  {opt.sub}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
+                    <div className="grid grid-cols-1 gap-3 border-t border-zinc-800/70 pt-2.5 sm:grid-cols-2">
+                      <div>
+                        <label className="text-[11px] font-medium text-zinc-300">
+                          Editorial Sort Order (lower appears first)
+                        </label>
+                        <Input
+                          type="number"
+                          value={sortOrderInput}
+                          onChange={(e) => setSortOrderInput(e.target.value)}
+                          aria-label="Editorial sort order"
+                          className="mt-1 font-mono text-xs"
+                        />
+                      </div>
 
-        {type === "DIRECT" ? (
-          <DirectDestinationFields
-            destinationUrl={destinationUrl}
-            onDestinationUrlChange={setDestinationUrl}
-            onMagicFill={() => void handleMagicFill()}
-            isMagicFilling={isMagicFilling}
-            magicFillMessage={magicFillMessage}
-            redirectStatus={redirectStatus}
-            onRedirectStatusChange={setRedirectStatus}
-            forwardQueryParams={forwardQueryParams}
-            onForwardQueryParamsChange={setForwardQueryParams}
-          />
-        ) : (
-          <div className="space-y-3">
-            <HubAppearanceSection
-              open={appearanceOpen}
-              onToggle={() => setAppearanceOpen((prev) => !prev)}
-              appearance={hubAppearance}
-              onChange={setHubAppearance}
-              customOgImageUrl={ogMode === "custom" ? ogImageUrl : ""}
-              themePreset={themePreset}
-              onThemePresetChange={setThemePreset}
-              themeAccentHex={themeAccentHex}
-              onThemeAccentHexChange={setThemeAccentHex}
-            />
-            <HubTechStackEditor
-              open={techStackOpen}
-              onToggle={() => setTechStackOpen((prev) => !prev)}
-              items={hubAppearance.techStack ?? []}
-              tags={parsedTagsList}
-              onChange={(techStack) =>
-                setHubAppearance((prev) => ({ ...prev, techStack }))
-              }
-            />
-            <HubGalleryEditor
-              open={galleryOpen}
-              onToggle={() => setGalleryOpen((prev) => !prev)}
-              items={hubAppearance.gallery ?? []}
-              onChange={(gallery) =>
-                setHubAppearance((prev) => ({ ...prev, gallery }))
-              }
-            />
-            <HubLinksEditor items={hubLinks} onChange={setHubLinks} />
-            <HubLivePreviewPanel
-              open={hubPreviewOpen}
-              onToggle={() => setHubPreviewOpen((prev) => !prev)}
-              device={hubPreviewDevice}
-              onDeviceChange={setHubPreviewDevice}
-              previewThemeTokens={previewThemeTokens}
-              linkTheme={buildThemeOverride()}
-              category={category}
-              slug={slugInput}
-              title={title}
-              description={description}
-              tags={parsedTagsList}
-              hubLinks={hubLinks}
-              hubAppearance={hubAppearance}
-            />
-          </div>
-        )}
+                      {type === "HUB" && (
+                        <label className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[#09090b]/70 px-3 py-2 text-xs text-zinc-300">
+                          <div>
+                            <span className="block font-medium">
+                              Search Engine noindex
+                            </span>
+                            <span className="text-[10px] text-zinc-500">
+                              Omit public HUB from sitemap &amp; search indexing
+                            </span>
+                          </div>
+                          <Switch
+                            checked={isNoindex}
+                            onCheckedChange={setIsNoindex}
+                            ariaLabel="Exclude HUB from search indexing"
+                          />
+                        </label>
+                      )}
+                    </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="text-xs font-medium text-zinc-300">
-              Description (Open Graph / Directory)
-            </label>
-            <Input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Short summary of the project or destination"
-              className="mt-1"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-medium text-zinc-300">
-              Tags (comma-separated)
-            </label>
-            <Input
-              value={tagsText}
-              onChange={(e) => setTagsText(e.target.value)}
-              placeholder="nextjs, turso, opensource"
-              className="mt-1"
-            />
-          </div>
-        </div>
-
-        <SocialPreviewFieldset
-          ogMode={ogMode}
-          onOgModeChange={setOgMode}
-          ogImageUrl={ogImageUrl}
-          onOgImageUrlChange={setOgImageUrl}
-          title={title}
-          description={description}
-          slugInput={slugInput}
-          category={category}
-          type={type}
-          hasPin={Boolean(
-            pinInput || (initialLink?.hasPin && !clearExistingPin),
-          )}
-          isPreviewing={isPreviewing}
-          previewUrl={previewUrl}
-          previewError={previewError}
-          onGeneratePreview={(body) => void handleGenerateOgPreview(body)}
-        />
-
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
-            Icon
-          </label>
-          <IconPicker value={icon} onChange={setIcon} />
-        </div>
-
-        <div className="space-y-3 rounded-xl border border-zinc-800/80 bg-[#111114]/60 p-3">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
-              <span>Active Link</span>
-              <Switch
-                checked={isActive}
-                onCheckedChange={setIsActive}
-                ariaLabel="Active link"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
-              <span>Public Directory (/)</span>
-              <Switch
-                checked={isPublic}
-                onCheckedChange={setIsPublic}
-                ariaLabel="Visible on public directory"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
-              <span>Featured Spotlight</span>
-              <Switch
-                checked={isPinned}
-                onCheckedChange={setIsPinned}
-                ariaLabel="Featured visual spotlight"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 border-t border-zinc-800/70 pt-2.5 sm:grid-cols-2">
-            <div>
-              <label className="text-[11px] font-medium text-zinc-300">
-                Editorial Sort Order (lower appears first)
-              </label>
-              <Input
-                type="number"
-                value={sortOrderInput}
-                onChange={(e) => setSortOrderInput(e.target.value)}
-                aria-label="Editorial sort order"
-                className="mt-1 font-mono text-xs"
-              />
+                    <p className="text-[11px] text-zinc-400">
+                      {directoryVisible
+                        ? "Listed in the public directory."
+                        : !isPublic
+                          ? "Unlisted. Visitors can use the short URL directly when access is available."
+                          : !categoryVisible
+                            ? "Hidden from the directory because this category is hidden."
+                            : "Hidden from the directory while paused or expired."}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="text-xs font-medium text-zinc-300">
+                        Access PIN{" "}
+                        {initialLink?.hasPin ? "(Configured)" : "(Optional)"}
+                      </label>
+                      <Input
+                        type="password"
+                        value={pinInput}
+                        onChange={(e) => setPinInput(e.target.value)}
+                        placeholder={
+                          initialLink?.hasPin ? "New PIN..." : "Min. 4 chars"
+                        }
+                        className="mt-1 text-xs"
+                      />
+                      {initialLink?.hasPin && (
+                        <label className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400">
+                          <input
+                            type="checkbox"
+                            checked={clearExistingPin}
+                            onChange={(e) =>
+                              setClearExistingPin(e.target.checked)
+                            }
+                          />
+                          Remove current PIN
+                        </label>
+                      )}
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-zinc-300">
+                        Max Clicks (Optional)
+                      </label>
+                      <Input
+                        type="number"
+                        min={1}
+                        value={maxClicksInput}
+                        onChange={(e) => setMaxClicksInput(e.target.value)}
+                        placeholder="Unlimited"
+                        className="mt-1 text-xs"
+                      />
+                    </div>
+                  </div>
+                  <ScheduleExpirationSection
+                    open={scheduleOpen}
+                    onToggle={() => setScheduleOpen((prev) => !prev)}
+                    startsAtInput={startsAtInput}
+                    onStartsAtChange={setStartsAtInput}
+                    expiresAtInput={expiresAtInput}
+                    onExpiresAtChange={setExpiresAtInput}
+                    expiredRedirectUrl={expiredRedirectUrl}
+                    onExpiredRedirectUrlChange={setExpiredRedirectUrl}
+                  />
+                  {type === "DIRECT" && (
+                    <>
+                      <RoutingRulesSection
+                        open={routingOpen}
+                        onToggle={() => setRoutingOpen((prev) => !prev)}
+                        routingRules={routingRules}
+                        onChange={setRoutingRules}
+                      />
+                      <IframeCloakingSection
+                        open={cloakingOpen}
+                        onToggle={() => setCloakingOpen((prev) => !prev)}
+                        isCloaked={isCloaked}
+                        onCloakedChange={setIsCloaked}
+                        destinationUrl={destinationUrl}
+                        isCheckingFrame={isCheckingFrame}
+                        frameCheckError={frameCheckError}
+                        frameCheckResult={frameCheckResult}
+                        onCheckFrameCompatibility={() =>
+                          void handleCheckFrameCompatibility()
+                        }
+                      />
+                    </>
+                  )}
+                  <SocialPreviewFieldset
+                    ogMode={ogMode}
+                    onOgModeChange={setOgMode}
+                    ogImageUrl={ogImageUrl}
+                    onOgImageUrlChange={setOgImageUrl}
+                    title={title}
+                    description={description}
+                    slugInput={slugInput}
+                    category={category}
+                    type={type}
+                    hasPin={hasDraftPin}
+                    isPreviewing={isPreviewing}
+                    previewUrl={
+                      generatedFor === JSON.stringify(socialCardDraft)
+                        ? previewUrl
+                        : ""
+                    }
+                    previewError={previewError}
+                    onGeneratePreview={(body) =>
+                      void handleGenerateOgPreview(body)
+                    }
+                  />
+                  <details className="editor-details">
+                    <summary>Compatibility settings</summary>
+                    <label>
+                      Resolution mode
+                      <Select
+                        aria-label="Resolution mode"
+                        value={type}
+                        onChange={(e) => setType(e.target.value as LinkType)}
+                      >
+                        <option value="DIRECT">Direct link</option>
+                        <option value="HUB">Project HUB</option>
+                      </Select>
+                    </label>
+                    {type === "HUB" && (
+                      <label>
+                        Legacy Density Fallback
+                        <Select
+                          aria-label="Legacy Density Fallback"
+                          value={hubAppearance.layout ?? ""}
+                          onChange={(e) =>
+                            setHubAppearance({
+                              ...hubAppearance,
+                              layout: (e.target.value || undefined) as
+                                | HubLayoutMode
+                                | undefined,
+                            })
+                          }
+                        >
+                          <option value="">Auto</option>
+                          {HUB_LAYOUT_MODES.map((m) => (
+                            <option key={m}>{m}</option>
+                          ))}
+                        </Select>
+                      </label>
+                    )}
+                  </details>
+                </>
+              )}
             </div>
-
-            {type === "HUB" && (
-              <label className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[#09090b]/70 px-3 py-2 text-xs text-zinc-300">
-                <div>
-                  <span className="block font-medium">
-                    Search Engine noindex
-                  </span>
-                  <span className="text-[10px] text-zinc-500">
-                    Omit public HUB from sitemap &amp; search indexing
-                  </span>
-                </div>
-                <Switch
-                  checked={isNoindex}
-                  onCheckedChange={setIsNoindex}
-                  ariaLabel="Exclude HUB from search indexing"
-                />
-              </label>
+          </div>
+          <aside className="editor-result">
+            {type === "HUB" ? (
+              <HubLivePreviewPanel
+                categoryLabel={
+                  categoryChoices.find((c) => c.slug === category)?.label
+                }
+                device={hubPreviewDevice}
+                onDeviceChange={setHubPreviewDevice}
+                previewThemeTokens={previewThemeTokens}
+                linkTheme={buildThemeOverride()}
+                category={category}
+                slug={normalizeSlug(slugInput)}
+                title={title}
+                description={description}
+                tags={parsedTagsList}
+                hubLinks={hubLinks}
+                hubAppearance={hubAppearance}
+              />
+            ) : (
+              <DirectLinkPreview
+                item={{
+                  slug: normalizeSlug(slugInput) || "your-slug",
+                  shortUrl:
+                    getCanonicalUrl() +
+                    "/" +
+                    (normalizeSlug(slugInput) || "your-slug"),
+                  type: "DIRECT",
+                  title: title || "Untitled link",
+                  description,
+                  category,
+                  tags: parsedTagsList,
+                  icon,
+                  isPinned,
+                  sortOrder: 0,
+                  hasPin: hasDraftPin,
+                  isScheduled: Boolean(
+                    startsAtInput && new Date(startsAtInput) > new Date(),
+                  ),
+                  startsAt: startsAtInput || null,
+                  theme: sourceLink?.theme ?? null,
+                }}
+                settings={studioSettings}
+                visible={directoryVisible}
+                destination={destinationUrl}
+                rules={sanitizeRoutingDrafts(routingRules)}
+              />
             )}
-          </div>
-
-          <p className="text-[11px] text-zinc-400">
-            <strong className="text-zinc-200">
-              {isPublic ? "Public" : "Unlisted"}:
-            </strong>{" "}
-            {isPublic
-              ? "Appears in the / directory and public HUB sitemap."
-              : "Hidden from / and sitemap, but directly resolving /slug still works — add an Access PIN below to make it private."}
-          </p>
+          </aside>
         </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="text-xs font-medium text-zinc-300">
-              Access PIN {initialLink?.hasPin ? "(Configured)" : "(Optional)"}
-            </label>
-            <Input
-              type="password"
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-              placeholder={initialLink?.hasPin ? "New PIN..." : "Min. 4 chars"}
-              className="mt-1 text-xs"
-            />
-            {initialLink?.hasPin && (
-              <label className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400">
-                <input
-                  type="checkbox"
-                  checked={clearExistingPin}
-                  onChange={(e) => setClearExistingPin(e.target.checked)}
-                />
-                Remove current PIN
-              </label>
-            )}
-          </div>
-          <div>
-            <label className="text-xs font-medium text-zinc-300">
-              Max Clicks (Optional)
-            </label>
-            <Input
-              type="number"
-              min={1}
-              value={maxClicksInput}
-              onChange={(e) => setMaxClicksInput(e.target.value)}
-              placeholder="Unlimited"
-              className="mt-1 text-xs"
-            />
-          </div>
-        </div>
-
-        <ScheduleExpirationSection
-          open={scheduleOpen}
-          onToggle={() => setScheduleOpen((prev) => !prev)}
-          startsAtInput={startsAtInput}
-          onStartsAtChange={setStartsAtInput}
-          expiresAtInput={expiresAtInput}
-          onExpiresAtChange={setExpiresAtInput}
-          expiredRedirectUrl={expiredRedirectUrl}
-          onExpiredRedirectUrlChange={setExpiredRedirectUrl}
-        />
-
-        {type === "DIRECT" && (
-          <>
-            <RoutingRulesSection
-              open={routingOpen}
-              onToggle={() => setRoutingOpen((prev) => !prev)}
-              routingRules={routingRules}
-              onChange={setRoutingRules}
-            />
-            <IframeCloakingSection
-              open={cloakingOpen}
-              onToggle={() => setCloakingOpen((prev) => !prev)}
-              isCloaked={isCloaked}
-              onCloakedChange={setIsCloaked}
-              destinationUrl={destinationUrl}
-              isCheckingFrame={isCheckingFrame}
-              frameCheckError={frameCheckError}
-              frameCheckResult={frameCheckResult}
-              onCheckFrameCompatibility={() =>
-                void handleCheckFrameCompatibility()
-              }
-            />
-          </>
-        )}
-
-        {type === "HUB" && (
-          <HubThemeOverrideSection
-            open={themeOpen}
-            onToggle={() => setThemeOpen((prev) => !prev)}
-            themePreset={themePreset}
-            onThemePresetChange={setThemePreset}
-            themeAccentHex={themeAccentHex}
-            onThemeAccentHexChange={setThemeAccentHex}
-            themeSurfaceTone={themeSurfaceTone}
-            onThemeSurfaceToneChange={setThemeSurfaceTone}
-            themeGlowIntensity={themeGlowIntensity}
-            onThemeGlowIntensityChange={setThemeGlowIntensity}
-            previewThemeTokens={previewThemeTokens}
-          />
-        )}
-
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-800/80 pt-4">
+        <div className="editor-footer">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
@@ -1005,7 +1215,7 @@ export function LinkFormModal({
               disabled={isSubmitting || slugStatus.state === "blocked"}
               onClick={() => void submitLink(false)}
             >
-              Save as Unlisted Draft
+              Save unlisted
             </Button>
           )}
           <Button

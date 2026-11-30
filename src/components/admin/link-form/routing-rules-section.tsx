@@ -171,8 +171,8 @@ export function RoutingRulesSection({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] text-zinc-400">
-            Evaluated top-to-bottom. First rule matching all selected conditions
-            wins; otherwise falls back to Destination URL.
+            Test the device and language in the redirect preview to see the
+            matching destination.
           </p>
           <Button
             type="button"
@@ -342,6 +342,7 @@ export function RoutingRulesSection({
                             <button
                               key={dev}
                               type="button"
+                              aria-pressed={active}
                               onClick={() => toggleDevice(idx, dev)}
                               className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] capitalize transition ${
                                 active
@@ -349,6 +350,7 @@ export function RoutingRulesSection({
                                   : "border-zinc-800 bg-[#111114] text-zinc-400 hover:text-zinc-200"
                               }`}
                             >
+                              {active ? "✓ " : ""}
                               {dev}
                             </button>
                           );
@@ -367,6 +369,7 @@ export function RoutingRulesSection({
                             <button
                               key={osName}
                               type="button"
+                              aria-pressed={active}
                               onClick={() => toggleOs(idx, osName)}
                               className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] transition ${
                                 active
@@ -374,6 +377,7 @@ export function RoutingRulesSection({
                                   : "border-zinc-800 bg-[#111114] text-zinc-400 hover:text-zinc-200"
                               }`}
                             >
+                              {active ? "✓ " : ""}
                               {osName}
                             </button>
                           );

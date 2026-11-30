@@ -1,18 +1,22 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans:
+    var(--font-sans), ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono:
+    var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
 }
 
 :root {
   color-scheme: dark;
   /* Dynamic theme tokens driven by resolveThemeTokens() in src/app/layout.tsx */
-  --il-accent: #10b981;
-  --il-accent-rgb: 16, 185, 129;
-  --il-accent-text: #052e16;
-  --il-accent-hover: #36c495;
-  --il-accent-muted: #7bd8b9;
+  --il-accent: #f4f4f5;
+  --il-accent-rgb: 244, 244, 245;
+  --il-accent-text: #09090b;
+  --il-accent-hover: #fafafa;
+  --il-accent-muted: #e4e4e7;
   --il-canvas: #09090b;
   --il-card: #18181b;
   --il-elevated: #27272a;
@@ -168,5 +172,51 @@ html[data-card-style="minimal"] .il-themed-card {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+.directory-card-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+.directory-card-link:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+article:has(> .directory-card-link) button {
+  position: relative;
+  z-index: 2;
+}
+@media (max-width: 639px) {
+  .directory-categories {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding: 3px;
+  }
+  .directory-categories button {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 5px 10px;
+  }
+  .directory-spotlight {
+    grid-template-columns: minmax(72px, 24%) 1fr;
+    align-items: start;
+    padding: 10px;
+    gap: 8px;
+  }
+  .directory-spotlight > div:has(.aspect-\[16\/9\]) {
+    border: 0;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .directory-spotlight > div:has(h3) {
+    padding: 0;
+    gap: 8px;
+  }
+  .directory-spotlight .space-y-3 > * + * {
+    margin-top: 4px;
   }
 }

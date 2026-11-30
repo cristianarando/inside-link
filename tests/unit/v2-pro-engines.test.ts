@@ -83,7 +83,7 @@ describe("Theme Engine — resolveThemeTokens", () => {
     });
 
     expect(invalidCustom.accentHex).toBe(
-      THEME_PRESETS["obsidian-emerald"].accentHex,
+      THEME_PRESETS["arctic-mono"].accentHex,
     );
     expect(invalidCustom.canvasHex).toBe("#09090b");
     expect(invalidCustom.glowAlpha).toBe(0.14);

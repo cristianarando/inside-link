@@ -170,7 +170,7 @@ export default async function PublicLinksPage({
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+      <div className="mx-auto max-w-6xl px-3 py-4 sm:py-8 sm:px-6 lg:px-8 lg:py-14">
         <PublicLinkDirectory
           initialPage={initialPage}
           publicCategories={publicCategories}

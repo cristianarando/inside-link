@@ -11,7 +11,7 @@ export function Select({ className, children, ...props }: SelectProps) {
   return (
     <select
       className={cn(
-        "w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3 py-2 text-sm text-zinc-100 transition focus:border-emerald-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 disabled:opacity-50",
+        "w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3 py-2 text-sm text-zinc-100 transition focus:border-zinc-300/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50 disabled:opacity-50",
         className,
       )}
       {...props}
@@ -28,7 +28,7 @@ export function Textarea({ className, ...props }: TextareaProps) {
   return (
     <textarea
       className={cn(
-        "w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 transition focus:border-emerald-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 disabled:opacity-50",
+        "w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 transition focus:border-zinc-300/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50 disabled:opacity-50",
         className,
       )}
       {...props}
@@ -107,7 +107,7 @@ export function CollapsibleSection({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-zinc-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50"
+        className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-zinc-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-300/50"
       >
         <div className="flex min-w-0 items-center gap-2.5">
           {icon && <span className="shrink-0 text-zinc-400">{icon}</span>}

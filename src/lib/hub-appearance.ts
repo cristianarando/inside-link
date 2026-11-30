@@ -619,22 +619,24 @@ export function isHubSectionVisible(
 
 export function resolveEffectiveHeroComposition(
   appearance: HubAppearance | null | undefined,
-  _preset?: HubLayoutPresetDefinition,
+  preset?: HubLayoutPresetDefinition,
 ): HubHeroComposition {
-  void _preset;
   if (appearance?.sectionVisibility?.hero === false) {
     return "minimal";
   }
   const hasArtwork = Boolean(appearance?.heroArtwork);
   const hasCover = isSafeEditorialImageUrl(appearance?.coverImageUrl);
-  const requested = appearance?.heroComposition;
+  const requested =
+    appearance?.heroComposition ?? preset?.defaultHeroComposition;
+  if (requested === "split")
+    return hasCover || hasArtwork ? "split" : "minimal";
 
   if (requested === "minimal") return "minimal";
   if (requested === "framed") {
     if (hasCover) return "framed";
     return hasArtwork ? "conceptual" : "minimal";
   }
-  if (requested === "conceptual" || requested === "split") {
+  if (requested === "conceptual") {
     if (hasArtwork) return "conceptual";
     return hasCover ? "framed" : "minimal";
   }

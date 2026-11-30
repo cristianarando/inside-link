@@ -20,13 +20,10 @@ import {
 } from "@/components/ui/primitives";
 import {
   GLOW_INTENSITIES,
-  isValidHexColor,
   SURFACE_TONES,
-  THEME_PRESET_LIST,
   type GlowIntensity,
   type ResolvedThemeTokens,
   type SurfaceTone,
-  type ThemePresetId,
 } from "@/lib/themes";
 import type { FrameCompatibilityResult } from "@/server/services/metadata.service";
 
@@ -224,10 +221,6 @@ export function IframeCloakingSection({
 export function HubThemeOverrideSection({
   open,
   onToggle,
-  themePreset,
-  onThemePresetChange,
-  themeAccentHex,
-  onThemeAccentHexChange,
   themeSurfaceTone,
   onThemeSurfaceToneChange,
   themeGlowIntensity,
@@ -236,10 +229,6 @@ export function HubThemeOverrideSection({
 }: {
   open: boolean;
   onToggle: () => void;
-  themePreset: ThemePresetId | "custom" | "";
-  onThemePresetChange: (value: ThemePresetId | "custom" | "") => void;
-  themeAccentHex: string;
-  onThemeAccentHexChange: (value: string) => void;
   themeSurfaceTone: SurfaceTone | "";
   onThemeSurfaceToneChange: (value: SurfaceTone | "") => void;
   themeGlowIntensity: GlowIntensity | "";
@@ -248,10 +237,10 @@ export function HubThemeOverrideSection({
 }) {
   return (
     <CollapsibleSection
-      title="HUB Theme Override"
+      title="Surface and glow"
       icon={<Palette className="h-3.5 w-3.5 text-amber-400" />}
       badge={
-        themePreset || themeSurfaceTone || themeGlowIntensity ? (
+        themeSurfaceTone || themeGlowIntensity ? (
           <Badge variant="amber">Custom Override</Badge>
         ) : undefined
       }
@@ -260,56 +249,6 @@ export function HubThemeOverrideSection({
     >
       <div className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="text-xs font-medium text-zinc-300">
-              Theme Preset Override
-            </label>
-            <Select
-              value={themePreset}
-              onChange={(e) =>
-                onThemePresetChange(
-                  e.target.value as ThemePresetId | "custom" | "",
-                )
-              }
-              aria-label="HUB theme preset override"
-              className="mt-1 bg-[#09090b] text-xs text-zinc-200"
-            >
-              <option value="">Inherit Global Studio Theme</option>
-              {THEME_PRESET_LIST.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.label} ({preset.accentHex})
-                </option>
-              ))}
-              <option value="custom">Custom Accent HEX</option>
-            </Select>
-          </div>
-
-          {themePreset === "custom" && (
-            <div>
-              <label className="text-xs font-medium text-zinc-300">
-                Custom Accent HEX
-              </label>
-              <div className="mt-1 flex items-center gap-2">
-                <input
-                  type="color"
-                  value={
-                    isValidHexColor(themeAccentHex) ? themeAccentHex : "#10b981"
-                  }
-                  onChange={(e) => onThemeAccentHexChange(e.target.value)}
-                  aria-label="HUB custom accent color picker"
-                  className="h-9 w-11 cursor-pointer rounded-lg border border-zinc-800 bg-[#09090b] p-1"
-                />
-                <Input
-                  value={themeAccentHex}
-                  onChange={(e) => onThemeAccentHexChange(e.target.value)}
-                  placeholder="#10b981"
-                  aria-label="HUB custom accent HEX"
-                  className="font-mono text-xs"
-                />
-              </div>
-            </div>
-          )}
-
           <div>
             <label className="text-xs font-medium text-zinc-300">
               Surface Tone Override

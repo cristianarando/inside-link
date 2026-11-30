@@ -1,42 +1,92 @@
 "use client";
 
-import React from "react";
+import { useRef, useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { ICON_OPTIONS, LinkIcon } from "@/components/ui/icons";
-import { cn } from "@/lib/utils";
 
 export function IconPicker({
   value,
   onChange,
+  label = "Link icon",
 }: {
   value: string;
-  onChange: (iconId: string) => void;
+  onChange: (id: string) => void;
+  label?: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const current = ICON_OPTIONS.find((i) => i.id === value)?.label ?? value;
+  const options = ICON_OPTIONS.filter((i) =>
+    (i.id + " " + i.label).toLowerCase().includes(query.toLowerCase()),
+  );
+  function close() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
   return (
-    <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
-      {ICON_OPTIONS.map((option) => {
-        const selected = value === option.id;
-        return (
-          <button
-            key={option.id}
-            type="button"
-            onClick={() => onChange(option.id)}
-            title={option.label}
-            aria-label={`Icon ${option.label}`}
-            aria-pressed={selected}
-            className={cn(
-              "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border p-2 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
-              selected
-                ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300 shadow-sm"
-                : "border-zinc-800/80 bg-[#111114]/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200",
-            )}
-          >
-            <LinkIcon name={option.id} className="h-4 w-4" />
-            <span className="max-w-full truncate">
-              {option.label.split(" ")[0]}
-            </span>
-          </button>
-        );
-      })}
+    <div
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") {
+          e.stopPropagation();
+          e.preventDefault();
+          close();
+        }
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        className="icon-field"
+        aria-label={label + " · " + current}
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+          setQuery("");
+        }}
+      >
+        <LinkIcon name={value} />
+        {current}
+        <ChevronDown size={13} />
+      </button>
+      {open && (
+        <div className="icon-menu">
+          <input
+            autoFocus
+            aria-label="Search icons"
+            placeholder="Search icons"
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              if (options.length === 1) {
+                onChange(options[0]!.id);
+                close();
+              }
+            }}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <div>
+            {options.map((i) => (
+              <button
+                type="button"
+                key={i.id}
+                aria-label={i.label}
+                aria-pressed={i.id === value}
+                onClick={() => {
+                  onChange(i.id);
+                  close();
+                }}
+              >
+                <LinkIcon name={i.id} />
+                {i.label}
+                {i.id === value && <Check size={12} />}
+              </button>
+            ))}
+          </div>
+          {options.length === 0 && <p>No matching icons</p>}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { hubBackground, heroOverlay } from "@/lib/hub-treatments";
 import { formatCategoryFallbackLabel } from "@/lib/categories";
 import {
   isHubSectionVisible,
@@ -6,7 +7,7 @@ import {
   resolveHubPreset,
 } from "@/lib/hub-appearance";
 import {
-  isThemePresetId,
+  themeTokensToInlineStyle,
   isValidHexColor,
   resolveThemeTokens,
   type ResolvedThemeTokens,
@@ -46,22 +47,28 @@ export interface HubDocumentRenderOptions {
   extraHeadHtml?: string;
 }
 
+type HubDocumentLink = Pick<
+  LinkDTO,
+  | "slug"
+  | "shortUrl"
+  | "title"
+  | "description"
+  | "category"
+  | "tags"
+  | "hubLinks"
+  | "theme"
+  | "hubAppearance"
+  | "hasPin"
+  | "isPublic"
+  | "isNoindex"
+>;
+
 /** Client- and server-safe canonical HTML document renderer for compact HUB shortlink cards. */
 export function renderHubDocumentHtml(
-  link: LinkDTO,
+  link: HubDocumentLink,
   options: HubDocumentRenderOptions = {},
 ): string {
-  const hasCustomTheme = Boolean(
-    link.theme &&
-    ((link.theme.preset === "custom" &&
-      isValidHexColor(link.theme.accentHex)) ||
-      (isThemePresetId(link.theme.preset) &&
-        link.theme.preset !== "arctic-mono") ||
-      (!link.theme.preset && isValidHexColor(link.theme.accentHex))),
-  );
-  const tokens = hasCustomTheme
-    ? (options.themeTokens ?? resolveThemeTokens(null, link.theme))
-    : undefined;
+  const tokens = options.themeTokens ?? resolveThemeTokens(null, link.theme);
 
   const categoryLabel =
     options.categoryLabel || formatCategoryFallbackLabel(link.category);
@@ -71,16 +78,17 @@ export function renderHubDocumentHtml(
   const heroComposition = resolveEffectiveHeroComposition(appearance, preset);
   const vis = appearance?.sectionVisibility ?? {};
 
-  const canvasHex = hasCustomTheme && tokens ? tokens.canvasHex : "#09090b";
-  const btnPrimaryHex = hasCustomTheme && tokens ? tokens.accentHex : "#e4e4e7";
-  const btnPrimaryTextHex =
-    hasCustomTheme && tokens ? tokens.accentTextHex : "#18181b";
-  const btnPrimaryHoverHex =
-    hasCustomTheme && tokens ? tokens.accentHoverHex : "#f4f4f5";
-  const cssVars = escapeHtml(
-    `--il-canvas:${canvasHex};--il-btn-primary:${btnPrimaryHex};--il-btn-primary-text:${btnPrimaryTextHex};--il-btn-primary-hover:${btnPrimaryHoverHex}`,
+  const ambient = isValidHexColor(appearance?.secondaryAccentHex)
+    ? appearance.secondaryAccentHex
+    : tokens.accentHex;
+  const background = hubBackground(
+    appearance?.backgroundStyle ?? preset.defaultBackgroundStyle,
   );
-
+  const overlay =
+    heroOverlay[appearance?.overlayGradient ?? preset.defaultOverlayGradient];
+  const cssVars = escapeHtml(
+    `${themeTokensToInlineStyle(tokens)};--il-btn-primary:${tokens.accentHex};--il-btn-primary-text:${tokens.accentTextHex};--il-btn-primary-hover:${tokens.accentHoverHex};--il-ambient:${ambient};--il-background:${background};--il-overlay:${overlay}`,
+  );
   const canonicalHost = escapeHtml(getCanonicalHostLabel());
   const shortUrl = escapeHtml(
     link.shortUrl || `${getPublicCanonicalBaseUrl()}/${link.slug}`,
@@ -103,7 +111,7 @@ export function renderHubDocumentHtml(
 
   const allBlocks = link.hubLinks ?? [];
   const actionButtons: HubLinkItem[] = [];
-  const repoBlocks: HubLinkItem[] = [];
+
   const extraBlocks: HubLinkItem[] = [];
   const showTechStack = isHubSectionVisible(vis, "techStack");
 
@@ -112,7 +120,7 @@ export function renderHubDocumentHtml(
     if (kind === "button") {
       actionButtons.push(block);
     } else if (kind === "github-repo") {
-      repoBlocks.push(block);
+      if (isHubSectionVisible(vis, "repo")) actionButtons.push(block);
     } else if (kind === "image") {
       // Unified inside buildUnifiedGalleryItems when gallery visibility is enabled.
     } else if (kind === "callout") {
@@ -137,11 +145,7 @@ export function renderHubDocumentHtml(
       })
     : "";
 
-  const visibleRepos = isHubSectionVisible(vis, "repo") ? repoBlocks : [];
-  const actionClusterHtml = renderActionClusterHtml(
-    actionButtons,
-    visibleRepos,
-  );
+  const actionClusterHtml = renderActionClusterHtml(actionButtons);
   const techStackHtml = renderTechStackSectionHtml(appearance);
   const extraHtml = extraBlocks
     .map((item) => renderRichExtraBlockHtml(item))
@@ -185,7 +189,7 @@ export function renderHubDocumentHtml(
   ${stylesCss}
 </head>
 <body>
-  <main class="hub-shell" data-hub-slug="${slug}" data-short-url="${shortUrl}" data-hub-layout="${layoutMode}" data-hub-preset="${escapeHtml(preset.id)}" data-hero-composition="${escapeHtml(heroComposition)}">
+  <main class="hub-shell" data-hub-slug="${slug}" data-short-url="${shortUrl}" data-hub-layout="${layoutMode}" data-hub-preset="${escapeHtml(preset.id)}" data-hero-frame="${preset.heroFrameChrome}" data-hero-composition="${escapeHtml(heroComposition)}">
     ${heroHtml}
     <div class="hub-copy">
       <div class="eyebrow">${escapeHtml(eyebrowText)}</div>

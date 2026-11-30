@@ -20,13 +20,36 @@ type RgbaColor = readonly [number, number, number, number];
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
-const BITMAP_GLYPHS: Record<string, readonly string[]> = {
-  "<": ["00010", "00100", "01000", "10000", "01000", "00100", "00010"],
-  "/": ["00001", "00010", "00100", "00100", "01000", "10000", "00000"],
-  ">": ["01000", "00100", "00010", "00001", "00010", "00100", "01000"],
-  C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
-  A: ["00100", "01010", "10001", "10001", "11111", "10001", "10001"],
-};
+const BRAND_STROKES = [
+  [
+    [14, 5],
+    [26, 5],
+    [27, 6],
+    [27, 26],
+    [26, 27],
+    [14, 27],
+  ],
+  [
+    [10, 14],
+    [14, 10],
+    [17, 10],
+    [19, 12],
+    [19, 15],
+    [16, 18],
+  ],
+  [
+    [14, 18],
+    [10, 22],
+    [7, 22],
+    [5, 20],
+    [5, 17],
+    [8, 14],
+  ],
+  [
+    [9, 18],
+    [15, 12],
+  ],
+] as const;
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -243,52 +266,6 @@ function fillRoundedRect(
   }
 }
 
-function drawBitmapText(
-  pixels: Uint8Array,
-  imgWidth: number,
-  text: string,
-  centerX: number,
-  centerY: number,
-  pixelScale: number,
-  gapPx: number,
-  color: RgbaColor,
-): void {
-  const chars = text.split("");
-  const glyphW = 5 * pixelScale;
-  const glyphH = 7 * pixelScale;
-  const totalW = chars.length * glyphW + Math.max(0, chars.length - 1) * gapPx;
-  let cursorX = Math.round(centerX - totalW / 2);
-  const startY = Math.round(centerY - glyphH / 2);
-
-  for (const ch of chars) {
-    const rows = BITMAP_GLYPHS[ch];
-    if (rows) {
-      for (let gy = 0; gy < rows.length; gy++) {
-        const row = rows[gy]!;
-        for (let gx = 0; gx < row.length; gx++) {
-          if (row[gx] !== "1") continue;
-          const bx0 = cursorX + gx * pixelScale;
-          const by0 = startY + gy * pixelScale;
-          for (let dy = 0; dy < pixelScale; dy++) {
-            for (let dx = 0; dx < pixelScale; dx++) {
-              const px = bx0 + dx;
-              const py = by0 + dy;
-              if (px < 0 || px >= imgWidth || py < 0) continue;
-              const idx = (py * imgWidth + px) * 4;
-              if (idx + 3 >= pixels.length) continue;
-              pixels[idx] = color[0];
-              pixels[idx + 1] = color[1];
-              pixels[idx + 2] = color[2];
-              pixels[idx + 3] = color[3];
-            }
-          }
-        }
-      }
-    }
-    cursorX += glyphW + gapPx;
-  }
-}
-
 function compositeCenterBadgeOnPng(
   pngBuffer: Buffer,
   lightColorHex: string,
@@ -299,7 +276,6 @@ function compositeCenterBadgeOnPng(
   const { width, height, pixels } = decoded;
   const size = Math.min(width, height);
   const lightRgba = parseHexColor(lightColorHex, [255, 255, 255, 255]);
-  const emeraldRgba: RgbaColor = [16, 185, 129, 255];
   const obsidianRgba: RgbaColor = [9, 9, 11, 255];
   const whiteRgba: RgbaColor = [250, 250, 250, 255];
 
@@ -320,8 +296,6 @@ function compositeCenterBadgeOnPng(
   const innerSize = Math.round(size * 0.18);
   const innerOffset = Math.round((size - innerSize) / 2);
   const innerRadius = Math.max(3, Math.round(size * 0.036));
-  const strokeWidth = Math.max(2, Math.round(size * 0.007));
-
   fillRoundedRect(
     pixels,
     width,
@@ -330,41 +304,31 @@ function compositeCenterBadgeOnPng(
     innerSize,
     innerSize,
     innerRadius,
-    emeraldRgba,
-  );
-  fillRoundedRect(
-    pixels,
-    width,
-    innerOffset + strokeWidth,
-    innerOffset + strokeWidth,
-    innerSize - strokeWidth * 2,
-    innerSize - strokeWidth * 2,
-    Math.max(2, innerRadius - strokeWidth),
     obsidianRgba,
   );
-
-  const codeScale = Math.max(2, Math.round(size * 0.0055));
-  const caScale = Math.max(1, Math.round(size * 0.0042));
-  drawBitmapText(
-    pixels,
-    width,
-    "</>",
-    width / 2,
-    height * 0.474,
-    codeScale,
-    Math.max(2, Math.round(codeScale * 1.1)),
-    emeraldRgba,
-  );
-  drawBitmapText(
-    pixels,
-    width,
-    "CA",
-    width / 2,
-    height * 0.542,
-    caScale,
-    Math.max(2, Math.round(caScale * 1.8)),
-    whiteRgba,
-  );
+  const scale = innerSize / 32;
+  for (const stroke of BRAND_STROKES) {
+    for (let i = 1; i < stroke.length; i++) {
+      const [x0, y0] = stroke[i - 1]!;
+      const [x1, y1] = stroke[i]!;
+      const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * scale);
+      const radius = Math.max(1, 1.175 * scale);
+      for (let step = 0; step <= steps; step++) {
+        const x = innerOffset + (x0 + ((x1 - x0) * step) / steps) * scale;
+        const y = innerOffset + (y0 + ((y1 - y0) * step) / steps) * scale;
+        fillRoundedRect(
+          pixels,
+          width,
+          x - radius,
+          y - radius,
+          2 * radius,
+          2 * radius,
+          radius,
+          whiteRgba,
+        );
+      }
+    }
+  }
 
   return encodeRgbaPng(width, height, pixels);
 }
@@ -388,7 +352,7 @@ export function buildCanonicalQrTargetUrl(
 
 /**
  * Generates a pure vector SVG QR code with ECC level `H` (30%)
- * and an optional centered `CA` brand badge.
+ * and an optional centered InsideLink brand badge.
  */
 export async function generateQrCodeSvg(
   options: QrGenerationOptions,
@@ -417,11 +381,14 @@ export async function generateQrCodeSvg(
   }
 
   // Embed centered vector badge occupying <18% of area (safe under ECC level H = 30%).
-  const badgeOverlay = `<g id="cristianarando-brand-badge">
+  const badgeOverlay = `<g id="insidelink-brand-badge">
     <rect x="39.5%" y="39.5%" width="21%" height="21%" rx="4.5%" fill="${lightColor}" />
-    <rect x="41%" y="41%" width="18%" height="18%" rx="3.6%" fill="#09090b" stroke="#10b981" stroke-width="0.7%" />
-    <text x="50%" y="48.5%" text-anchor="middle" dominant-baseline="central" fill="#10b981" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-weight="900" font-size="6.2%">&lt;/&gt;</text>
-    <text x="50%" y="54.8%" text-anchor="middle" dominant-baseline="central" fill="#fafafa" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-weight="700" font-size="3.2%" letter-spacing="0.12em">CA</text>
+    <svg x="41%" y="41%" width="18%" height="18%" viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="7" fill="#101012"/>
+      <g stroke="#fafafa" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">
+      ${BRAND_STROKES.map((stroke) => `<polyline points="${stroke.map((point) => point.join(",")).join(" ")}"/>`).join("")}
+      </g>
+    </svg>
   </g></svg>`;
 
   return rawSvg.replace(/<\/svg>\s*$/i, badgeOverlay);
@@ -429,7 +396,7 @@ export async function generateQrCodeSvg(
 
 /**
  * Generates the QR code as a PNG Data URL (`data:image/png;base64,...`) at `1024x1024px` by default,
- * embedding the centered `CA` badge when `includeCenterBadge !== false`.
+ * embedding the centered InsideLink badge when `includeCenterBadge !== false`.
  */
 export async function generateQrCodePngDataUrl(
   options: QrGenerationOptions,

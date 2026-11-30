@@ -322,7 +322,7 @@ function resolveAccentHex(
     }
   }
 
-  return THEME_PRESETS["obsidian-emerald"].accentHex;
+  return THEME_PRESETS["arctic-mono"].accentHex;
 }
 
 export function resolveThemeTokens(

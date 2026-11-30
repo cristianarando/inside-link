@@ -90,7 +90,7 @@ export function AdminToolbar({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search by slug, title, description, or URL..."
             aria-label="Search links"
-            className="w-full rounded-xl border border-zinc-800 bg-[#09090b]/90 py-2 pl-9 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 transition focus:border-emerald-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+            className="w-full rounded-xl border border-zinc-800 bg-[#09090b]/90 py-2 pl-9 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 transition focus:border-zinc-300/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50"
           />
           {searchQuery ? (
             <button
@@ -139,9 +139,9 @@ export function AdminToolbar({
               className="py-1.5"
             >
               {isHealthScanning ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />
               ) : (
-                <Activity className="h-3.5 w-3.5 text-emerald-400" />
+                <Activity className="h-3.5 w-3.5 text-zinc-400" />
               )}
               {isHealthScanning ? "Scanning..." : "Health Scan"}
             </Button>
@@ -166,9 +166,9 @@ export function AdminToolbar({
             type="button"
             onClick={() => onCategoryChange("all")}
             className={cn(
-              "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
+              "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50",
               selectedCategory === "all"
-                ? "bg-emerald-500 font-semibold text-zinc-950"
+                ? "bg-zinc-200 font-semibold text-zinc-950"
                 : "bg-[#09090b]/80 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200",
             )}
           >
@@ -180,9 +180,9 @@ export function AdminToolbar({
               type="button"
               onClick={() => onCategoryChange(cat.slug)}
               className={cn(
-                "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
+                "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50",
                 selectedCategory === cat.slug
-                  ? "bg-emerald-500 font-semibold text-zinc-950"
+                  ? "bg-zinc-200 font-semibold text-zinc-950"
                   : "bg-[#09090b]/80 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200",
                 cat.isVisible === false && selectedCategory !== cat.slug
                   ? "opacity-60"
@@ -196,7 +196,7 @@ export function AdminToolbar({
             <button
               type="button"
               onClick={onManageCategoriesClick}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-dashed border-zinc-700 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-emerald-500/50 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-dashed border-zinc-700 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-zinc-300/50 hover:text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50"
             >
               <FolderCog className="h-3 w-3" />
               Categories
@@ -211,9 +211,9 @@ export function AdminToolbar({
               type="button"
               onClick={() => onStatusChange(st.id)}
               className={cn(
-                "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
+                "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50",
                 selectedStatus === st.id
-                  ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                  ? "border border-zinc-500/30 bg-zinc-500/10 text-zinc-300"
                   : "text-zinc-500 hover:bg-zinc-800/60 hover:text-zinc-300",
               )}
             >

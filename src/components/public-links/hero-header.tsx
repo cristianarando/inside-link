@@ -134,8 +134,55 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
     isSafePublicHref(item.url),
   );
 
+  const profileDetails = (
+    <>
+      {siteSettings.bio ? (
+        <p className="max-w-2xl text-xs sm:text-sm leading-relaxed text-zinc-400">
+          {siteSettings.bio}
+        </p>
+      ) : null}
+
+      {visibleSocials.length > 0 ? (
+        <div
+          className="flex flex-wrap items-center gap-2 pt-0.5"
+          aria-label="Verified social links"
+        >
+          {visibleSocials.map((social) => {
+            const isExternal = /^https?:\/\//i.test(social.url);
+            return (
+              <a
+                key={social.id}
+                href={social.url}
+                target={isExternal ? "_blank" : undefined}
+                rel={isExternal ? "noopener noreferrer" : undefined}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:border-[rgba(var(--il-accent-rgb),0.45)] hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+              >
+                <LinkIcon
+                  name={social.icon || social.platform}
+                  className="h-3.5 w-3.5 text-[var(--il-accent)]"
+                />
+                <span>{social.label}</span>
+              </a>
+            );
+          })}
+        </div>
+      ) : null}
+    </>
+  );
+  const portfolioLink = (
+    <a
+      href={portfolioUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition hover:border-[rgba(var(--il-accent-rgb),0.5)] hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+    >
+      <Globe className="h-4 w-4 text-[var(--il-accent)]" />
+      Main Portfolio
+      <ArrowUpRight className="h-3.5 w-3.5 text-zinc-400" />
+    </a>
+  );
   return (
-    <header className="relative mb-10 overflow-hidden rounded-3xl border border-white/[0.08] bg-[color-mix(in_srgb,var(--il-card)_72%,transparent)] p-6 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md sm:p-8 lg:p-9">
+    <header className="relative mb-4 sm:mb-7 overflow-hidden rounded-3xl border border-white/[0.08] bg-[color-mix(in_srgb,var(--il-card)_72%,transparent)] p-3.5 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md sm:p-8 lg:p-9">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full blur-3xl"
@@ -145,18 +192,18 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
         }}
       />
 
-      <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-start">
-        <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start">
+      <div className="relative flex flex-col justify-between gap-2 sm:gap-6 md:flex-row md:items-start">
+        <div className="flex min-w-0 flex-row gap-3 sm:gap-5 sm:items-start">
           <img
             src={avatarSrc}
             alt={siteSettings.displayName || "Profile avatar"}
             width={76}
             height={76}
             onError={() => setAvatarFailed(true)}
-            className="h-16 w-16 shrink-0 rounded-2xl border border-white/[0.12] bg-[var(--il-canvas)] object-cover shadow-xl ring-1 ring-[rgba(var(--il-accent-rgb),0.25)] sm:h-[76px] sm:w-[76px]"
+            className="h-10 w-10 shrink-0 rounded-2xl border border-white/[0.12] bg-[var(--il-canvas)] object-cover shadow-xl ring-1 ring-[rgba(var(--il-accent-rgb),0.25)] sm:h-[76px] sm:w-[76px]"
           />
 
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0 space-y-1.5 sm:space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.09em] text-[var(--il-accent-muted)]">
                 <span
@@ -173,7 +220,7 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
             </div>
 
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              <h1 className="text-xl font-semibold tracking-tight text-white sm:text-3xl">
                 {siteSettings.displayName}
               </h1>
               <p className="mt-1 text-sm font-medium text-[var(--il-accent-muted)] sm:text-[15px]">
@@ -181,50 +228,18 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
               </p>
             </div>
 
-            {siteSettings.bio ? (
-              <p className="max-w-2xl text-sm leading-relaxed text-zinc-400">
-                {siteSettings.bio}
-              </p>
-            ) : null}
-
-            {visibleSocials.length > 0 ? (
-              <div
-                className="flex flex-wrap items-center gap-2 pt-0.5"
-                aria-label="Verified social links"
-              >
-                {visibleSocials.map((social) => {
-                  const isExternal = /^https?:\/\//i.test(social.url);
-                  return (
-                    <a
-                      key={social.id}
-                      href={social.url}
-                      target={isExternal ? "_blank" : undefined}
-                      rel={isExternal ? "noopener noreferrer" : undefined}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-[rgba(var(--il-accent-rgb),0.45)] hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
-                    >
-                      <LinkIcon
-                        name={social.icon || social.platform}
-                        className="h-3.5 w-3.5 text-[var(--il-accent)]"
-                      />
-                      <span>{social.label}</span>
-                    </a>
-                  );
-                })}
-              </div>
-            ) : null}
+            <div className="hidden space-y-3 sm:block">{profileDetails}</div>
+            <details className="space-y-2 text-xs text-zinc-300 sm:hidden">
+              <summary className="cursor-pointer py-1">
+                Profile and socials
+              </summary>
+              {profileDetails}
+              {portfolioLink}
+            </details>
           </div>
         </div>
 
-        <a
-          href={portfolioUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition hover:border-[rgba(var(--il-accent-rgb),0.5)] hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
-        >
-          <Globe className="h-4 w-4 text-[var(--il-accent)]" />
-          Main Portfolio
-          <ArrowUpRight className="h-3.5 w-3.5 text-zinc-400" />
-        </a>
+        <div className="hidden sm:block">{portfolioLink}</div>
       </div>
     </header>
   );

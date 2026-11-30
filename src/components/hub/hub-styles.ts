@@ -11,7 +11,7 @@ export function renderHubStylesCss(): string {
       align-items:center;
       justify-content:center;
       padding:20px 16px;
-      background-color:var(--il-canvas,#09090b);
+      background:var(--il-background,var(--il-canvas,#09090b));
       color:#f4f4f5;
       font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;
       font-feature-settings:"cv02","cv03","cv04","cv11";
@@ -25,9 +25,9 @@ export function renderHubStylesCss(): string {
       max-width:400px;
       padding:16px;
       border-radius:12px;
-      background:#111113;
-      border:1px solid #27272a;
-      box-shadow:0 8px 24px rgba(0,0,0,.35);
+      background:color-mix(in srgb,var(--il-card) 78%,var(--il-canvas));
+      border:1px solid #323236;
+      box-shadow:0 8px 24px rgba(0,0,0,.35),0 0 48px rgba(var(--il-accent-rgb),var(--il-glow-alpha));
       display:flex;
       flex-direction:column;
       gap:10px;
@@ -61,6 +61,17 @@ export function renderHubStylesCss(): string {
     }
     .hero-media-wrap.fit-cover .cover-img{object-fit:cover}
     .hero-media-wrap.fit-contain .cover-img{object-fit:contain;background:#09090b}
+    [data-hero-frame="lab"] .hero-stage,[data-hero-frame="schematic"] .hero-stage{border-radius:3px;border-color:color-mix(in srgb,var(--il-accent) 30%,#27272a)}
+    [data-hero-frame="window"] .hero-stage{padding:4px;background:var(--il-elevated)}
+    [data-hero-frame="bleed"] .hero-stage{border:0;border-radius:10px}
+    [data-hero-frame="minimal"] .hero-stage{border:0;border-radius:4px}
+    .hero-media-wrap.is-framed{height:auto}
+    .hero-media-wrap.is-framed::after{position:absolute;inset:0;content:"";pointer-events:none;background:var(--il-overlay)}
+    [data-hub-layout="classic"]{padding:14px;gap:8px}
+    @media(min-width:720px){
+      [data-hero-composition="split"]{max-width:580px;display:grid;grid-template-columns:0.95fr 1.05fr;align-items:center}
+      [data-hero-composition="split"]>:nth-child(n+3){grid-column:1/-1}
+    }
     .cover-link:hover .cover-img,.cover-link:hover svg{transform:scale(1.02)}
 
     .cover-fallback{
@@ -154,6 +165,7 @@ export function renderHubStylesCss(): string {
       overflow:hidden;
       text-overflow:ellipsis;
     }
+    .btn-title small{display:block;font-size:10px;font-weight:400;opacity:.8;overflow:hidden;text-overflow:ellipsis}
     .hub-icon{flex-shrink:0}
     a.primary{
       background:var(--il-btn-primary,#e4e4e7);
@@ -174,6 +186,7 @@ export function renderHubStylesCss(): string {
       border-color:#3f3f46;
       color:#ffffff;
     }
+    a.outline{background:transparent;border-color:#52525b}
     .arrow{
       font-size:12px;
       opacity:.72;

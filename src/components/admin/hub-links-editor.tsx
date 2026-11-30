@@ -15,7 +15,8 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { BrandYouTubeSvg, ICON_OPTIONS } from "@/components/ui/icons";
+import { IconPicker } from "./icon-picker";
+import { BrandYouTubeSvg, LinkIcon } from "@/components/ui/icons";
 import {
   Badge,
   Button,
@@ -178,6 +179,7 @@ function renderKindIcon(kind: HubBlockKind) {
 }
 
 export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedTemplate, setSelectedTemplate] =
     useState<HubTemplateId>("project-showcase");
   const [templateHasDemo, setTemplateHasDemo] = useState(true);
@@ -201,7 +203,9 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
 
   const handleAdd = (kind: HubBlockKind = "button") => {
     if (items.length >= 12) return;
-    onChange([...items, createEmptyBlock(kind)]);
+    const block = createEmptyBlock(kind);
+    onChange([...items, block]);
+    setExpandedId(block.id);
   };
 
   const handleUpdate = (index: number, patch: Partial<HubLinkItem>) => {
@@ -293,87 +297,9 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
 
   return (
     <div className="space-y-3 rounded-xl border border-zinc-800/90 bg-[#111114]/70 p-3.5">
-      {/* Reusable Editorial HUB Templates */}
-      <div className="space-y-2 rounded-xl border border-zinc-800/80 bg-[#09090b]/80 p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
-            <Sparkles className="h-3 w-3 text-emerald-400" />
-            Editorial HUB Preset Templates
-          </span>
-          {selectedTemplate === "project-showcase" && (
-            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-300">
-              <input
-                type="checkbox"
-                checked={templateHasDemo}
-                onChange={(e) => setTemplateHasDemo(e.target.checked)}
-                className="accent-emerald-500"
-              />
-              Verified live demo URL
-            </label>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <select
-            value={selectedTemplate}
-            onChange={(e) => {
-              setSelectedTemplate(e.target.value as HubTemplateId);
-              setConfirmReplaceOpen(false);
-            }}
-            aria-label="Select HUB template preset"
-            className="h-8 flex-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
-          >
-            {HUB_TEMPLATES.map((tpl) => (
-              <option key={tpl.id} value={tpl.id}>
-                {tpl.label}
-              </option>
-            ))}
-          </select>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleApplyTemplateClick}
-          >
-            Fill From Template
-          </Button>
-        </div>
-
-        <p className="text-[11px] text-zinc-500">
-          {HUB_TEMPLATES.find((t) => t.id === selectedTemplate)?.description}
-        </p>
-
-        {confirmReplaceOpen && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3 py-2 text-[11px] text-amber-200">
-            <span>
-              Replace current {items.length} block(s) with preset blocks?
-              (Existing block IDs will be replaced.)
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setConfirmReplaceOpen(false)}
-              >
-                Keep Current
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={applyTemplateNow}
-              >
-                Apply Preset
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-medium text-zinc-300">
-          Rich HUB Blocks ({items.length}/12 · minimum 1)
+          Actions and blocks · {items.length}/12
         </span>
         <div className="flex flex-wrap items-center gap-1">
           {HUB_BLOCK_KINDS.map((kind) => (
@@ -386,7 +312,7 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
               disabled={items.length >= 12}
               className="px-2 py-1 text-[11px]"
             >
-              <Plus className="h-3 w-3 text-emerald-400" />
+              <Plus className="h-3 w-3 text-zinc-400" />
               {KIND_META[kind].shortLabel}
             </Button>
           ))}
@@ -412,34 +338,26 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
               key={item.id}
               className="space-y-2.5 rounded-xl border border-zinc-800 bg-[#09090b]/85 p-3"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/70 pb-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={meta.badgeVariant}>
-                    {renderKindIcon(kind)}
-                    {meta.label}
-                  </Badge>
-                  <code
-                    title="Stable tracking sub-link ID (preserved across edits)"
-                    className="rounded bg-[#111114] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500"
-                  >
-                    #{item.id}
-                  </code>
-                  <select
-                    value={kind}
-                    onChange={(e) =>
-                      handleKindChange(idx, e.target.value as HubBlockKind)
-                    }
-                    aria-label={`Block ${idx + 1} kind`}
-                    className="h-7 rounded-lg border border-zinc-800 bg-[#111114] px-2 text-[11px] text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
-                  >
-                    {HUB_BLOCK_KINDS.map((k) => (
-                      <option key={k} value={k}>
-                        {KIND_META[k].label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
+              <div className="flex items-center justify-between gap-1">
+                <button
+                  type="button"
+                  className="block-summary"
+                  aria-expanded={expandedId === item.id}
+                  onClick={() =>
+                    setExpandedId(expandedId === item.id ? null : item.id)
+                  }
+                >
+                  <LinkIcon
+                    name={item.icon || meta.defaultIcon}
+                    className="h-4 w-4 shrink-0"
+                  />
+                  <span className="min-w-0">
+                    <strong>{item.label || meta.label}</strong>
+                    <small>
+                      {item.url || item.imageUrl || item.sublabel || meta.label}
+                    </small>
+                  </span>
+                </button>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -484,293 +402,382 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                <div
-                  className={
-                    kind === "code" || kind === "callout"
-                      ? "sm:col-span-6"
-                      : "sm:col-span-5"
-                  }
-                >
-                  <Input
-                    required
-                    maxLength={80}
-                    placeholder={
-                      kind === "code"
-                        ? "Snippet title (e.g. Install CLI)"
-                        : kind === "callout"
-                          ? "Callout heading"
-                          : "Label (e.g. Live Demo)"
-                    }
-                    aria-label={`Block ${idx + 1} label`}
-                    value={item.label}
+              {expandedId === item.id && (
+                <>
+                  <Badge variant={meta.badgeVariant}>
+                    {renderKindIcon(kind)} {meta.label}
+                  </Badge>{" "}
+                  <select
+                    value={kind}
                     onChange={(e) =>
-                      handleUpdate(idx, { label: e.target.value })
+                      handleKindChange(idx, e.target.value as HubBlockKind)
                     }
-                    className="text-xs"
-                  />
-                </div>
-
-                {kind === "button" ||
-                kind === "github-repo" ||
-                kind === "youtube" ||
-                kind === "spotify" ? (
-                  <div className="sm:col-span-7">
-                    <Input
-                      required
-                      type="url"
-                      placeholder={
-                        kind === "github-repo"
-                          ? "https://github.com/owner/repo"
-                          : kind === "youtube"
-                            ? "https://www.youtube.com/watch?v=..."
-                            : kind === "spotify"
-                              ? "https://open.spotify.com/track/..."
-                              : "https://..."
-                      }
-                      aria-label={`Block ${idx + 1} URL`}
-                      value={item.url ?? ""}
-                      onChange={(e) =>
-                        handleUpdate(idx, { url: e.target.value })
-                      }
-                      className="font-mono text-xs"
-                    />
-                  </div>
-                ) : kind === "image" ? (
-                  <div className="sm:col-span-7">
-                    <Input
-                      type="url"
-                      placeholder="Optional target URL (https://...)"
-                      aria-label={`Block ${idx + 1} optional target URL`}
-                      value={item.url ?? ""}
-                      onChange={(e) =>
-                        handleUpdate(idx, {
-                          url: e.target.value ? e.target.value : undefined,
-                        })
-                      }
-                      className="font-mono text-xs"
-                    />
-                  </div>
-                ) : kind === "code" ? (
-                  <div className="sm:col-span-6">
-                    <Input
-                      maxLength={24}
-                      placeholder="Language (e.g. typescript, bash, sql)"
-                      aria-label={`Block ${idx + 1} code language`}
-                      value={item.codeLanguage ?? ""}
-                      onChange={(e) =>
-                        handleUpdate(idx, { codeLanguage: e.target.value })
-                      }
-                      className="font-mono text-xs"
-                    />
-                  </div>
-                ) : (
-                  <div className="sm:col-span-6">
-                    <select
-                      value={item.calloutTone ?? "info"}
-                      onChange={(e) =>
-                        handleUpdate(idx, {
-                          calloutTone: e.target.value as CalloutTone,
-                        })
-                      }
-                      aria-label={`Block ${idx + 1} callout variant`}
-                      className="h-9 w-full rounded-xl border border-zinc-800 bg-[#111114] px-3 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
-                    >
-                      {CALLOUT_TONES.map((tone) => (
-                        <option key={tone} value={tone}>
-                          Variant:{" "}
-                          {tone.charAt(0).toUpperCase() + tone.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </div>
-
-              {kind === "code" ? (
-                <textarea
-                  required
-                  maxLength={1000}
-                  rows={3}
-                  placeholder="Paste code snippet..."
-                  aria-label={`Block ${idx + 1} code text`}
-                  value={item.codeText ?? ""}
-                  onChange={(e) =>
-                    handleUpdate(idx, { codeText: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3 py-2 font-mono text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none"
-                />
-              ) : kind === "image" ? (
-                <div className="space-y-2 rounded-lg border border-zinc-800/80 bg-[#111114]/60 p-2.5">
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <Input
-                      required
-                      list="hub-block-cover-presets"
-                      placeholder="/covers/... or https://... (required)"
-                      aria-label={`Block ${idx + 1} image URL`}
-                      value={item.imageUrl ?? ""}
-                      onChange={(e) =>
-                        handleUpdate(idx, { imageUrl: e.target.value })
-                      }
-                      className="font-mono text-xs"
-                    />
-                    <Input
-                      required
-                      maxLength={180}
-                      placeholder="Accessible image alt text * (required)"
-                      aria-label={`Block ${idx + 1} image alt`}
-                      value={item.imageAlt ?? ""}
-                      onChange={(e) =>
-                        handleUpdate(idx, { imageAlt: e.target.value })
-                      }
-                      className="text-xs"
-                    />
-                  </div>
-                  <datalist id="hub-block-cover-presets">
-                    {LOCAL_COVER_ASSET_OPTIONS.map((opt) => (
-                      <option key={opt.path} value={opt.path}>
-                        {opt.label}
+                    aria-label={`Block ${idx + 1} kind`}
+                    className="h-7 rounded-lg border border-zinc-800 bg-[#111114] px-2 text-[11px] text-zinc-200 focus:border-zinc-300/60 focus:outline-none"
+                  >
+                    {HUB_BLOCK_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {KIND_META[k].label}
                       </option>
                     ))}
-                  </datalist>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <div className="sm:col-span-2">
+                  </select>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                    <div
+                      className={
+                        kind === "code" || kind === "callout"
+                          ? "sm:col-span-6"
+                          : "sm:col-span-5"
+                      }
+                    >
                       <Input
-                        maxLength={160}
-                        placeholder="Optional caption"
-                        aria-label={`Block ${idx + 1} image caption`}
-                        value={item.caption ?? ""}
+                        required
+                        maxLength={80}
+                        placeholder={
+                          kind === "code"
+                            ? "Snippet title (e.g. Install CLI)"
+                            : kind === "callout"
+                              ? "Callout heading"
+                              : "Label (e.g. Live Demo)"
+                        }
+                        aria-label={`Block ${idx + 1} label`}
+                        value={item.label}
                         onChange={(e) =>
-                          handleUpdate(idx, {
-                            caption: e.target.value ? e.target.value : null,
-                          })
+                          handleUpdate(idx, { label: e.target.value })
                         }
                         className="text-xs"
                       />
                     </div>
-                    <select
-                      value={item.imageFit ?? "cover"}
+
+                    {kind === "button" ||
+                    kind === "github-repo" ||
+                    kind === "youtube" ||
+                    kind === "spotify" ? (
+                      <div className="sm:col-span-7">
+                        <Input
+                          required
+                          type="url"
+                          placeholder={
+                            kind === "github-repo"
+                              ? "https://github.com/owner/repo"
+                              : kind === "youtube"
+                                ? "https://www.youtube.com/watch?v=..."
+                                : kind === "spotify"
+                                  ? "https://open.spotify.com/track/..."
+                                  : "https://..."
+                          }
+                          aria-label={`Block ${idx + 1} URL`}
+                          value={item.url ?? ""}
+                          onChange={(e) =>
+                            handleUpdate(idx, { url: e.target.value })
+                          }
+                          className="font-mono text-xs"
+                        />
+                      </div>
+                    ) : kind === "image" ? (
+                      <div className="sm:col-span-7">
+                        <Input
+                          type="url"
+                          placeholder="Optional target URL (https://...)"
+                          aria-label={`Block ${idx + 1} optional target URL`}
+                          value={item.url ?? ""}
+                          onChange={(e) =>
+                            handleUpdate(idx, {
+                              url: e.target.value ? e.target.value : undefined,
+                            })
+                          }
+                          className="font-mono text-xs"
+                        />
+                      </div>
+                    ) : kind === "code" ? (
+                      <div className="sm:col-span-6">
+                        <Input
+                          maxLength={24}
+                          placeholder="Language (e.g. typescript, bash, sql)"
+                          aria-label={`Block ${idx + 1} code language`}
+                          value={item.codeLanguage ?? ""}
+                          onChange={(e) =>
+                            handleUpdate(idx, { codeLanguage: e.target.value })
+                          }
+                          className="font-mono text-xs"
+                        />
+                      </div>
+                    ) : (
+                      <div className="sm:col-span-6">
+                        <select
+                          value={item.calloutTone ?? "info"}
+                          onChange={(e) =>
+                            handleUpdate(idx, {
+                              calloutTone: e.target.value as CalloutTone,
+                            })
+                          }
+                          aria-label={`Block ${idx + 1} callout variant`}
+                          className="h-9 w-full rounded-xl border border-zinc-800 bg-[#111114] px-3 text-xs text-zinc-200 focus:border-zinc-300/60 focus:outline-none"
+                        >
+                          {CALLOUT_TONES.map((tone) => (
+                            <option key={tone} value={tone}>
+                              Variant:{" "}
+                              {tone.charAt(0).toUpperCase() + tone.slice(1)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                  {kind === "code" ? (
+                    <textarea
+                      required
+                      maxLength={1000}
+                      rows={3}
+                      placeholder="Paste code snippet..."
+                      aria-label={`Block ${idx + 1} code text`}
+                      value={item.codeText ?? ""}
+                      onChange={(e) =>
+                        handleUpdate(idx, { codeText: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3 py-2 font-mono text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-300/60 focus:outline-none"
+                    />
+                  ) : kind === "image" ? (
+                    <div className="space-y-2 rounded-lg border border-zinc-800/80 bg-[#111114]/60 p-2.5">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <Input
+                          required
+                          list="hub-block-cover-presets"
+                          placeholder="/covers/... or https://... (required)"
+                          aria-label={`Block ${idx + 1} image URL`}
+                          value={item.imageUrl ?? ""}
+                          onChange={(e) =>
+                            handleUpdate(idx, { imageUrl: e.target.value })
+                          }
+                          className="font-mono text-xs"
+                        />
+                        <Input
+                          required
+                          maxLength={180}
+                          placeholder="Accessible image alt text * (required)"
+                          aria-label={`Block ${idx + 1} image alt`}
+                          value={item.imageAlt ?? ""}
+                          onChange={(e) =>
+                            handleUpdate(idx, { imageAlt: e.target.value })
+                          }
+                          className="text-xs"
+                        />
+                      </div>
+                      <datalist id="hub-block-cover-presets">
+                        {LOCAL_COVER_ASSET_OPTIONS.map((opt) => (
+                          <option key={opt.path} value={opt.path}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </datalist>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div className="sm:col-span-2">
+                          <Input
+                            maxLength={160}
+                            placeholder="Optional caption"
+                            aria-label={`Block ${idx + 1} image caption`}
+                            value={item.caption ?? ""}
+                            onChange={(e) =>
+                              handleUpdate(idx, {
+                                caption: e.target.value ? e.target.value : null,
+                              })
+                            }
+                            className="text-xs"
+                          />
+                        </div>
+                        <select
+                          value={item.imageFit ?? "cover"}
+                          onChange={(e) =>
+                            handleUpdate(idx, {
+                              imageFit: e.target.value as HubCoverFit,
+                            })
+                          }
+                          aria-label={`Block ${idx + 1} image fit`}
+                          className="h-9 w-full rounded-xl border border-zinc-800 bg-[#111114] px-3 text-xs text-zinc-200 focus:border-zinc-300/60 focus:outline-none"
+                        >
+                          {HUB_COVER_FITS.map((fit) => (
+                            <option key={fit} value={fit}>
+                              Fit: {fit}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {item.imageUrl &&
+                        validateEditorialImageUrl(item.imageUrl) && (
+                          <p className="text-[11px] text-red-400">
+                            {validateEditorialImageUrl(item.imageUrl)}
+                          </p>
+                        )}
+                      {item.imageUrl &&
+                        isSafeEditorialImageUrl(item.imageUrl) &&
+                        classifyEditorialImageOrigin(item.imageUrl) ===
+                          "third-party" && (
+                          <p className="text-[11px] text-amber-300">
+                            External host image (loads with no-referrer policy).
+                          </p>
+                        )}
+                    </div>
+                  ) : (
+                    <Input
+                      required={kind === "callout"}
+                      maxLength={120}
+                      placeholder={
+                        kind === "callout"
+                          ? "Callout description text (required, max 120 chars)"
+                          : "Optional sublabel (e.g. Read the architecture notes)"
+                      }
+                      aria-label={`Block ${idx + 1} sublabel`}
+                      value={item.sublabel ?? ""}
                       onChange={(e) =>
                         handleUpdate(idx, {
-                          imageFit: e.target.value as HubCoverFit,
+                          sublabel: e.target.value ? e.target.value : null,
                         })
                       }
-                      aria-label={`Block ${idx + 1} image fit`}
-                      className="h-9 w-full rounded-xl border border-zinc-800 bg-[#111114] px-3 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+                      className="text-xs"
+                    />
+                  )}
+                  {kind === "github-repo" && item.url && (
+                    <p
+                      className={`font-mono text-[11px] ${
+                        githubInfo ? "text-zinc-400" : "text-amber-400"
+                      }`}
                     >
-                      {HUB_COVER_FITS.map((fit) => (
-                        <option key={fit} value={fit}>
-                          Fit: {fit}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {item.imageUrl &&
-                    validateEditorialImageUrl(item.imageUrl) && (
-                      <p className="text-[11px] text-red-400">
-                        {validateEditorialImageUrl(item.imageUrl)}
-                      </p>
-                    )}
-                  {item.imageUrl &&
-                    isSafeEditorialImageUrl(item.imageUrl) &&
-                    classifyEditorialImageOrigin(item.imageUrl) ===
-                      "third-party" && (
-                      <p className="text-[11px] text-amber-300">
-                        External host image (loads with no-referrer policy).
-                      </p>
-                    )}
-                </div>
-              ) : (
-                <Input
-                  required={kind === "callout"}
-                  maxLength={120}
-                  placeholder={
-                    kind === "callout"
-                      ? "Callout description text (required, max 120 chars)"
-                      : "Optional sublabel (e.g. Read the architecture notes)"
-                  }
-                  aria-label={`Block ${idx + 1} sublabel`}
-                  value={item.sublabel ?? ""}
-                  onChange={(e) =>
-                    handleUpdate(idx, {
-                      sublabel: e.target.value ? e.target.value : null,
-                    })
-                  }
-                  className="text-xs"
-                />
-              )}
+                      {githubInfo
+                        ? `Detected repository: ${githubInfo.fullName}`
+                        : "Enter a valid https://github.com/owner/repo URL."}
+                    </p>
+                  )}
+                  {kind === "youtube" && item.url && (
+                    <p
+                      className={`font-mono text-[11px] ${
+                        youtubeInfo ? "text-zinc-400" : "text-amber-400"
+                      }`}
+                    >
+                      {youtubeInfo
+                        ? `YouTube video ID: ${youtubeInfo.videoId}`
+                        : "Enter a valid YouTube watch, short, live, or youtu.be URL."}
+                    </p>
+                  )}
+                  {kind === "spotify" && item.url && (
+                    <p
+                      className={`font-mono text-[11px] ${
+                        spotifyInfo ? "text-zinc-400" : "text-amber-400"
+                      }`}
+                    >
+                      {spotifyInfo
+                        ? `Spotify ${spotifyInfo.entityType}: ${spotifyInfo.entityId}`
+                        : "Enter a valid open.spotify.com track, album, playlist, episode, show, or artist URL."}
+                    </p>
+                  )}
+                  {kind === "button" && (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <IconPicker
+                        label={"Block " + (idx + 1) + " icon"}
+                        value={item.icon}
+                        onChange={(icon) => handleUpdate(idx, { icon })}
+                      />
 
-              {kind === "github-repo" && item.url && (
-                <p
-                  className={`font-mono text-[11px] ${
-                    githubInfo ? "text-emerald-400" : "text-amber-400"
-                  }`}
-                >
-                  {githubInfo
-                    ? `Detected repository: ${githubInfo.fullName}`
-                    : "Enter a valid https://github.com/owner/repo URL."}
-                </p>
-              )}
-              {kind === "youtube" && item.url && (
-                <p
-                  className={`font-mono text-[11px] ${
-                    youtubeInfo ? "text-emerald-400" : "text-amber-400"
-                  }`}
-                >
-                  {youtubeInfo
-                    ? `YouTube video ID: ${youtubeInfo.videoId}`
-                    : "Enter a valid YouTube watch, short, live, or youtu.be URL."}
-                </p>
-              )}
-              {kind === "spotify" && item.url && (
-                <p
-                  className={`font-mono text-[11px] ${
-                    spotifyInfo ? "text-emerald-400" : "text-amber-400"
-                  }`}
-                >
-                  {spotifyInfo
-                    ? `Spotify ${spotifyInfo.entityType}: ${spotifyInfo.entityId}`
-                    : "Enter a valid open.spotify.com track, album, playlist, episode, show, or artist URL."}
-                </p>
-              )}
-
-              {kind === "button" && (
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <select
-                    value={item.icon}
-                    onChange={(e) =>
-                      handleUpdate(idx, { icon: e.target.value })
-                    }
-                    aria-label={`Block ${idx + 1} icon`}
-                    className="h-8 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
-                  >
-                    {ICON_OPTIONS.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={item.variant}
-                    onChange={(e) =>
-                      handleUpdate(idx, {
-                        variant: e.target.value as HubLinkItem["variant"],
-                      })
-                    }
-                    aria-label={`Block ${idx + 1} style`}
-                    className="h-8 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
-                  >
-                    <option value="primary">Primary (Accent)</option>
-                    <option value="secondary">Secondary</option>
-                    <option value="outline">Outline</option>
-                  </select>
-                </div>
+                      <select
+                        value={item.variant}
+                        onChange={(e) =>
+                          handleUpdate(idx, {
+                            variant: e.target.value as HubLinkItem["variant"],
+                          })
+                        }
+                        aria-label={`Block ${idx + 1} style`}
+                        className="h-8 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 text-xs text-zinc-200 focus:border-zinc-300/60 focus:outline-none"
+                      >
+                        <option value="primary">Primary (Accent)</option>
+                        <option value="secondary">Secondary</option>
+                        <option value="outline">Outline</option>
+                      </select>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           );
         })}
       </div>
+      <details className="editor-details">
+        <summary>Fill blocks from a content template</summary>{" "}
+        {/* Reusable Editorial HUB Templates */}
+        <div className="space-y-2 rounded-xl border border-zinc-800/80 bg-[#09090b]/80 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
+              <Sparkles className="h-3 w-3 text-zinc-400" />
+              Content template
+            </span>
+            {selectedTemplate === "project-showcase" && (
+              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={templateHasDemo}
+                  onChange={(e) => setTemplateHasDemo(e.target.checked)}
+                  className="accent-zinc-500"
+                />
+                Verified live demo URL
+              </label>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <select
+              value={selectedTemplate}
+              onChange={(e) => {
+                setSelectedTemplate(e.target.value as HubTemplateId);
+                setConfirmReplaceOpen(false);
+              }}
+              aria-label="Select HUB template preset"
+              className="h-8 flex-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 text-xs text-zinc-200 focus:border-zinc-300/60 focus:outline-none"
+            >
+              {HUB_TEMPLATES.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.label}
+                </option>
+              ))}
+            </select>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleApplyTemplateClick}
+            >
+              Fill From Template
+            </Button>
+          </div>
+
+          <p className="text-[11px] text-zinc-500">
+            {HUB_TEMPLATES.find((t) => t.id === selectedTemplate)?.description}
+          </p>
+
+          {confirmReplaceOpen && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3 py-2 text-[11px] text-amber-200">
+              <span>
+                Replace current {items.length} block(s) with preset blocks?
+                (Existing block IDs will be replaced.)
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirmReplaceOpen(false)}
+                >
+                  Keep Current
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={applyTemplateNow}
+                >
+                  Replace blocks
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </details>
     </div>
   );
 }

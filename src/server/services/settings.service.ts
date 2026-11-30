@@ -125,7 +125,7 @@ export function buildDefaultSiteSettings(
     statusText: null,
     statusColor: "emerald" as const,
     statusHref: null,
-    themePreset: "obsidian-emerald" as const,
+    themePreset: "arctic-mono" as const,
     customAccentHex: null,
     surfaceTone: "obsidian" as const,
     glowIntensity: "subtle" as const,
@@ -148,7 +148,7 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
       ? "custom"
       : isThemePresetId(row.themePreset)
         ? row.themePreset
-        : "obsidian-emerald";
+        : "arctic-mono";
 
   const customAccentHex = isValidHexColor(row.customAccentHex)
     ? row.customAccentHex.trim().toLowerCase()

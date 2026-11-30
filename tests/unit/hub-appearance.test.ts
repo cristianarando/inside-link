@@ -146,7 +146,7 @@ describe("HubAppearance & Editorial Image Validation", () => {
         { heroArtwork: "onelink-architecture" },
         saasPreset,
       ),
-    ).toBe("conceptual");
+    ).toBe("split");
     expect(resolveEffectiveHeroComposition(null, saasPreset)).toBe("minimal");
     expect(isHubSectionVisible(undefined, "hero")).toBe(true);
     expect(isHubSectionVisible(undefined, "repo")).toBe(true);

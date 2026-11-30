@@ -38,59 +38,25 @@ function resolveCompactRepoLabel(
   return trimmed;
 }
 
-export function renderActionClusterHtml(
-  buttons: readonly HubLinkItem[],
-  repoBlocks: readonly HubLinkItem[] = [],
-): string {
-  const validButtons = buttons.filter((b) => isSafeHttpUrl(b.url));
-  const validRepos = repoBlocks.filter((r) => isSafeHttpUrl(r.url));
-  if (validButtons.length === 0 && validRepos.length === 0) return "";
-
-  const buttonHtml = validButtons.map((item) => {
-    const subId = escapeHtml(item.id);
-    const label = escapeHtml(item.label.trim());
-    const variantClass =
-      item.variant === "primary" ? "btn primary" : "btn secondary";
-
-    return `<a
-        class="${variantClass}"
-        href="${escapeHtml(item.url!)}"
-        data-sub-link-id="${subId}"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span class="btn-label">
-          ${renderHubIconSvg(item.icon, "hub-icon", 15)}
-          <span class="btn-title">${label}</span>
-        </span>
-        <span class="arrow" aria-hidden="true">↗</span>
-      </a>`;
-  });
-
-  const repoHtml = validRepos.map((item) => {
-    const subId = escapeHtml(item.id);
-    const parsed = parseGitHubRepoUrl(item.url!);
-    const label = resolveCompactRepoLabel(item.label, parsed?.fullName ?? null);
-    const ariaAttr = parsed?.fullName
-      ? ` aria-label="GitHub repository ${escapeHtml(parsed.fullName)}"`
-      : "";
-
-    return `<a
-        class="btn secondary"
-        href="${escapeHtml(item.url!)}"
-        data-sub-link-id="${subId}"
-        target="_blank"
-        rel="noopener noreferrer"${ariaAttr}
-      >
-        <span class="btn-label">
-          ${renderHubIconSvg("github", "hub-icon", 15)}
-          <span class="btn-title">${escapeHtml(label)}</span>
-        </span>
-        <span class="arrow" aria-hidden="true">↗</span>
-      </a>`;
-  });
-
-  return `<div class="cta-cluster">${[...buttonHtml, ...repoHtml].join("\n")}</div>`;
+export function renderActionClusterHtml(items: readonly HubLinkItem[]): string {
+  const actions = items
+    .filter((item) => isSafeHttpUrl(item.url))
+    .map((item) => {
+      const repo =
+        item.kind === "github-repo" ? parseGitHubRepoUrl(item.url!) : null;
+      const label =
+        item.kind === "github-repo"
+          ? resolveCompactRepoLabel(item.label, repo?.fullName ?? null)
+          : item.label.trim();
+      const variant = item.kind === "github-repo" ? "secondary" : item.variant;
+      return `<a class="btn ${escapeHtml(variant)}" href="${escapeHtml(item.url!)}" data-sub-link-id="${escapeHtml(item.id)}" target="_blank" rel="noopener noreferrer"${repo ? ` aria-label="GitHub repository ${escapeHtml(repo.fullName)}"` : ""}>
+      <span class="btn-label">${renderHubIconSvg(item.icon || (repo ? "github" : "link"), "hub-icon", 15)}
+        <span class="btn-title">${escapeHtml(label)}${item.sublabel ? `<small>${escapeHtml(item.sublabel)}</small>` : ""}</span>
+      </span><span class="arrow" aria-hidden="true">↗</span></a>`;
+    });
+  return actions.length
+    ? `<div class="cta-cluster">${actions.join("\n")}</div>`
+    : "";
 }
 
 export function renderTechStackSectionHtml(

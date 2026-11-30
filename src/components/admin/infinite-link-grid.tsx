@@ -1,5 +1,6 @@
 "use client";
 
+import type { SiteSettingsDTO } from "@/lib/types/link-dto";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Link2Off } from "lucide-react";
@@ -48,6 +49,7 @@ export function sortLinksByKeyset(items: LinkDTO[]): LinkDTO[] {
 }
 
 export interface InfiniteLinkGridProps {
+  studioSettings?: SiteSettingsDTO;
   initialPage: PaginatedResult<LinkDTO>;
   initialCategories?: CategoryDTO[];
   onOpenQr?: (link: LinkDTO) => void;
@@ -55,6 +57,7 @@ export interface InfiniteLinkGridProps {
 }
 
 export function InfiniteLinkGrid({
+  studioSettings,
   initialPage,
   initialCategories = [],
   onOpenQr,
@@ -661,6 +664,7 @@ export function InfiniteLinkGrid({
 
       {modalOpen && (
         <DynamicLinkFormModal
+          studioSettings={studioSettings}
           open={modalOpen}
           initialLink={editingLink}
           duplicateFrom={duplicatingLink}

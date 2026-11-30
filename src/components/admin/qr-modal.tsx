@@ -260,15 +260,11 @@ export function QrCodeModal({ open, link, onClose }: QrCodeModalProps) {
           </div>
 
           <div className="flex items-center justify-between pt-1">
-            <span className="text-xs text-zinc-300">
-              Embed center{" "}
-              <code className="font-mono text-emerald-400">&lt;/&gt; CA</code>{" "}
-              badge
-            </span>
+            <span className="text-xs text-zinc-300">Embed InsideLink mark</span>
             <Switch
               checked={includeBadge}
               onCheckedChange={setIncludeBadge}
-              ariaLabel="Embed dev badge in QR code"
+              ariaLabel="Embed InsideLink mark in QR code"
             />
           </div>
         </div>

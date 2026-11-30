@@ -55,11 +55,16 @@ export default function LoginForm() {
   };
 
   return (
-    <main className="bg-obsidian-glow flex min-h-screen items-center justify-center p-4 text-zinc-100 selection:bg-emerald-500/25 selection:text-emerald-200">
+    <main className="bg-obsidian-glow flex min-h-screen items-center justify-center p-4 text-zinc-100 selection:bg-zinc-500/25 selection:text-zinc-200">
       <div className="obsidian-surface-elevated w-full max-w-sm rounded-2xl border border-zinc-800/90 p-8 backdrop-blur-xl">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
-            <GitHubIcon className="h-6 w-6" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-500/30 bg-zinc-500/10 text-zinc-300">
+            <img
+              src="/brand/logo-qr.svg"
+              width={40}
+              height={40}
+              alt="InsideLink"
+            />
           </div>
           <h1 className="mt-5 text-xl font-semibold tracking-tight text-white">
             InsideLink Admin
@@ -82,7 +87,7 @@ export default function LoginForm() {
             type="button"
             onClick={handleGitHubLogin}
             disabled={isLoading}
-            className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 shadow-md shadow-emerald-950/30 transition hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 shadow-md shadow-zinc-950/30 transition hover:bg-zinc-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin text-zinc-950" />
@@ -98,7 +103,7 @@ export default function LoginForm() {
         <div className="mt-8 border-t border-zinc-800/80 pt-4 text-center">
           <a
             href={portfolioUrl}
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-500 transition hover:text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 rounded-md px-1"
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-500 transition hover:text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50 rounded-md px-1"
           >
             <ArrowLeft className="h-3 w-3" />
             Back to {portfolioHost}

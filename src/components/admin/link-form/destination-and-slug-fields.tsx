@@ -54,7 +54,7 @@ export function SlugInputField({
         <button
           type="button"
           onClick={onGenerateRandomSlug}
-          className="inline-flex cursor-pointer items-center gap-1 rounded text-xs text-emerald-400 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+          className="inline-flex cursor-pointer items-center gap-1 rounded text-xs text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
         >
           <Sparkles className="h-3 w-3" />
           Autogenerate (6 chars)
@@ -66,6 +66,7 @@ export function SlugInputField({
         </span>
         <input
           type="text"
+          aria-label="Custom slug"
           value={slugInput}
           onChange={(e) => onSlugChange(e.target.value)}
           placeholder="smart-travel-guide"
@@ -130,6 +131,7 @@ export function DirectDestinationFields({
           <Input
             required
             type="url"
+            aria-label="Destination URL"
             value={destinationUrl}
             onChange={(e) => onDestinationUrlChange(e.target.value)}
             placeholder="https://github.com/cristianarando/..."
@@ -147,7 +149,7 @@ export function DirectDestinationFields({
             {isMagicFilling ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
             ) : (
-              <Wand2 className="h-3.5 w-3.5 text-emerald-400" />
+              <Wand2 className="h-3.5 w-3.5 text-zinc-300" />
             )}
             Magic Fill
           </Button>
@@ -169,6 +171,7 @@ export function DirectDestinationFields({
         <div className="flex items-center gap-2">
           <label className="text-xs text-zinc-400">HTTP Status:</label>
           <Select
+            aria-label="Redirect status"
             value={redirectStatus}
             onChange={(e) =>
               onRedirectStatusChange(
@@ -237,10 +240,15 @@ export function SocialPreviewFieldset({
     hasPin: boolean;
   }) => void;
 }) {
+  const customImage =
+    !hasPin && ogMode === "custom" && /^https:\/\//i.test(ogImageUrl.trim())
+      ? ogImageUrl.trim()
+      : "";
+  const socialImage = customImage || previewUrl;
   return (
     <fieldset className="space-y-2 rounded-xl border border-zinc-800/80 bg-[#111114]/40 p-3.5">
       <legend className="px-1 text-xs font-medium text-zinc-300">
-        Social Preview
+        Social card
       </legend>
       <div className="flex flex-wrap items-center gap-2">
         <Select
@@ -253,25 +261,27 @@ export function SocialPreviewFieldset({
           <option value="custom">Custom image</option>
           <option value="minimal">Generic card</option>
         </Select>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={isPreviewing || !title.trim()}
-          onClick={() =>
-            onGeneratePreview({
-              title,
-              description,
-              slug: normalizeSlug(slugInput),
-              category,
-              type,
-              ogMode,
-              hasPin,
-            })
-          }
-        >
-          {isPreviewing ? "Generating..." : "Preview generated card"}
-        </Button>
+        {!customImage && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isPreviewing || !title.trim()}
+            onClick={() =>
+              onGeneratePreview({
+                title,
+                description,
+                slug: normalizeSlug(slugInput),
+                category,
+                type,
+                ogMode,
+                hasPin,
+              })
+            }
+          >
+            {isPreviewing ? "Generating..." : "Preview generated card"}
+          </Button>
+        )}
       </div>
       {ogMode === "custom" && (
         <Input
@@ -283,10 +293,11 @@ export function SocialPreviewFieldset({
           required
         />
       )}
-      {previewUrl && (
+      {socialImage && (
         <img
-          src={previewUrl}
-          alt="Generated social card preview"
+          src={socialImage}
+          referrerPolicy="no-referrer"
+          alt="Social card preview"
           className="w-full rounded-lg border border-zinc-800"
         />
       )}

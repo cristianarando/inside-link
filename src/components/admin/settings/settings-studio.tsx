@@ -340,7 +340,7 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             onResetAccent={() =>
               setDraft((prev) => ({
                 ...prev,
-                themePreset: "obsidian-emerald",
+                themePreset: "arctic-mono",
                 customAccentHex: "",
               }))
             }

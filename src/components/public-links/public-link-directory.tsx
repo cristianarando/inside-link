@@ -49,7 +49,7 @@ const CLIENT_FALLBACK_SETTINGS: SiteSettingsDTO = {
   statusText: null,
   statusColor: "emerald",
   statusHref: null,
-  themePreset: "obsidian-emerald",
+  themePreset: "arctic-mono",
   customAccentHex: null,
   surfaceTone: "obsidian",
   glowIntensity: "subtle",
@@ -421,19 +421,18 @@ export function PublicLinkDirectory({
     <div className="min-w-0">
       <HeroHeader siteSettings={settings} />
 
-      <div className="space-y-6">
+      <div className="space-y-3 sm:space-y-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="flex flex-wrap gap-1.5"
-              role="tablist"
+              className="directory-categories flex flex-wrap gap-1.5"
+              role="group"
               aria-label="Link categories"
             >
               <button
                 key="all"
                 type="button"
-                role="tab"
-                aria-selected={category === "all"}
+                aria-pressed={category === "all"}
                 onClick={() => setCategory("all")}
                 className={cn(
                   "cursor-pointer rounded-xl px-3.5 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
@@ -450,8 +449,7 @@ export function PublicLinkDirectory({
                   <button
                     key={tab.slug}
                     type="button"
-                    role="tab"
-                    aria-selected={active}
+                    aria-pressed={active}
                     onClick={() => setCategory(tab.slug)}
                     className={cn(
                       "cursor-pointer rounded-xl px-3.5 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
@@ -477,6 +475,7 @@ export function PublicLinkDirectory({
                   <button
                     key={kf.value}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setKindFilter(kf.value)}
                     className={cn(
                       "cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",

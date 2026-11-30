@@ -5,6 +5,8 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { renderHubDocumentHtml } from "../../src/components/hub/hub-document-renderer";
+import { resolveThemeTokens } from "../../src/lib/themes";
 import { handleSlugGet } from "../../src/app/(public)/[slug]/route";
 import { handleHubSubLinkClickPost } from "../../src/app/api/v1/slug/[slug]/hub-click/route";
 import * as schema from "../../src/server/db/schema";
@@ -27,6 +29,62 @@ async function setupEnv() {
 }
 
 describe("Project Micro-Landing Mode (type = 'HUB')", () => {
+  it("renders inherited studio color, draft framing and the saved action order in both documents", async () => {
+    const { client, linkService } = await setupEnv();
+    try {
+      const link = await linkService.createLink({
+        slug: "preview-parity",
+        title: "Preview parity",
+        type: "HUB",
+        hubAppearance: {
+          backgroundStyle: "dots",
+          heroComposition: "framed",
+          coverImageUrl: "/covers/onelink-saas.webp",
+          coverAspectRatio: "2:1",
+          coverFit: "contain",
+          coverPosition: "top",
+          overlayGradient: "bottom-fade",
+        },
+        hubLinks: [
+          {
+            id: "source",
+            kind: "github-repo",
+            label: "Repository",
+            url: "https://github.com/example/project",
+            icon: "github",
+            variant: "secondary",
+          },
+          {
+            id: "docs",
+            label: "Documentation",
+            url: "https://example.com/docs",
+            icon: "book-open",
+            variant: "outline",
+          },
+        ],
+      });
+      const themeTokens = resolveThemeTokens({
+        themePreset: "custom",
+        customAccentHex: "#ffcc00",
+      });
+      for (const previewMode of [true, false]) {
+        const html = renderHubDocumentHtml(link, { themeTokens, previewMode });
+        expect(html).toContain("--il-btn-primary:#ffcc00");
+        expect(html).toContain("--il-background:radial-gradient(circle,");
+        expect(html).toContain("--il-overlay:linear-gradient(transparent 30%");
+        expect(html).toContain(
+          'class="hero-media-wrap is-framed fit-contain" style="aspect-ratio:2 / 1"',
+        );
+        expect(html).toContain("object-position:50% 15%");
+        expect(html.indexOf('data-sub-link-id="source"')).toBeLessThan(
+          html.indexOf('data-sub-link-id="docs"'),
+        );
+        expect(html).toContain(`var isPreview = ${previewMode};`);
+      }
+    } finally {
+      client.close();
+    }
+  });
   it("renders title, description, tags, and buttons on GET /[slug] and records sub_link_id on button click", async () => {
     const { client, db, linkService, resolutionService } = await setupEnv();
     try {
@@ -408,7 +466,7 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
       expect(compactRes.status).toBe(200);
       const compactHtml = await compactRes.text();
 
-      expect(compactHtml).toContain("--il-btn-primary:#e4e4e7");
+      expect(compactHtml).toContain("--il-btn-primary:#f4f4f5");
       expect(compactHtml).toContain("MULTI-TENANT SAAS");
       expect(compactHtml).toContain("Explore Live Platform");
       expect(compactHtml).toContain("GitHub");

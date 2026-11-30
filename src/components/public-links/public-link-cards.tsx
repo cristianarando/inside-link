@@ -157,13 +157,17 @@ export function CompactDirectLinkCard({
   onCopy: (e: React.MouseEvent<HTMLButtonElement>, item: PublicLinkDTO) => void;
 }) {
   return (
-    <a
-      href={`/${item.slug}`}
+    <article
       className={cn(
         "group relative flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-white/[0.075] bg-white/[0.02] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.4)] hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
         fullRow && "col-span-full",
       )}
     >
+      <a
+        className="directory-card-link"
+        href={`/${item.slug}`}
+        aria-label={item.title}
+      />
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-zinc-300 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
           <LinkIcon name={item.icon} className="h-4 w-4" />
@@ -193,7 +197,7 @@ export function CompactDirectLinkCard({
       </div>
 
       <PublicCardActions item={item} isCopied={isCopied} onCopy={onCopy} />
-    </a>
+    </article>
   );
 }
 
@@ -225,11 +229,15 @@ function HorizontalSpotlightHubCard({
   );
 
   return (
-    <a
-      href={`/${item.slug}`}
+    <article
       style={style}
-      className="group relative col-span-full grid min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-white/[0.1] bg-[color-mix(in_srgb,var(--il-card)_82%,transparent)] transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)] md:grid-cols-12"
+      className="directory-spotlight group relative sm:col-span-2 grid min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-white/[0.1] bg-[color-mix(in_srgb,var(--il-card)_82%,transparent)] transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)] md:grid-cols-12"
     >
+      <a
+        className="directory-card-link"
+        href={`/${item.slug}`}
+        aria-label={item.title}
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-80 transition group-hover:opacity-100"
@@ -239,20 +247,20 @@ function HorizontalSpotlightHubCard({
       />
 
       {hasVisual ? (
-        <div className="relative border-b border-white/[0.07] md:col-span-6 md:border-b-0 md:border-r lg:col-span-7">
+        <div className="relative border-b border-white/[0.07] md:col-span-5 md:border-b-0 md:border-r md:self-center">
           <HubVisualMedia
             item={item}
             imgFailed={imgFailed}
             onImgError={() => setImgFailed(true)}
-            className="h-full md:aspect-auto md:min-h-[240px]"
+            className="aspect-[16/9]"
           />
         </div>
       ) : null}
 
       <div
         className={cn(
-          "relative flex min-w-0 flex-col justify-between gap-4 p-5 sm:p-6",
-          hasVisual ? "md:col-span-6 lg:col-span-5" : "md:col-span-12",
+          "relative flex min-w-0 flex-col justify-between gap-2 p-3 sm:p-4",
+          hasVisual ? "md:col-span-7" : "md:col-span-12",
         )}
       >
         <div className="space-y-3">
@@ -278,7 +286,7 @@ function HorizontalSpotlightHubCard({
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold tracking-tight text-white sm:text-xl">
+            <h3 className="text-base font-semibold tracking-tight text-white sm:text-xl">
               {item.title}
             </h3>
             <p className="mt-0.5 font-mono text-xs text-zinc-500">
@@ -303,6 +311,7 @@ function HorizontalSpotlightHubCard({
                   <button
                     key={tag}
                     type="button"
+                    aria-pressed={isSelectedTag}
                     onClick={(e) => onTagClick(e, tag)}
                     className={cn(
                       "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
@@ -325,7 +334,7 @@ function HorizontalSpotlightHubCard({
           </span>
         </div>
       </div>
-    </a>
+    </article>
   );
 }
 
@@ -361,11 +370,15 @@ export function PublicLinkCard({
 
   if (layout === "list") {
     return (
-      <a
-        href={`/${item.slug}`}
+      <article
         style={cardAccentStyle}
         className="group relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-white/[0.08] bg-[color-mix(in_srgb,var(--il-card)_78%,transparent)] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.45)] sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
       >
+        <a
+          className="directory-card-link"
+          href={`/${item.slug}`}
+          aria-label={item.title}
+        />
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-zinc-200 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
             <LinkIcon name={item.icon} className="h-5 w-5" />
@@ -404,7 +417,7 @@ export function PublicLinkCard({
         <div className="flex shrink-0 items-center justify-end">
           <PublicCardActions item={item} isCopied={isCopied} onCopy={onCopy} />
         </div>
-      </a>
+      </article>
     );
   }
 
@@ -416,7 +429,13 @@ export function PublicLinkCard({
   }
 
   const isBentoSpotlight =
-    allowWideBentoSpotlight && item.isPinned && item.type === "HUB";
+    allowWideBentoSpotlight &&
+    showThumbnails &&
+    Boolean(item.heroArtwork || (item.coverImageUrl && !imgFailed)) &&
+    !item.hasPin &&
+    !item.isScheduled &&
+    item.isPinned &&
+    item.type === "HUB";
   const showVisual = Boolean(
     showThumbnails &&
     item.type === "HUB" &&
@@ -426,15 +445,19 @@ export function PublicLinkCard({
   );
 
   return (
-    <a
-      href={`/${item.slug}`}
+    <article
       style={cardAccentStyle}
       className={cn(
         "group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.085] bg-[color-mix(in_srgb,var(--il-card)_82%,transparent)] transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
         isBentoSpotlight ? "sm:col-span-2" : "",
-        !showVisual && (isBentoSpotlight ? "p-5 sm:p-6" : "p-4 sm:p-5"),
+        !showVisual && (isBentoSpotlight ? "p-4" : "p-3 sm:p-4"),
       )}
     >
+      <a
+        className="directory-card-link"
+        href={`/${item.slug}`}
+        aria-label={item.title}
+      />
       {isBentoSpotlight ? (
         <div
           aria-hidden="true"
@@ -449,14 +472,14 @@ export function PublicLinkCard({
         <div
           className={cn(
             "relative w-full overflow-hidden border-b border-white/[0.07]",
-            isBentoSpotlight ? "max-h-60" : "max-h-48",
+            isBentoSpotlight ? "max-w-sm self-center" : "max-w-xs self-center",
           )}
         >
           <HubVisualMedia
             item={item}
             imgFailed={imgFailed}
             onImgError={() => setImgFailed(true)}
-            className="h-full"
+            className="aspect-[16/9]"
           />
         </div>
       ) : null}
@@ -464,7 +487,7 @@ export function PublicLinkCard({
       <div
         className={cn(
           "relative flex min-w-0 flex-1 flex-col justify-between",
-          showVisual && (isBentoSpotlight ? "p-5 sm:p-6" : "p-4 sm:p-5"),
+          showVisual && (isBentoSpotlight ? "p-4" : "p-3 sm:p-4"),
         )}
       >
         <div className="relative min-w-0">
@@ -539,6 +562,7 @@ export function PublicLinkCard({
                 <button
                   key={tag}
                   type="button"
+                  aria-pressed={isSelectedTag}
                   onClick={(e) => onTagClick(e, tag)}
                   className={cn(
                     "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
@@ -554,7 +578,7 @@ export function PublicLinkCard({
           </div>
         ) : null}
       </div>
-    </a>
+    </article>
   );
 }
 
@@ -583,9 +607,16 @@ export function GroupedCategorySections({
       {sections.map((section) => {
         const hubItems = section.items.filter((i) => i.type === "HUB");
         const directItems = section.items.filter((i) => i.type === "DIRECT");
-        const featuredSpotlight =
+        const featuredCandidate =
           hubItems.find((i) => i.isPinned) ??
           (hubItems.length === 1 ? hubItems[0] : undefined);
+        const featuredSpotlight =
+          showThumbnails &&
+          !featuredCandidate?.hasPin &&
+          !featuredCandidate?.isScheduled &&
+          (featuredCandidate?.heroArtwork || featuredCandidate?.coverImageUrl)
+            ? featuredCandidate
+            : undefined;
         const gridHubs = featuredSpotlight
           ? hubItems.filter((i) => i.slug !== featuredSpotlight.slug)
           : hubItems;
@@ -598,7 +629,7 @@ export function GroupedCategorySections({
             aria-labelledby={`section-heading-${section.slug}`}
             className="space-y-4"
           >
-            <div className="flex flex-col gap-1 border-b border-white/[0.07] pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start justify-between gap-2 border-b border-white/[0.07] pb-2 sm:items-center">
               <div className="flex items-center gap-3">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-[var(--il-accent)]">
                   <LinkIcon name={section.icon} className="h-4 w-4" />

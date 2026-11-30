@@ -110,12 +110,12 @@ export function ThemeStudioSection({
   onDirectoryLayoutChange,
   onShowProjectThumbnailsChange,
 }: ThemeStudioSectionProps) {
-  const effectivePickerHex = HEX_COLOR_REGEX.test(customAccentHex.trim())
-    ? customAccentHex.trim().toLowerCase()
-    : themePreset !== "custom"
+  const effectivePickerHex =
+    themePreset !== "custom"
       ? THEME_PRESETS[themePreset].accentHex
-      : "#10b981";
-
+      : HEX_COLOR_REGEX.test(customAccentHex.trim())
+        ? customAccentHex.trim().toLowerCase()
+        : THEME_PRESETS["arctic-mono"].accentHex;
   return (
     <section
       id="theme-studio"
@@ -155,6 +155,7 @@ export function ThemeStudioSection({
             return (
               <button
                 key={preset.id}
+                aria-pressed={active}
                 type="button"
                 onClick={() => onSelectPreset(preset.id)}
                 className={cn(
@@ -226,9 +227,11 @@ export function ThemeStudioSection({
           <div className="min-w-[150px] flex-1">
             <Input
               id="custom-accent-hex"
-              value={customAccentHex}
+              value={
+                themePreset === "custom" ? customAccentHex : effectivePickerHex
+              }
               onChange={(e) => onCustomHexChange(e.target.value)}
-              placeholder="#10b981"
+              placeholder="#f4f4f5"
               maxLength={7}
               className="font-mono text-xs"
             />

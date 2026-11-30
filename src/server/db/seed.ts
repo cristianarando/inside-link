@@ -76,7 +76,7 @@ async function runSeed() {
     statusText: "Building · Learning · Researching",
     statusColor: "emerald",
     statusHref: "https://cristianarando.dev",
-    themePreset: "obsidian-emerald",
+    themePreset: "arctic-mono",
     customAccentHex: null,
     surfaceTone: "obsidian",
     glowIntensity: "subtle",

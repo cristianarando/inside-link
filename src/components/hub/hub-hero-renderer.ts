@@ -1,4 +1,5 @@
 import {
+  getCoverAspectCssValue,
   getCoverPositionCssValue,
   HUB_COVER_SUB_LINK_ID,
   isSafeEditorialImageUrl,
@@ -54,7 +55,7 @@ export function renderHubHeroStageHtml(opts: HeroRenderOptions): string {
     const fitClass =
       appearance?.coverFit === "contain" ? "fit-contain" : "fit-cover";
 
-    mediaInnerHtml = `<div class="hero-media-wrap is-framed ${fitClass}">
+    mediaInnerHtml = `<div class="hero-media-wrap is-framed ${fitClass}" style="aspect-ratio:${getCoverAspectCssValue(appearance?.coverAspectRatio)}">
       <img class="cover-img" src="${escapeHtml(coverUrl)}" alt="${escapeHtml(altText)}" style="object-position:${escapeHtml(positionCss)}" loading="eager" decoding="async" fetchpriority="high"${referrerAttrForUrl(coverUrl)} data-fallback-img />
       <div class="cover-fallback" data-img-fallback hidden>
         ${renderHubIconSvg("image", "fallback-icon", 20)}

@@ -63,9 +63,7 @@ export function AdminNav({ userEmail }: AdminNavProps) {
             href="/admin"
             className="flex min-w-0 items-center gap-2 rounded-lg text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
           >
-            <span className="il-accent-pill flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border">
-              <Link2 className="h-4 w-4" />
-            </span>
+            <img src="/brand/logo-qr.svg" width={28} height={28} alt="" />
             <span className="shrink-0 tracking-tight">InsideLink</span>
             <span className="hidden truncate rounded-md border border-zinc-800 bg-[var(--il-card)] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 md:inline-block">
               {canonicalHost}

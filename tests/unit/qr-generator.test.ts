@@ -19,14 +19,14 @@ describe("Custom QR Code Generator (SVG & PNG)", () => {
     ).toBe("https://links.cristianarando.dev/demo-project");
   });
 
-  it("generates valid vector SVG with optional CA badge and base64 PNG", async () => {
+  it("generates valid vector SVG with optional InsideLink badge and base64 PNG", async () => {
     const svgWithBadge = await generateQrCodeSvg({
       slug: "linkedin",
       canonicalBaseUrl: "https://links.cristianarando.dev",
       includeCenterBadge: true,
     });
     expect(svgWithBadge).toContain("<svg");
-    expect(svgWithBadge).toContain("cristianarando-brand-badge");
+    expect(svgWithBadge).toContain("insidelink-brand-badge");
     expect(svgWithBadge).toContain("</svg>");
 
     const svgPlain = await generateQrCodeSvg({
@@ -35,7 +35,7 @@ describe("Custom QR Code Generator (SVG & PNG)", () => {
       includeCenterBadge: false,
     });
     expect(svgPlain).toContain("<svg");
-    expect(svgPlain).not.toContain("cristianarando-brand-badge");
+    expect(svgPlain).not.toContain("insidelink-brand-badge");
 
     const pngDataUrl = await generateQrCodePngDataUrl({
       slug: "linkedin",
