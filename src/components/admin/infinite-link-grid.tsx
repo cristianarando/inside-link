@@ -1,18 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Activity,
-  Link2Off,
-  Loader2,
-  PauseCircle,
-  Pin,
-  PinOff,
-  Play,
-  Trash2,
-  X,
-} from "lucide-react";
+import dynamic from "next/dynamic";
+import { Link2Off } from "lucide-react";
 import { Button, ConfirmDialog, Skeleton } from "@/components/ui/primitives";
+import { useAdminGridListeners } from "@/hooks/use-admin-grid-listeners";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import { formatCategoryFallbackLabel } from "@/lib/categories";
@@ -26,11 +18,25 @@ import type {
   PaginatedResult,
 } from "@/lib/types/link-dto";
 import { AdminToolbar } from "./admin-toolbar";
-import { AnalyticsDrawer } from "./analytics-drawer";
-import { CategoryManagerModal } from "./category-manager-modal";
+import { BulkActionBar } from "./bulk-action-bar";
 import { LinkCard } from "./link-card";
-import { LinkFormModal } from "./link-form-modal";
-import { QrCodeModal } from "./qr-modal";
+
+const DynamicLinkFormModal = dynamic(
+  () => import("./link-form-modal").then((m) => m.LinkFormModal),
+  { ssr: false },
+);
+const DynamicCategoryManagerModal = dynamic(
+  () => import("./category-manager-modal").then((m) => m.CategoryManagerModal),
+  { ssr: false },
+);
+const DynamicQrCodeModal = dynamic(
+  () => import("./qr-modal").then((m) => m.QrCodeModal),
+  { ssr: false },
+);
+const DynamicAnalyticsDrawer = dynamic(
+  () => import("./analytics-drawer").then((m) => m.AnalyticsDrawer),
+  { ssr: false },
+);
 
 export function sortLinksByKeyset(items: LinkDTO[]): LinkDTO[] {
   return [...items].sort((a, b) => {
@@ -132,123 +138,34 @@ export function InfiniteLinkGrid({
     }
   }, [buildQueryUrl]);
 
-  // Listen to Command Palette events & URL deep-links (`?new=1`, `?edit=<id>`)
-  useEffect(() => {
-    const onNewLink = () => {
-      setEditingLink(null);
-      setDuplicatingLink(null);
-      setModalOpen(true);
-    };
+  const handleOpenNewLink = useCallback(() => {
+    setEditingLink(null);
+    setDuplicatingLink(null);
+    setModalOpen(true);
+  }, []);
 
-    const onEditLink = (event: Event) => {
-      const detail = (event as CustomEvent<LinkDTO>).detail;
-      if (!detail) return;
-      setEditingLink(detail);
-      setDuplicatingLink(null);
-      setModalOpen(true);
-    };
+  const handleOpenEditLink = useCallback((target: LinkDTO) => {
+    setEditingLink(target);
+    setDuplicatingLink(null);
+    setModalOpen(true);
+  }, []);
 
-    const onLinksUpdated = () => {
-      void refreshFirstPage();
-    };
-
-    window.addEventListener("insidelink:new-link", onNewLink);
-    window.addEventListener("insidelink:edit-link", onEditLink);
-    window.addEventListener("insidelink:links-updated", onLinksUpdated);
-
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("new") === "1") {
-      onNewLink();
-      params.delete("new");
-      const nextSearch = params.toString();
-      window.history.replaceState(
-        null,
-        "",
-        nextSearch ? `?${nextSearch}` : window.location.pathname,
-      );
-    } else {
-      const editId = params.get("edit");
-      if (editId) {
-        const localMatch = items.find((item) => item.id === editId);
-        if (localMatch) {
-          setEditingLink(localMatch);
-          setDuplicatingLink(null);
-          setModalOpen(true);
-        } else {
-          fetch(`/api/v1/links/${encodeURIComponent(editId)}`)
-            .then(async (res) => {
-              if (!res.ok) return;
-              const link = (await res.json()) as LinkDTO;
-              setEditingLink(link);
-              setDuplicatingLink(null);
-              setModalOpen(true);
-            })
-            .catch(() => undefined);
-        }
-        params.delete("edit");
-        const nextSearch = params.toString();
-        window.history.replaceState(
-          null,
-          "",
-          nextSearch ? `?${nextSearch}` : window.location.pathname,
-        );
-      }
-    }
-
-    return () => {
-      window.removeEventListener("insidelink:new-link", onNewLink);
-      window.removeEventListener("insidelink:edit-link", onEditLink);
-      window.removeEventListener("insidelink:links-updated", onLinksUpdated);
-    };
-  }, [items, refreshFirstPage]);
-
-  // Keyboard shortcuts: `/` focuses search, `N` opens New Link modal
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (
-        modalOpen ||
-        qrLink ||
-        analyticsLink ||
-        linkToDelete ||
-        linkToResetClicks ||
-        bulkDeleteConfirmOpen
-      ) {
-        return;
-      }
-
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      if (
-        tag === "input" ||
-        tag === "textarea" ||
-        tag === "select" ||
-        target?.isContentEditable
-      ) {
-        return;
-      }
-
-      if (e.key === "/") {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      } else if (e.key === "n" || e.key === "N") {
-        e.preventDefault();
-        setEditingLink(null);
-        setDuplicatingLink(null);
-        setModalOpen(true);
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    modalOpen,
-    qrLink,
-    analyticsLink,
-    linkToDelete,
-    linkToResetClicks,
-    bulkDeleteConfirmOpen,
-  ]);
+  useAdminGridListeners({
+    items,
+    refreshFirstPage,
+    searchInputRef,
+    hasOpenOverlay: Boolean(
+      modalOpen ||
+      categoryModalOpen ||
+      qrLink ||
+      analyticsLink ||
+      linkToDelete ||
+      linkToResetClicks ||
+      bulkDeleteConfirmOpen,
+    ),
+    onOpenNewLink: handleOpenNewLink,
+    onOpenEditLink: handleOpenEditLink,
+  });
 
   useEffect(() => {
     if (isFirstRenderRef.current) {
@@ -258,7 +175,6 @@ export function InfiniteLinkGrid({
 
     const controller = new AbortController();
     setIsInitialLoading(true);
-
     fetch(buildQueryUrl(null), { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) return;
@@ -268,13 +184,9 @@ export function InfiniteLinkGrid({
         setHasNextPage(page.hasNextPage);
         setSelectedIds(new Set());
       })
-      .catch(() => {
-        // Request cancelled via AbortController
-      })
+      .catch(() => undefined)
       .finally(() => {
-        if (!controller.signal.aborted) {
-          setIsInitialLoading(false);
-        }
+        if (!controller.signal.aborted) setIsInitialLoading(false);
       });
 
     return () => controller.abort();
@@ -284,7 +196,6 @@ export function InfiniteLinkGrid({
     if (!hasNextPage || !nextCursor || isFetchingNextPage || isInitialLoading) {
       return;
     }
-
     setIsFetchingNextPage(true);
     try {
       const res = await fetch(buildQueryUrl(nextCursor));
@@ -292,8 +203,7 @@ export function InfiniteLinkGrid({
       const page = (await res.json()) as PaginatedResult<LinkDTO>;
       setItems((prev) => {
         const existingIds = new Set(prev.map((i) => i.id));
-        const fresh = page.items.filter((i) => !existingIds.has(i.id));
-        return [...prev, ...fresh];
+        return [...prev, ...page.items.filter((i) => !existingIds.has(i.id))];
       });
       setNextCursor(page.nextCursor);
       setHasNextPage(page.hasNextPage);
@@ -326,7 +236,6 @@ export function InfiniteLinkGrid({
         ),
       ),
     );
-
     try {
       const res = await fetch(`/api/v1/links/${link.id}`, {
         method: "PATCH",
@@ -398,7 +307,6 @@ export function InfiniteLinkGrid({
     if (!linkToResetClicks) return;
     const target = linkToResetClicks;
     setIsResettingClicks(true);
-
     try {
       const res = await fetch(`/api/v1/links/${target.id}/reset-clicks`, {
         method: "POST",
@@ -429,30 +337,22 @@ export function InfiniteLinkGrid({
   const handleToggleSelect = (link: LinkDTO) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(link.id)) {
-        next.delete(link.id);
-      } else {
-        next.add(link.id);
-      }
+      if (next.has(link.id)) next.delete(link.id);
+      else next.add(link.id);
       return next;
     });
   };
 
   const handleToggleSelectAll = () => {
-    if (selectedIds.size > 0) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(items.map((item) => item.id)));
-    }
+    setSelectedIds((prev) =>
+      prev.size > 0 ? new Set() : new Set(items.map((item) => item.id)),
+    );
   };
 
   const handleRunHealthCheck = async (ids?: string[]) => {
     const useBulk = Boolean(ids && ids.length > 0);
-    if (useBulk) {
-      setIsBulkRunning(true);
-    } else {
-      setIsHealthScanning(true);
-    }
+    if (useBulk) setIsBulkRunning(true);
+    else setIsHealthScanning(true);
 
     try {
       const res = await fetch("/api/v1/links/health-check", {
@@ -460,24 +360,18 @@ export function InfiniteLinkGrid({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(useBulk ? { ids } : { all: true }),
       });
-
       const body = (await res.json()) as {
         data?: Array<{ link?: LinkDTO; status: string }>;
         error?: { message?: string };
       };
-
       if (!res.ok || !body.data) {
         showToast(body.error?.message || "Health check failed.");
         return;
       }
-
       const updatedById = new Map<string, LinkDTO>();
       for (const entry of body.data) {
-        if (entry.link) {
-          updatedById.set(entry.link.id, entry.link);
-        }
+        if (entry.link) updatedById.set(entry.link.id, entry.link);
       }
-
       if (updatedById.size > 0) {
         setItems((prev) =>
           sortLinksByKeyset(
@@ -485,15 +379,13 @@ export function InfiniteLinkGrid({
           ),
         );
       }
-
       const healthyCount = body.data.filter(
         (r) => r.status === "healthy" || r.status === "redirect",
       ).length;
-      const issueCount = body.data.length - healthyCount;
       showToast(
         body.data.length === 0
           ? "No active direct links to scan."
-          : `Health scan complete: ${healthyCount} reachable, ${issueCount} broken/timeout.`,
+          : `Health scan complete: ${healthyCount} reachable, ${body.data.length - healthyCount} broken/timeout.`,
       );
     } catch {
       showToast("Network error during health scan.");
@@ -506,7 +398,6 @@ export function InfiniteLinkGrid({
   const handleBulkPin = async (isPinned: boolean) => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-
     setIsBulkRunning(true);
     try {
       const responses = await Promise.all(
@@ -520,12 +411,10 @@ export function InfiniteLinkGrid({
           ),
         ),
       );
-
       const updatedMap = new Map<string, LinkDTO>();
       for (const updated of responses) {
         if (updated) updatedMap.set(updated.id, updated);
       }
-
       setItems((prev) =>
         sortLinksByKeyset(prev.map((item) => updatedMap.get(item.id) ?? item)),
       );
@@ -601,12 +490,10 @@ export function InfiniteLinkGrid({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
       const body = (await res.json()) as {
         data?: { affectedCount: number };
         error?: { message?: string };
       };
-
       if (!res.ok || !body.data) {
         showToast(body.error?.message || "Bulk action failed.");
         return;
@@ -684,11 +571,7 @@ export function InfiniteLinkGrid({
         categories={categories}
         onManageCategoriesClick={() => setCategoryModalOpen(true)}
         searchInputRef={searchInputRef}
-        onCreateClick={() => {
-          setEditingLink(null);
-          setDuplicatingLink(null);
-          setModalOpen(true);
-        }}
+        onCreateClick={handleOpenNewLink}
         onRunHealthScan={() => void handleRunHealthCheck()}
         isHealthScanning={isHealthScanning}
         selectedCount={selectedIds.size}
@@ -711,14 +594,7 @@ export function InfiniteLinkGrid({
           <p className="mt-1 text-xs text-zinc-400">
             Try adjusting your filters or create a new short link.
           </p>
-          <Button
-            className="mt-4"
-            onClick={() => {
-              setEditingLink(null);
-              setDuplicatingLink(null);
-              setModalOpen(true);
-            }}
-          >
+          <Button className="mt-4" onClick={handleOpenNewLink}>
             Create first link
           </Button>
         </div>
@@ -737,11 +613,7 @@ export function InfiniteLinkGrid({
                   void handleMoveLinkOrder(target, dir)
                 }
                 onToggleSelect={handleToggleSelect}
-                onEdit={(target) => {
-                  setEditingLink(target);
-                  setDuplicatingLink(null);
-                  setModalOpen(true);
-                }}
+                onEdit={handleOpenEditLink}
                 onDuplicate={(target) => {
                   setEditingLink(null);
                   setDuplicatingLink(target);
@@ -773,140 +645,45 @@ export function InfiniteLinkGrid({
         </>
       )}
 
-      {/* Floating Bulk Action Bar */}
-      {selectedIds.size > 0 && (
-        <div
-          role="region"
-          aria-label="Bulk actions toolbar"
-          className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-700/90 bg-[#111114]/95 px-4 py-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl"
-        >
-          <div className="flex items-center gap-2">
-            <span className="rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
-              {selectedIds.size} selected
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedIds(new Set())}
-              className="cursor-pointer rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
-              aria-label="Clear selection"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
+      <BulkActionBar
+        selectedCount={selectedIds.size}
+        selectedIds={selectedIds}
+        categories={categories}
+        bulkCategoryTarget={bulkCategoryTarget}
+        onBulkCategoryChange={setBulkCategoryTarget}
+        isBulkRunning={isBulkRunning}
+        onClearSelection={() => setSelectedIds(new Set())}
+        onBulkPin={(pinned) => void handleBulkPin(pinned)}
+        onBulkAction={(action, cat) => void handleBulkAction(action, cat)}
+        onRunHealthCheck={(ids) => void handleRunHealthCheck(ids)}
+        onRequestDeleteSelected={() => setBulkDeleteConfirmOpen(true)}
+      />
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={isBulkRunning}
-              onClick={() => void handleBulkPin(true)}
-            >
-              <Pin className="h-3.5 w-3.5 text-amber-400" />
-              Pin
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={isBulkRunning}
-              onClick={() => void handleBulkPin(false)}
-            >
-              <PinOff className="h-3.5 w-3.5 text-zinc-400" />
-              Unpin
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={isBulkRunning}
-              onClick={() => void handleBulkAction("activate")}
-            >
-              <Play className="h-3.5 w-3.5 text-emerald-400" />
-              Activate
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={isBulkRunning}
-              onClick={() => void handleBulkAction("pause")}
-            >
-              <PauseCircle className="h-3.5 w-3.5 text-zinc-400" />
-              Deactivate
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={isBulkRunning}
-              onClick={() => void handleRunHealthCheck(Array.from(selectedIds))}
-            >
-              {isBulkRunning ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
-              ) : (
-                <Activity className="h-3.5 w-3.5 text-emerald-400" />
-              )}
-              Health Check
-            </Button>
-            {categories.length > 0 && (
-              <div className="flex items-center gap-1">
-                <select
-                  aria-label="Bulk target category"
-                  value={bulkCategoryTarget || categories[0]?.slug || "project"}
-                  onChange={(e) => setBulkCategoryTarget(e.target.value)}
-                  className="h-8 rounded-lg border border-zinc-700 bg-[#09090b] px-2 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
-                >
-                  {categories.map((cat) => (
-                    <option key={cat.slug} value={cat.slug}>
-                      {cat.label}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={isBulkRunning}
-                  onClick={() =>
-                    void handleBulkAction(
-                      "setCategory",
-                      bulkCategoryTarget || categories[0]?.slug || "project",
-                    )
-                  }
-                >
-                  Move
-                </Button>
-              </div>
-            )}
-            <Button
-              size="sm"
-              variant="danger"
-              disabled={isBulkRunning}
-              onClick={() => setBulkDeleteConfirmOpen(true)}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Delete
-            </Button>
-          </div>
-        </div>
+      {modalOpen && (
+        <DynamicLinkFormModal
+          open={modalOpen}
+          initialLink={editingLink}
+          duplicateFrom={duplicatingLink}
+          categories={categories}
+          onClose={() => {
+            setModalOpen(false);
+            setDuplicatingLink(null);
+          }}
+          onSaved={handleSaved}
+        />
       )}
 
-      <LinkFormModal
-        open={modalOpen}
-        initialLink={editingLink}
-        duplicateFrom={duplicatingLink}
-        categories={categories}
-        onClose={() => {
-          setModalOpen(false);
-          setDuplicatingLink(null);
-        }}
-        onSaved={handleSaved}
-      />
-
-      <CategoryManagerModal
-        open={categoryModalOpen}
-        categories={categories}
-        onClose={() => setCategoryModalOpen(false)}
-        onUpdated={(next) => {
-          setCategories(next);
-          void refreshFirstPage();
-        }}
-      />
+      {categoryModalOpen && (
+        <DynamicCategoryManagerModal
+          open={categoryModalOpen}
+          categories={categories}
+          onClose={() => setCategoryModalOpen(false)}
+          onUpdated={(next) => {
+            setCategories(next);
+            void refreshFirstPage();
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={linkToDelete !== null}
@@ -956,17 +733,21 @@ export function InfiniteLinkGrid({
         loading={isBulkRunning}
       />
 
-      <QrCodeModal
-        open={qrLink !== null}
-        link={qrLink}
-        onClose={() => setQrLink(null)}
-      />
+      {qrLink !== null && (
+        <DynamicQrCodeModal
+          open={qrLink !== null}
+          link={qrLink}
+          onClose={() => setQrLink(null)}
+        />
+      )}
 
-      <AnalyticsDrawer
-        open={analyticsLink !== null}
-        link={analyticsLink}
-        onClose={() => setAnalyticsLink(null)}
-      />
+      {analyticsLink !== null && (
+        <DynamicAnalyticsDrawer
+          open={analyticsLink !== null}
+          link={analyticsLink}
+          onClose={() => setAnalyticsLink(null)}
+        />
+      )}
     </div>
   );
 }
