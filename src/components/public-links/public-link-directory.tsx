@@ -232,8 +232,8 @@ export function PublicLinkDirectory({
       if (!res.ok) return;
       const page = (await res.json()) as PaginatedResult<PublicLinkDTO>;
       setItems((prev) => {
-        const seen = new Set(prev.map((i) => i.id));
-        const nextItems = page.items.filter((i) => !seen.has(i.id));
+        const seen = new Set(prev.map((i) => i.slug));
+        const nextItems = page.items.filter((i) => !seen.has(i.slug));
         return [...prev, ...nextItems];
       });
       setNextCursor(page.nextCursor);
@@ -292,9 +292,9 @@ export function PublicLinkDirectory({
     const target = item.shortUrl || `https://${canonicalHost}/${item.slug}`;
     try {
       await navigator.clipboard.writeText(target);
-      setCopiedId(item.id);
+      setCopiedId(item.slug);
       setTimeout(() => {
-        setCopiedId((curr) => (curr === item.id ? null : curr));
+        setCopiedId((curr) => (curr === item.slug ? null : curr));
       }, 1800);
     } catch {
       // Clipboard unavailable
@@ -461,7 +461,7 @@ export function PublicLinkDirectory({
           <>
             <div className={containerLayoutClass}>
               {visibleItems.map((item) => {
-                const isCopied = copiedId === item.id;
+                const isCopied = copiedId === item.slug;
                 const isBentoSpotlight = layout === "bento" && item.isPinned;
                 const itemTokens = item.theme
                   ? resolveThemeTokens(settings, item.theme)
@@ -475,7 +475,7 @@ export function PublicLinkDirectory({
                 if (layout === "list") {
                   return (
                     <a
-                      key={item.id}
+                      key={item.slug}
                       href={`/${item.slug}`}
                       style={cardAccentStyle}
                       className="il-themed-card group relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border px-4 py-3.5 transition hover:-translate-y-0.5 sm:flex-row sm:items-center"
@@ -553,7 +553,7 @@ export function PublicLinkDirectory({
 
                 return (
                   <a
-                    key={item.id}
+                    key={item.slug}
                     href={`/${item.slug}`}
                     style={cardAccentStyle}
                     className={cn(

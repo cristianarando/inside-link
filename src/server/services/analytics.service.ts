@@ -83,6 +83,7 @@ export interface AnalyticsSummaryDTO {
   browsers: BreakdownItem[];
   referrers: BreakdownItem[];
   queryRefs: BreakdownItem[];
+  categories: BreakdownItem[];
   subLinks: SubLinkBreakdownItem[];
   recentEvents: RecentClickEventDTO[];
   topLinks?: TopLinkItem[];
@@ -370,6 +371,19 @@ export function createAnalyticsService(db: AppDatabase) {
       10,
     );
 
+    const categoryCountExpr = sql<number>`COUNT(*)`;
+    const categoriesQuery = db
+      .select({
+        key: sql<string | null>`${links.category}`,
+        count: categoryCountExpr,
+      })
+      .from(clickEvents)
+      .innerJoin(links, eq(clickEvents.linkId, links.id))
+      .where(and(...primaryEventFilters))
+      .groupBy(links.category)
+      .orderBy(desc(categoryCountExpr), asc(links.category))
+      .limit(12);
+
     const subLinksQuery = db
       .select({
         subLinkId: sql<string>`${clickEvents.subLinkId}`,
@@ -453,6 +467,7 @@ export function createAnalyticsService(db: AppDatabase) {
       browserRows,
       referrerRows,
       queryRefRows,
+      categoryRows,
       subLinkRows,
       hubConfigRows,
       topLinkRows,
@@ -471,6 +486,7 @@ export function createAnalyticsService(db: AppDatabase) {
       browsersQuery,
       referrersQuery,
       queryRefsQuery,
+      categoriesQuery,
       subLinksQuery,
       hubConfigsQuery,
       topLinksQuery,
@@ -629,6 +645,7 @@ export function createAnalyticsService(db: AppDatabase) {
       browsers: mapBreakdownRows(browserRows, totalClicksInRange, "Other"),
       referrers: mapBreakdownRows(referrerRows, totalClicksInRange, "Direct"),
       queryRefs: mapBreakdownRows(queryRefRows, totalClicksInRange, ""),
+      categories: mapBreakdownRows(categoryRows, totalClicksInRange, "project"),
       subLinks,
       recentEvents,
     };

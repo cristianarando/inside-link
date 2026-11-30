@@ -1,9 +1,19 @@
 import { randomInt } from "node:crypto";
-import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import { monotonicFactory } from "ulidx";
 import { z } from "zod";
 
+import { normalizeCategorySlug } from "@/lib/categories";
 import { decodeLinkCursor, encodeLinkCursor } from "@/lib/cursor";
 import { RoutingRuleSchema, type RoutingRule } from "@/lib/smart-routing";
 import { LinkThemeOverrideSchema, type LinkThemeOverride } from "@/lib/themes";
@@ -32,7 +42,13 @@ import {
 import { classifySlug } from "@/lib/validations/slug.schema";
 import { hashPin } from "../crypto/pin";
 import * as schema from "../db/schema";
-import { clickEvents, links, type Link, type NewLink } from "../db/schema";
+import {
+  categories,
+  clickEvents,
+  links,
+  type Link,
+  type NewLink,
+} from "../db/schema";
 
 export type AppDatabase = LibSQLDatabase<typeof schema>;
 
@@ -210,8 +226,81 @@ function safeParseHealthStatus(raw: string | null): LinkHealthStatus | null {
 }
 
 function toCategory(value: string): LinkCategory {
-  const parsed = LinkCategorySchema.safeParse(value);
-  return parsed.success ? parsed.data : "project";
+  const normalized = normalizeCategorySlug(value);
+  return normalized.length >= 2 ? normalized : "project";
+}
+
+function isSelfReferencingUrl(
+  candidateUrl: string | null | undefined,
+  slug: string,
+): boolean {
+  if (!candidateUrl) return false;
+  try {
+    const candidate = new URL(candidateUrl);
+    const canonical = new URL(canonicalBaseUrl());
+    const cleanCandidatePath = candidate.pathname
+      .replace(/^\/+|\/+$/g, "")
+      .toLowerCase();
+    return (
+      candidate.hostname.toLowerCase() === canonical.hostname.toLowerCase() &&
+      cleanCandidatePath === slug.toLowerCase()
+    );
+  } catch {
+    return false;
+  }
+}
+
+function assertNoSelfRedirectLoop(
+  slug: string,
+  payload: {
+    type?: string;
+    destinationUrl?: string | null;
+    expiredRedirectUrl?: string | null;
+    routingRules?: readonly RoutingRule[] | null;
+  },
+): void {
+  if (
+    payload.type === "DIRECT" &&
+    isSelfReferencingUrl(payload.destinationUrl, slug)
+  ) {
+    throw new LinkServiceError(
+      "VALIDATION_ERROR",
+      `Destination URL cannot point back to /${slug} (redirect loop)`,
+      {
+        destinationUrl: [
+          `Self-referencing redirect loop to /${slug} is not allowed`,
+        ],
+      },
+    );
+  }
+
+  if (isSelfReferencingUrl(payload.expiredRedirectUrl, slug)) {
+    throw new LinkServiceError(
+      "VALIDATION_ERROR",
+      `Expired fallback URL cannot point back to /${slug} (redirect loop)`,
+      {
+        expiredRedirectUrl: [
+          `Self-referencing redirect loop to /${slug} is not allowed`,
+        ],
+      },
+    );
+  }
+
+  if (payload.type === "DIRECT" && payload.routingRules) {
+    for (const rule of payload.routingRules) {
+      if (isSelfReferencingUrl(rule.destinationUrl, slug)) {
+        throw new LinkServiceError(
+          "VALIDATION_ERROR",
+          `Smart routing rule destination cannot point back to /${slug}`,
+          {
+            routingRules: [
+              `Rule "${rule.label || rule.id}" creates a redirect loop to /${slug}`,
+            ],
+          },
+        );
+      }
+    }
+  }
 }
 
 function isUniqueSlugViolation(err: unknown): boolean {
@@ -268,6 +357,8 @@ export function toLinkDTO(row: Link, now: Date = new Date()): LinkDTO {
     isActive: row.isActive,
     isPublic: row.isPublic,
     isPinned: row.isPinned,
+    sortOrder: row.sortOrder ?? 0,
+    isNoindex: Boolean(row.isNoindex),
     hasPin: row.passwordHash !== null,
     isScheduled: isLinkScheduled(row, now),
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
@@ -299,7 +390,6 @@ export function toPublicLinkDTO(
   now: Date = new Date(),
 ): PublicLinkDTO {
   return {
-    id: row.id,
     slug: row.slug,
     shortUrl: `${canonicalBaseUrl()}/${row.slug}`,
     type: row.type,
@@ -309,6 +399,7 @@ export function toPublicLinkDTO(
     tags: safeJsonArray<string>(row.tagsJson, TagsSchema) ?? [],
     icon: row.icon,
     isPinned: row.isPinned,
+    sortOrder: row.sortOrder ?? 0,
     hasPin: row.passwordHash !== null,
     isScheduled: isLinkScheduled(row, now),
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
@@ -334,6 +425,8 @@ function toLinkBackupItem(row: Link): LinkBackupItem {
     isActive: row.isActive,
     isPublic: row.isPublic,
     isPinned: row.isPinned,
+    sortOrder: row.sortOrder ?? 0,
+    isNoindex: Boolean(row.isNoindex),
     hasPin: row.passwordHash !== null,
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
     expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
@@ -421,6 +514,27 @@ export function createLinkService(db: AppDatabase) {
       .where(eq(links.slug, slug))
       .limit(1);
     return rows[0] ?? null;
+  }
+
+  async function assertCategoryInCatalog(
+    categorySlug: string,
+  ): Promise<string> {
+    const normalized = categorySlug.trim().toLowerCase();
+    const rows = await db
+      .select({ slug: categories.slug })
+      .from(categories)
+      .where(eq(categories.slug, normalized))
+      .limit(1);
+    if (!rows[0]) {
+      throw new LinkServiceError(
+        "VALIDATION_ERROR",
+        `Unknown category "${normalized}"`,
+        {
+          category: [`Category "${normalized}" does not exist in catalog`],
+        },
+      );
+    }
+    return rows[0].slug;
   }
 
   /** Validates a raw slug and returns its normalized form, or throws a domain error. */
@@ -526,9 +640,11 @@ export function createLinkService(db: AppDatabase) {
       );
     }
     const data = parsed.data;
+    const category = await assertCategoryInCatalog(data.category);
     const ogMode = data.ogMode ?? (data.ogImageUrl ? "custom" : "auto");
     validateOgMode(ogMode, data.ogImageUrl ?? null);
     const finalSlug = slug ?? (await generateUniqueRandomSlug());
+    assertNoSelfRedirectLoop(finalSlug, data);
     const now = new Date();
     const id = nextId();
 
@@ -548,12 +664,14 @@ export function createLinkService(db: AppDatabase) {
       description: data.description?.trim() || null,
       ogImageUrl: data.ogImageUrl ?? null,
       ogMode,
-      category: data.category,
+      category,
       tagsJson: JSON.stringify(Array.from(new Set(data.tags))),
       icon: data.icon,
       isActive: data.isActive,
       isPublic: data.isPublic,
       isPinned: data.isPinned,
+      sortOrder: data.sortOrder ?? 0,
+      isNoindex: data.isNoindex,
       passwordHash: data.pin ? hashPin(data.pin) : null,
       startsAt: data.startsAt ?? null,
       expiresAt: data.expiresAt ?? null,
@@ -672,6 +790,29 @@ export function createLinkService(db: AppDatabase) {
       );
     }
 
+    const effectiveSlug = newSlug ?? existing.slug;
+    const finalExpiredRedirectUrl =
+      data.expiredRedirectUrl !== undefined
+        ? data.expiredRedirectUrl
+        : existing.expiredRedirectUrl;
+    const finalRoutingRules =
+      data.routingRules !== undefined
+        ? data.routingRules
+        : safeJsonArray<RoutingRule>(
+            existing.routingRulesJson,
+            RoutingRulesArraySchema,
+          );
+    assertNoSelfRedirectLoop(effectiveSlug, {
+      type: finalType,
+      destinationUrl: finalDestination,
+      expiredRedirectUrl: finalExpiredRedirectUrl,
+      routingRules: finalRoutingRules,
+    });
+
+    if (data.category !== undefined) {
+      await assertCategoryInCatalog(data.category);
+    }
+
     const updates: Partial<NewLink> = { updatedAt: new Date() };
     if (newSlug !== undefined) updates.slug = newSlug;
     if (data.type !== undefined) updates.type = data.type;
@@ -700,6 +841,8 @@ export function createLinkService(db: AppDatabase) {
     if (data.isActive !== undefined) updates.isActive = data.isActive;
     if (data.isPublic !== undefined) updates.isPublic = data.isPublic;
     if (data.isPinned !== undefined) updates.isPinned = data.isPinned;
+    if (data.sortOrder !== undefined) updates.sortOrder = data.sortOrder;
+    if (data.isNoindex !== undefined) updates.isNoindex = data.isNoindex;
     if (data.startsAt !== undefined) updates.startsAt = data.startsAt;
     if (data.expiresAt !== undefined) updates.expiresAt = data.expiresAt;
     if (data.expiredRedirectUrl !== undefined)
@@ -833,7 +976,9 @@ export function createLinkService(db: AppDatabase) {
     else if (action === "pause") updates.isActive = false;
     else if (action === "makePublic") updates.isPublic = true;
     else if (action === "makePrivate") updates.isPublic = false;
-    else if (action === "setCategory" && category) updates.category = category;
+    else if (action === "setCategory" && category) {
+      updates.category = await assertCategoryInCatalog(category);
+    }
 
     const res = await db
       .update(links)
@@ -851,7 +996,7 @@ export function createLinkService(db: AppDatabase) {
     const rows = await db
       .select()
       .from(links)
-      .orderBy(desc(links.isPinned), desc(links.id));
+      .orderBy(asc(links.sortOrder), desc(links.id));
 
     const items = rows.map(toLinkBackupItem);
     return {
@@ -860,6 +1005,97 @@ export function createLinkService(db: AppDatabase) {
       count: items.length,
       links: items,
     };
+  }
+
+  function detectOverwrittenFields(
+    existing: Link,
+    incoming: z.infer<typeof CreateLinkSchema>,
+    incomingPin: string | undefined,
+  ): string[] {
+    const changed: string[] = [];
+    if (existing.type !== incoming.type) changed.push("type");
+    if ((existing.destinationUrl ?? null) !== (incoming.destinationUrl ?? null))
+      changed.push("destinationUrl");
+    if (existing.redirectStatus !== incoming.redirectStatus)
+      changed.push("redirectStatus");
+    if (existing.forwardQueryParams !== incoming.forwardQueryParams)
+      changed.push("forwardQueryParams");
+    if (
+      (existing.hubLinksJson ?? null) !==
+      (incoming.type === "HUB" && incoming.hubLinks
+        ? JSON.stringify(incoming.hubLinks)
+        : null)
+    ) {
+      changed.push("hubLinks");
+    }
+    if (existing.title !== incoming.title.trim()) changed.push("title");
+    if (
+      (existing.description ?? null) !== (incoming.description?.trim() || null)
+    )
+      changed.push("description");
+    if ((existing.ogImageUrl ?? null) !== (incoming.ogImageUrl ?? null))
+      changed.push("ogImageUrl");
+    if (existing.category !== incoming.category) changed.push("category");
+    if (
+      existing.tagsJson !== JSON.stringify(Array.from(new Set(incoming.tags)))
+    ) {
+      changed.push("tags");
+    }
+    if (existing.icon !== incoming.icon) changed.push("icon");
+    if (existing.isActive !== incoming.isActive) changed.push("isActive");
+    if (existing.isPublic !== incoming.isPublic) changed.push("isPublic");
+    if (existing.isPinned !== incoming.isPinned) changed.push("isPinned");
+    if (
+      incoming.sortOrder !== undefined &&
+      existing.sortOrder !== incoming.sortOrder
+    ) {
+      changed.push("sortOrder");
+    }
+    if (Boolean(existing.isNoindex) !== Boolean(incoming.isNoindex)) {
+      changed.push("isNoindex");
+    }
+    if (
+      (existing.startsAt?.toISOString() ?? null) !==
+      (incoming.startsAt?.toISOString() ?? null)
+    ) {
+      changed.push("startsAt");
+    }
+    if (
+      (existing.expiresAt?.toISOString() ?? null) !==
+      (incoming.expiresAt?.toISOString() ?? null)
+    ) {
+      changed.push("expiresAt");
+    }
+    if (
+      (existing.expiredRedirectUrl ?? null) !==
+      (incoming.expiredRedirectUrl ?? null)
+    ) {
+      changed.push("expiredRedirectUrl");
+    }
+    if ((existing.maxClicks ?? null) !== (incoming.maxClicks ?? null))
+      changed.push("maxClicks");
+    if (
+      existing.isCloaked !== (incoming.type === "DIRECT" && incoming.isCloaked)
+    )
+      changed.push("isCloaked");
+    if (
+      (existing.themeJson ?? null) !==
+      (incoming.theme ? JSON.stringify(incoming.theme) : null)
+    ) {
+      changed.push("theme");
+    }
+    if (
+      (existing.routingRulesJson ?? null) !==
+      (incoming.type === "DIRECT" &&
+      incoming.routingRules &&
+      incoming.routingRules.length > 0
+        ? JSON.stringify(incoming.routingRules)
+        : null)
+    ) {
+      changed.push("routingRules");
+    }
+    if (incomingPin) changed.push("pin");
+    return changed;
   }
 
   async function importLinksBackup(
@@ -900,86 +1136,155 @@ export function createLinkService(db: AppDatabase) {
       dryRun: boolean;
     } = parsedEnvelope.data;
 
-    const validatedEntries: Array<{
-      slug: string;
-      data: z.infer<typeof CreateLinkSchema>;
-    }> = [];
+    const catalogRows = await db
+      .select({ slug: categories.slug })
+      .from(categories);
+    const catalogSet = new Set(catalogRows.map((c) => c.slug));
+
+    const validEntriesByIndex = new Map<
+      number,
+      {
+        slug: string;
+        pin?: string;
+        data: z.infer<typeof CreateLinkSchema>;
+      }
+    >();
+    const perItemErrors = new Map<
+      number,
+      { slug: string; title: string; category?: string; errors: string[] }
+    >();
     const seenIncomingSlugs = new Set<string>();
+    const candidateSlugs: string[] = [];
 
     for (let index = 0; index < incomingRaw.length; index++) {
       const rawEntry = incomingRaw[index]!;
       const rawSlug =
         typeof rawEntry.slug === "string" ? rawEntry.slug.trim() : "";
+      const fallbackTitle =
+        typeof rawEntry.title === "string" && rawEntry.title.trim()
+          ? rawEntry.title.trim()
+          : rawSlug || `Item #${index + 1}`;
+      const rawCat =
+        typeof rawEntry.category === "string"
+          ? rawEntry.category.trim().toLowerCase()
+          : undefined;
+      const itemErrs: string[] = [];
+
+      let normalizedSlug = rawSlug.toLowerCase();
       if (!rawSlug) {
-        throw new LinkServiceError(
-          "VALIDATION_ERROR",
-          `Backup item #${index + 1} is missing a slug`,
-          { links: [`Item #${index + 1} is missing a valid slug`] },
-        );
+        itemErrs.push(`Item #${index + 1} is missing a slug.`);
+      } else {
+        const slugCheck = classifySlug(rawSlug);
+        if (!slugCheck.ok) {
+          itemErrs.push(slugCheck.message);
+        } else {
+          normalizedSlug = slugCheck.normalized;
+          if (seenIncomingSlugs.has(normalizedSlug)) {
+            itemErrs.push(
+              `Duplicate slug "${normalizedSlug}" inside backup payload.`,
+            );
+          } else {
+            seenIncomingSlugs.add(normalizedSlug);
+          }
+        }
       }
 
-      const normalizedSlug = assertValidSlug(rawSlug);
-      if (seenIncomingSlugs.has(normalizedSlug)) {
-        throw new LinkServiceError(
-          "VALIDATION_ERROR",
-          `Duplicate slug "${normalizedSlug}" inside backup payload`,
-          { links: [`Duplicate slug "${normalizedSlug}" in backup file`] },
-        );
-      }
-      seenIncomingSlugs.add(normalizedSlug);
-
+      const rawPin =
+        typeof rawEntry.pin === "string" ? rawEntry.pin : undefined;
       const itemParsed = CreateLinkSchema.safeParse({
         ...rawEntry,
-        slug: normalizedSlug,
-        // Never import raw password hashes or PINs from backup snapshots unless explicitly provided as `pin`.
-        pin: typeof rawEntry.pin === "string" ? rawEntry.pin : undefined,
+        slug: normalizedSlug || undefined,
+        // Never import raw password hashes unless explicitly provided as `pin`.
+        pin: rawPin,
       });
 
       if (!itemParsed.success) {
-        throw new LinkServiceError(
-          "VALIDATION_ERROR",
-          `Invalid link "${normalizedSlug}" at index ${index + 1}`,
-          zodDetails(itemParsed.error),
-        );
+        const details = zodDetails(itemParsed.error);
+        for (const [field, msgs] of Object.entries(details)) {
+          for (const msg of msgs) {
+            itemErrs.push(`${field}: ${msg}`);
+          }
+        }
+      } else {
+        if (!catalogSet.has(itemParsed.data.category)) {
+          itemErrs.push(
+            `category: Unknown category "${itemParsed.data.category}".`,
+          );
+        }
+        try {
+          const ogMode =
+            itemParsed.data.ogMode ??
+            (itemParsed.data.ogImageUrl ? "custom" : "auto");
+          validateOgMode(ogMode, itemParsed.data.ogImageUrl ?? null);
+          if (normalizedSlug) {
+            assertNoSelfRedirectLoop(normalizedSlug, itemParsed.data);
+          }
+        } catch (err) {
+          if (err instanceof LinkServiceError) {
+            itemErrs.push(err.message);
+          }
+        }
       }
 
-      const ogMode =
-        itemParsed.data.ogMode ??
-        (itemParsed.data.ogImageUrl ? "custom" : "auto");
-      validateOgMode(ogMode, itemParsed.data.ogImageUrl ?? null);
-
-      validatedEntries.push({
-        slug: normalizedSlug,
-        data: {
-          ...itemParsed.data,
-          ogMode,
-        },
-      });
+      if (itemErrs.length > 0 || !itemParsed.success || !normalizedSlug) {
+        perItemErrors.set(index, {
+          slug: normalizedSlug || `(item-${index + 1})`,
+          title: fallbackTitle,
+          category: rawCat,
+          errors: itemErrs.length > 0 ? itemErrs : ["Invalid backup item."],
+        });
+      } else {
+        const ogMode =
+          itemParsed.data.ogMode ??
+          (itemParsed.data.ogImageUrl ? "custom" : "auto");
+        validEntriesByIndex.set(index, {
+          slug: normalizedSlug,
+          pin: rawPin,
+          data: {
+            ...itemParsed.data,
+            ogMode,
+          },
+        });
+        candidateSlugs.push(normalizedSlug);
+      }
     }
 
-    const existingRows = await db
-      .select({ id: links.id, slug: links.slug })
-      .from(links)
-      .where(
-        inArray(
-          links.slug,
-          validatedEntries.map((e) => e.slug),
-        ),
-      );
-    const existingBySlug = new Map(existingRows.map((r) => [r.slug, r.id]));
+    const existingRows =
+      candidateSlugs.length > 0
+        ? await db
+            .select()
+            .from(links)
+            .where(inArray(links.slug, candidateSlugs))
+        : [];
+    const existingBySlug = new Map(existingRows.map((r) => [r.slug, r]));
 
     let toCreate = 0;
     let toUpdate = 0;
     let toSkip = 0;
+    const toError = perItemErrors.size;
     const slugsPreview: BackupSlugPreviewItem[] = [];
 
-    for (const entry of validatedEntries) {
-      const existingId = existingBySlug.get(entry.slug);
-      if (!existingId) {
+    for (let index = 0; index < incomingRaw.length; index++) {
+      const errItem = perItemErrors.get(index);
+      if (errItem) {
+        slugsPreview.push({
+          slug: errItem.slug,
+          title: errItem.title,
+          category: errItem.category,
+          operation: "error",
+          errors: errItem.errors,
+        });
+        continue;
+      }
+
+      const entry = validEntriesByIndex.get(index)!;
+      const existingRow = existingBySlug.get(entry.slug);
+      if (!existingRow) {
         toCreate++;
         slugsPreview.push({
           slug: entry.slug,
           title: entry.data.title,
+          category: entry.data.category,
           operation: "create",
         });
       } else if (conflictStrategy === "update") {
@@ -987,13 +1292,20 @@ export function createLinkService(db: AppDatabase) {
         slugsPreview.push({
           slug: entry.slug,
           title: entry.data.title,
+          category: entry.data.category,
           operation: "update",
+          overwrittenFields: detectOverwrittenFields(
+            existingRow,
+            entry.data,
+            entry.pin,
+          ),
         });
       } else {
         toSkip++;
         slugsPreview.push({
           slug: entry.slug,
           title: entry.data.title,
+          category: entry.data.category,
           operation: "skip",
         });
       }
@@ -1002,10 +1314,11 @@ export function createLinkService(db: AppDatabase) {
     if (dryRun) {
       return {
         dryRun: true,
-        totalIncoming: validatedEntries.length,
+        totalIncoming: incomingRaw.length,
         toCreate,
         toUpdate,
         toSkip,
+        toError,
         created: 0,
         updated: 0,
         skipped: 0,
@@ -1013,17 +1326,32 @@ export function createLinkService(db: AppDatabase) {
       };
     }
 
+    if (toError > 0) {
+      const firstErr = Array.from(perItemErrors.values())[0]!;
+      throw new LinkServiceError(
+        "VALIDATION_ERROR",
+        `Backup contains ${toError} invalid ${toError === 1 ? "entry" : "entries"} (e.g. "${firstErr.slug}": ${firstErr.errors[0]})`,
+        {
+          links: Array.from(perItemErrors.values()).flatMap((e) =>
+            e.errors.map((m) => `${e.slug}: ${m}`),
+          ),
+        },
+      );
+    }
+
     let created = 0;
     let updated = 0;
     let skipped = 0;
     const now = new Date();
 
-    for (const entry of validatedEntries) {
-      const existingId = existingBySlug.get(entry.slug);
+    for (let index = 0; index < incomingRaw.length; index++) {
+      const entry = validEntriesByIndex.get(index);
+      if (!entry) continue;
+      const existingRow = existingBySlug.get(entry.slug);
       const item = entry.data;
       const ogMode = item.ogMode ?? (item.ogImageUrl ? "custom" : "auto");
 
-      if (!existingId) {
+      if (!existingRow) {
         const values: NewLink = {
           id: nextId(),
           slug: entry.slug,
@@ -1046,6 +1374,8 @@ export function createLinkService(db: AppDatabase) {
           isActive: item.isActive,
           isPublic: item.isPublic,
           isPinned: item.isPinned,
+          sortOrder: item.sortOrder ?? 0,
+          isNoindex: item.isNoindex,
           passwordHash: item.pin ? hashPin(item.pin) : null,
           startsAt: item.startsAt ?? null,
           expiresAt: item.expiresAt ?? null,
@@ -1066,6 +1396,7 @@ export function createLinkService(db: AppDatabase) {
         await db.insert(links).values(values);
         created++;
       } else if (conflictStrategy === "update") {
+        // Never overwrite existing id, clicks_count, click_events, or password_hash unless explicit pin given.
         const updates: Partial<NewLink> = {
           type: item.type,
           destinationUrl:
@@ -1086,6 +1417,7 @@ export function createLinkService(db: AppDatabase) {
           isActive: item.isActive,
           isPublic: item.isPublic,
           isPinned: item.isPinned,
+          isNoindex: item.isNoindex,
           startsAt: item.startsAt ?? null,
           expiresAt: item.expiresAt ?? null,
           expiredRedirectUrl: item.expiredRedirectUrl ?? null,
@@ -1100,10 +1432,13 @@ export function createLinkService(db: AppDatabase) {
               : null,
           updatedAt: now,
         };
+        if (item.sortOrder !== undefined) {
+          updates.sortOrder = item.sortOrder;
+        }
         if (item.pin) {
           updates.passwordHash = hashPin(item.pin);
         }
-        await db.update(links).set(updates).where(eq(links.id, existingId));
+        await db.update(links).set(updates).where(eq(links.id, existingRow.id));
         updated++;
       } else {
         skipped++;
@@ -1112,15 +1447,80 @@ export function createLinkService(db: AppDatabase) {
 
     return {
       dryRun: false,
-      totalIncoming: validatedEntries.length,
+      totalIncoming: incomingRaw.length,
       toCreate,
       toUpdate,
       toSkip,
+      toError: 0,
       created,
       updated,
       skipped,
       slugsPreview,
     };
+  }
+
+  async function reorderLinks(
+    orderedIds: readonly string[],
+  ): Promise<LinkDTO[]> {
+    const cleanIds = orderedIds.map((id) => id.trim()).filter(Boolean);
+    if (cleanIds.length === 0) {
+      throw new LinkServiceError(
+        "VALIDATION_ERROR",
+        "Provide at least one link ID to reorder",
+        { orderedIds: ["At least one link ID is required"] },
+      );
+    }
+
+    const uniqueIds = new Set(cleanIds);
+    if (uniqueIds.size !== cleanIds.length) {
+      throw new LinkServiceError(
+        "VALIDATION_ERROR",
+        "Duplicate link IDs in reorder payload",
+        { orderedIds: ["Each link ID may appear at most once"] },
+      );
+    }
+
+    const allRows = await db
+      .select()
+      .from(links)
+      .orderBy(asc(links.sortOrder), desc(links.id));
+
+    const rowById = new Map(allRows.map((r) => [r.id, r]));
+    for (const id of cleanIds) {
+      if (!rowById.has(id)) {
+        throw new LinkServiceError("NOT_FOUND", `Link "${id}" not found`);
+      }
+    }
+
+    // Slot-preserving permutation: replace the positions occupied by `cleanIds`
+    // in the global sorted order, then normalize global sortOrder spacing (`10, 20, 30...`).
+    const targetIndices: number[] = [];
+    for (let i = 0; i < allRows.length; i++) {
+      if (uniqueIds.has(allRows[i]!.id)) {
+        targetIndices.push(i);
+      }
+    }
+    const finalRows = [...allRows];
+    for (let k = 0; k < targetIndices.length; k++) {
+      finalRows[targetIndices[k]!] = rowById.get(cleanIds[k]!)!;
+    }
+
+    const now = new Date();
+    await db.transaction(async (tx) => {
+      for (let idx = 0; idx < finalRows.length; idx++) {
+        await tx
+          .update(links)
+          .set({ sortOrder: (idx + 1) * 10, updatedAt: now })
+          .where(eq(links.id, finalRows[idx]!.id));
+      }
+    });
+
+    const refreshed = await db
+      .select()
+      .from(links)
+      .where(inArray(links.id, cleanIds))
+      .orderBy(asc(links.sortOrder), desc(links.id));
+    return refreshed.map((r) => toLinkDTO(r, now));
   }
 
   async function listSitemapHubLinks(
@@ -1138,12 +1538,15 @@ export function createLinkService(db: AppDatabase) {
           eq(links.type, "HUB"),
           eq(links.isPublic, true),
           eq(links.isActive, true),
+          eq(links.isNoindex, false),
+          eq(links.isCloaked, false),
           isNull(links.passwordHash),
           notExpiredSql(nowMs),
           sql`(${links.startsAt} IS NULL OR ${links.startsAt} <= ${nowMs})`,
+          sql`EXISTS (SELECT 1 FROM ${categories} c WHERE c.slug = ${links.category} AND c.is_visible = 1)`,
         ),
       )
-      .orderBy(desc(links.isPinned), desc(links.id))
+      .orderBy(asc(links.sortOrder), desc(links.id))
       .limit(200);
   }
 
@@ -1153,7 +1556,7 @@ export function createLinkService(db: AppDatabase) {
       throw new LinkServiceError("NOT_FOUND", "Link not found");
   }
 
-  /** Keyset pagination query over (is_pinned DESC, id DESC) shared by `/admin` and `/`. */
+  /** Keyset pagination query over `(sort_order ASC, id DESC)` shared by `/admin` and `/`. */
   async function queryPage(params: ListLinksParams, scope: "admin" | "public") {
     const now = params.now ?? new Date();
     const nowMs = now.getTime();
@@ -1191,7 +1594,7 @@ export function createLinkService(db: AppDatabase) {
         );
       }
       conditions.push(
-        sql`(${links.isPinned} < ${cursor.p} OR (${links.isPinned} = ${cursor.p} AND ${links.id} < ${cursor.id}))`,
+        sql`(${links.sortOrder} > ${cursor.s} OR (${links.sortOrder} = ${cursor.s} AND ${links.id} < ${cursor.id}))`,
       );
     }
 
@@ -1210,11 +1613,12 @@ export function createLinkService(db: AppDatabase) {
 
     if (scope === "public") {
       // Strict isolation: enforced on the server, never dependent on client parameters.
-      // Scheduled links remain visible in `/` with `isScheduled = true` so the directory can display a "Launching soon" badge.
+      // Links in hidden categories are excluded cleanly without flipping `is_public` or blocking direct /[slug] resolution.
       conditions.push(
         eq(links.isPublic, true),
         eq(links.isActive, true),
         notExpiredSql(nowMs),
+        sql`EXISTS (SELECT 1 FROM ${categories} c WHERE c.slug = ${links.category} AND c.is_visible = 1)`,
       );
     } else {
       const statusResult = LinkStatusFilterSchema.safeParse(
@@ -1241,7 +1645,7 @@ export function createLinkService(db: AppDatabase) {
       .select()
       .from(links)
       .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(desc(links.isPinned), desc(links.id))
+      .orderBy(asc(links.sortOrder), desc(links.id))
       .limit(limit + 1);
 
     const hasNextPage = rows.length > limit;
@@ -1249,7 +1653,7 @@ export function createLinkService(db: AppDatabase) {
     const last = pageRows[pageRows.length - 1];
     const nextCursor =
       hasNextPage && last
-        ? encodeLinkCursor({ p: last.isPinned ? 1 : 0, id: last.id })
+        ? encodeLinkCursor({ v: 2, s: last.sortOrder, id: last.id })
         : null;
 
     return { rows: pageRows, nextCursor, hasNextPage, now };
@@ -1297,6 +1701,7 @@ export function createLinkService(db: AppDatabase) {
     bulkActionLinks,
     exportLinksBackup,
     importLinksBackup,
+    reorderLinks,
     listSitemapHubLinks,
     deleteLink,
     listLinksPaginated,

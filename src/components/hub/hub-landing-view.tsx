@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { formatCategoryFallbackLabel } from "@/lib/categories";
 import {
   parseGitHubRepoUrl,
   parseSpotifyEmbed,
@@ -424,7 +425,7 @@ export function HubLandingView({ link }: { link: LinkDTO }) {
       <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900/80 p-8 shadow-2xl">
         <div className="flex items-center justify-between gap-3">
           <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs uppercase tracking-wider text-emerald-300">
-            Project · HUB
+            {formatCategoryFallbackLabel(link.category)} · HUB
           </span>
           <button
             type="button"

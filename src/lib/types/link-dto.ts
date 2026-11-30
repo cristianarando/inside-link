@@ -71,6 +71,8 @@ export interface LinkDTO {
   isActive: boolean;
   isPublic: boolean;
   isPinned: boolean;
+  sortOrder: number;
+  isNoindex: boolean;
   hasPin: boolean;
   isScheduled: boolean;
   startsAt: string | null;
@@ -90,9 +92,8 @@ export interface LinkDTO {
   updatedAt: string;
 }
 
-/** Reduced link representation for the public `/` directory (omits private destinations, caps, and metrics). */
+/** Reduced link representation for the public `/` directory (omits internal ULIDs, private destinations, caps, and metrics). */
 export interface PublicLinkDTO {
-  id: string;
   slug: string;
   shortUrl: string;
   type: LinkType;
@@ -102,6 +103,7 @@ export interface PublicLinkDTO {
   tags: string[];
   icon: string;
   isPinned: boolean;
+  sortOrder: number;
   hasPin: boolean;
   isScheduled: boolean;
   startsAt: string | null;
@@ -167,6 +169,8 @@ export interface LinkBackupItem {
   isActive: boolean;
   isPublic: boolean;
   isPinned: boolean;
+  sortOrder?: number;
+  isNoindex?: boolean;
   hasPin?: boolean;
   startsAt: string | null;
   expiresAt: string | null;
@@ -191,7 +195,10 @@ export type BackupConflictStrategy = "skip" | "update";
 export interface BackupSlugPreviewItem {
   slug: string;
   title: string;
-  operation: "create" | "update" | "skip";
+  category?: string;
+  operation: "create" | "update" | "skip" | "error";
+  errors?: string[];
+  overwrittenFields?: string[];
 }
 
 export interface ImportLinksBackupResult {
@@ -200,6 +207,7 @@ export interface ImportLinksBackupResult {
   toCreate: number;
   toUpdate: number;
   toSkip: number;
+  toError: number;
   created: number;
   updated: number;
   skipped: number;

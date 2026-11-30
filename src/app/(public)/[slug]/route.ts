@@ -7,9 +7,11 @@ import { renderScheduledCountdownHtml } from "@/components/hub/scheduled-countdo
 import { resolveThemeTokens, themeTokensToInlineStyle } from "@/lib/themes";
 import { getCanonicalBaseUrl } from "@/server/og/presentation";
 import {
+  categoryService,
   prefetchGitHubReposForHub,
   resolutionService,
   settingsService,
+  type CategoryService,
   type SettingsService,
 } from "@/server/services";
 import {
@@ -90,6 +92,7 @@ export async function handleSlugGet(
   slug: string,
   service: ResolutionService = resolutionService,
   settingsSvc: SettingsService = settingsService,
+  categorySvc: CategoryService = categoryService,
 ): Promise<Response> {
   const url = new URL(request.url);
   const result = await service.resolveSlugRequest(slug, {
@@ -224,14 +227,16 @@ export async function handleSlugGet(
         });
       }
 
-      const [globalSettings, repoPreviews] = await Promise.all([
+      const [globalSettings, repoPreviews, categoryRow] = await Promise.all([
         settingsSvc.getSiteSettings(),
         prefetchGitHubReposForHub(result.link.hubLinks),
+        categorySvc.findBySlug(result.link.category).catch(() => null),
       ]);
       const themeTokens = resolveThemeTokens(globalSettings, result.link.theme);
       const html = renderHubLandingHtml(result.link, {
         themeTokens,
         repoPreviews,
+        categoryLabel: categoryRow?.label,
       });
       return new Response(html, {
         status: 200,

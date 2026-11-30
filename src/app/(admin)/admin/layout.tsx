@@ -1,9 +1,21 @@
 import React from "react";
+import type { Metadata } from "next";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { CommandPalette } from "@/components/admin/command-palette";
 import { requireAdminSession } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Admin Console",
+    template: "%s — Admin Console",
+  },
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function AdminLayout({
   children,

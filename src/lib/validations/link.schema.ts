@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CategorySlugSchema } from "../categories";
 import {
   parseGitHubRepoUrl,
   parseSpotifyEmbed,
@@ -127,13 +128,7 @@ export const HubLinkItemSchema = HubLinkItemBaseSchema.superRefine(
   },
 );
 
-export const LinkCategorySchema = z.enum([
-  "social",
-  "project",
-  "resource",
-  "personal",
-  "temporary",
-]);
+export const LinkCategorySchema = CategorySlugSchema;
 
 export const BaseLinkSchema = z.object({
   slug: z.string().optional(),
@@ -142,7 +137,7 @@ export const BaseLinkSchema = z.object({
   redirectStatus: z
     .union([z.literal(301), z.literal(302), z.literal(307), z.literal(308)])
     .default(307),
-  forwardQueryParams: z.boolean().default(true),
+  forwardQueryParams: z.boolean().default(false),
   hubLinks: z.array(HubLinkItemSchema).max(12).optional().nullable(),
   title: z.string().min(1, "Title is required").max(150),
   description: z.string().max(500).optional().nullable(),
@@ -163,6 +158,8 @@ export const BaseLinkSchema = z.object({
   isActive: z.boolean().default(true),
   isPublic: z.boolean().default(false),
   isPinned: z.boolean().default(false),
+  sortOrder: z.number().int().min(-1_000_000).max(1_000_000).optional(),
+  isNoindex: z.boolean().default(false),
   pin: z
     .string()
     .min(4, "PIN must be at least 4 characters")
