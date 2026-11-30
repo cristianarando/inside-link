@@ -19,7 +19,7 @@ flowchart LR
     Visitor["Visitor / Crawler"] --> Origin["https://links.cristianarando.dev"]
     Origin --> Proxy["Next.js 16 Proxy\n(src/proxy.ts)"]
 
-    Proxy --> Directory["GET /\nBento / Grid / List Directory"]
+    Proxy --> Directory["GET /\nGrouped / Bento / Grid / List Directory"]
     Proxy --> Resolver["GET /[slug]\nSmart Routing, Rich HUB, PIN,\nCountdown, Cloak & Bot OG"]
     Proxy --> Admin["/admin, /analytics, /settings\nOwner Session (ALLOWED_GITHUB_ID)"]
 
@@ -35,26 +35,28 @@ flowchart LR
 
 1. **Standalone Subdomain & Next.js 16 Proxy (`src/proxy.ts`):** Direct deployment on `links.cristianarando.dev` eliminates cross-project reverse-proxy rewrites and asset collisions while applying `nosniff`, `strict-origin-when-cross-origin`, and preview-host `noindex` headers.
 2. **Single-Owner GitHub OAuth (Zero External API Keys):** Locked fail-closed via Better-Auth `databaseHooks` to `ALLOWED_GITHUB_ID` / `ALLOWED_GITHUB_EMAIL`. External Bearer tokens are intentionally omitted.
-3. **Theme & Customization Studio (`/admin/settings` & `theme_json`):** 6 curated dark presets (`obsidian-emerald`, `midnight-cyan`, `cosmic-violet`, `solar-amber`, `crimson-oxide`, `arctic-mono`), custom `#RRGGBB` accents, surface tones (`obsidian`, `graphite`, `midnight`), card styles (`glass`, `bordered`, `minimal`), Bento/Grid/List public layouts, live status badges, and per-link theme overrides.
-4. **Rich HUB Micro-Landings (`type = 'HUB'`):** Polymorphic blocks supporting `button`, live cached `github-repo` cards (stars, forks, language), zero-tracker Click-to-Play `youtube` (`youtube-nocookie.com`) and `spotify` facades, copyable `code` snippets, and `callout` notices—all wired with per-block CTR beacons.
-5. **Smart Conditional Routing, Scheduling & Cloaking:**
-   - **Smart Routing (`routing_rules_json`):** Routes visitors dynamically by `Country`, `Accept-Language`, `Device`, and `OS`.
+3. **Theme & Customization Studio (`/admin/settings` & `theme_json`):** 6 curated dark presets (`obsidian-emerald`, `midnight-cyan`, `cosmic-violet`, `solar-amber`, `crimson-oxide`, `arctic-mono`), custom `#RRGGBB` accents, surface tones (`obsidian`, `graphite`, `midnight`), card styles (`glass`, `bordered`, `minimal`), Grouped Sections / Bento / Grid / List public layouts, live status badges, and per-link theme overrides.
+4. **Rich HUB Micro-Landings (`type = 'HUB'`) & Presets:** Polymorphic blocks supporting `button`, live cached `github-repo` cards (stars, forks, language), zero-tracker Click-to-Play `youtube` (`youtube-nocookie.com`) and `spotify` facades, copyable `code` snippets, and `callout` notices—with 4 reusable editor presets and stable block ID preservation for per-block CTR attribution.
+5. **Dynamic Categories, Editorial Ordering & Portfolio Preview Sync:** `categories` catalog (`11` seeded categories, `5` protected `is_system` historical slugs, owner-only CRUD, mandatory reassignment on delete, and non-destructive public visibility toggles), `(sort_order ASC, id DESC)` ordering decoupled from `is_pinned` via `v: 2` cursors, and SSRF-safe owner-only Portfolio `Preview Sync`.
+6. **Smart Conditional Routing, Scheduling & Cloaking:**
+   - **Smart Routing (`routing_rules_json`):** Routes visitors dynamically by `Country`, RFC 9110 q-weighted `Accept-Language` fallback tags, `Device`, and `OS`.
    - **Scheduled Launch (`starts_at`) & Expiration Fallback (`expired_redirect_url`):** Live `dd : hh : mm : ss` countdown before launch and optional `307` fallback redirect after expiration or `max_clicks` exhaustion.
    - **Clean Fullscreen Cloaking (`is_cloaked`) & Health Scanner:** Borderless `100vw × 100dvh` iframe mode backed by SSRF-safe `X-Frame-Options` / CSP `frame-ancestors` checks (`/api/v1/links/frame-check`) and destination latency/status probes.
-6. **Admin Productivity & `O(1)` SQL Analytics 3.0:** Global `Cmd+K` Command Palette, multi-select Bulk Actions, Click Reset, non-destructive Dry-Run JSON Backup/Restore, and single-roundtrip `db.batch` analytics featuring KPIs, period deltas, `90d` GitHub-style activity heatmap, `24h` UTC distribution, Top 10 Cities, HUB block CTR, zero-PII Live Clicks Stream, and UTF-8 CSV export.
+7. **Admin Productivity & `O(1)` SQL Analytics 3.0:** Global `Cmd+K` Command Palette, multi-select Bulk Actions, Click Reset, non-destructive Dry-Run JSON Backup/Restore, and single-roundtrip `db.batch` analytics featuring KPIs, period deltas, `90d` GitHub-style activity heatmap, `24h` UTC distribution, Top 10 Cities, HUB block CTR, zero-PII Live Clicks Stream, and UTF-8 CSV export.
 
 ---
 
 ## 3. Documentation Suite Index
 
-| Document                                                             | Scope & Engineering Contents                                                                                                                                                  |
-| :------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`01-product-requirements.md`](01-product-requirements.md)           | Product vision, v1 → v2 evolution, actor permissions, Functional Requirements (`FR-001`–`FR-017`), and Non-Functional Requirements (`NFR-001`–`NFR-006`).                     |
-| [`02-system-architecture.md`](02-system-architecture.md)             | Standalone topology, `src/proxy.ts` behavior, `after()` telemetry pipeline, C4 diagrams (Context, Container, Domain Services), and repository tree.                           |
-| [`03-data-model-and-invariants.md`](03-data-model-and-invariants.md) | SQLite/libSQL conventions, ERD (`site_settings`, `links`, `click_events`, `pin_attempts`, Better-Auth tables), JSON contracts, index registry, and keyset cursor SQL.         |
-| [`04-api-and-redirect-engine.md`](04-api-and-redirect-engine.md)     | Slug normalization & blacklist pipeline, `GET /[slug]` resolution sequence diagram, Smart Routing & Rich HUB rendering rules, and `/api/v1/*` REST contract matrix.           |
-| [`05-security-and-operations.md`](05-security-and-operations.md)     | Single-owner GitHub lock, zero-API-key policy, SSRF outbound guards, `scrypt` + HMAC PIN cookies, zero-PII telemetry, environment variables, Turso seed safety, and QA gates. |
-| [`decisions/stack-versions.md`](decisions/stack-versions.md)         | Architecture Decision Record (ADR) documenting exact pinned runtime and package versions in `package.json` and `pnpm-lock.yaml`.                                              |
+| Document                                                                       | Scope & Engineering Contents                                                                                                                                                  |
+| :----------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`01-product-requirements.md`](01-product-requirements.md)                     | Product vision, v1 → v2 evolution, actor permissions, Functional Requirements (`FR-001`–`FR-017`), and Non-Functional Requirements (`NFR-001`–`NFR-006`).                     |
+| [`02-system-architecture.md`](02-system-architecture.md)                       | Standalone topology, `src/proxy.ts` behavior, `after()` telemetry pipeline, C4 diagrams (Context, Container, Domain Services), and repository tree.                           |
+| [`03-data-model-and-invariants.md`](03-data-model-and-invariants.md)           | SQLite/libSQL conventions, ERD (`site_settings`, `links`, `click_events`, `pin_attempts`, Better-Auth tables), JSON contracts, index registry, and keyset cursor SQL.         |
+| [`04-api-and-redirect-engine.md`](04-api-and-redirect-engine.md)               | Slug normalization & blacklist pipeline, `GET /[slug]` resolution sequence diagram, Smart Routing & Rich HUB rendering rules, and `/api/v1/*` REST contract matrix.           |
+| [`05-security-and-operations.md`](05-security-and-operations.md)               | Single-owner GitHub lock, zero-API-key policy, SSRF outbound guards, `scrypt` + HMAC PIN cookies, zero-PII telemetry, environment variables, Turso seed safety, and QA gates. |
+| [`06-portfolio-integration-contract.md`](06-portfolio-integration-contract.md) | Static Astro `links-manifest.json` (`1.0`) schema, SSRF/HTTPS allowlist rules, and owner-only non-destructive Preview Sync contract.                                          |
+| [`decisions/stack-versions.md`](decisions/stack-versions.md)                   | Architecture Decision Record (ADR) documenting exact pinned runtime and package versions in `package.json` and `pnpm-lock.yaml`.                                              |
 
 ---
 

@@ -6,7 +6,7 @@
 [![Drizzle ORM](https://img.shields.io/badge/Drizzle_ORM-0.45.4-C5F74F?style=flat&logo=drizzle)](https://orm.drizzle.team/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com/)
 [![Better-Auth](https://img.shields.io/badge/Auth-Better--Auth%20GitHub-purple?style=flat)](https://www.better-auth.com/)
-[![Vitest](https://img.shields.io/badge/Tests-106%20Passing-success?style=flat&logo=vitest)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-114%20Passing-success?style=flat&logo=vitest)](https://vitest.dev/)
 [![Status](https://img.shields.io/badge/Production-links.cristianarando.dev-emerald?style=flat)](https://links.cristianarando.dev/)
 
 **InsideLink v2** is a self-hosted, single-owner shortlink engine, polymorphic micro-landing platform (`type = 'HUB'`), visual theme studio, QR code generator, and Bento Mosaic directory deployed standalone on **`https://links.cristianarando.dev`** alongside **`https://cristianarando.dev`**.
@@ -55,10 +55,11 @@ _Multi-block project showcase with themed buttons, live cached GitHub repo cards
    - **6 Curated Dark Presets:** `obsidian-emerald`, `midnight-cyan`, `cosmic-violet`, `solar-amber`, `crimson-oxide`, and `arctic-mono`.
    - **Visual Custom Theme Studio:** Live `#RRGGBB` custom accent HEX picker with automatic contrast calculation, surface tones (`obsidian`, `graphite`, `midnight`), glow intensity (`none`, `subtle`, `vibrant`), card styles (`glass`, `bordered`, `minimal`), live status badge (`statusText`, `statusColor`, `statusHref`), and verified social links.
    - **Per-Link / Per-HUB Theme Overrides (`theme_json`):** Customize preset, accent HEX, surface tone, and glow intensity on individual HUB, PIN, and Countdown pages.
-2. **Bento Mosaic Directory & Dynamic Sitemap (`/` & `/sitemap.xml`):**
-   - Switchable `bento`, `grid`, and `list` public layouts powered by `site_settings`, SSR category filtering (`project`, `social`, `resource`, `personal`, `temporary`), `300ms` debounced search, and `O(1)` keyset cursor pagination `(is_pinned DESC, id DESC)`.
-   - Automatically publishes public, active, non-PIN `HUB` links in `/sitemap.xml`.
-3. **6 Polymorphic Rich HUB Block Kinds (`type = 'HUB'`):**
+2. **Grouped Sections Directory, Dynamic Categories & Sitemap (`/` & `/sitemap.xml`):**
+   - Switchable `grouped` (Grouped Sections), `bento`, `grid`, and `list` public layouts powered by `site_settings`, SSR visible-only category filtering (`11` seeded categories including `professional`, `project`, `knowledge`, `writing`, `research`, `security`, `credentials`, `resource`, `personal`, `social`, `temporary` plus owner-only CRUD & reassignment), `300ms` debounced search, and `O(1)` keyset cursor pagination `(sort_order ASC, id DESC)` (`v: 2` cursor) decoupled from `is_pinned`.
+   - Automatically publishes public, active, indexable (`is_noindex = false`), non-PIN, non-cloaked `HUB` links in `/sitemap.xml` while excluding links in hidden categories (without breaking direct `/[slug]` access).
+3. **6 Polymorphic Rich HUB Block Kinds & Preset Templates (`type = 'HUB'`):**
+   - **Editor Preset Templates:** One-click Project showcase, Research & publication, Knowledge collection, and Professional resource presets in the modal editor that preserve existing block `id`s to protect per-block CTR attribution.
    - **`button`:** Branded icon, primary label, optional `sublabel`, and outbound click beacon.
    - **`github-repo`:** Server-fetched repository card (`owner/repo`, description, language dot, stars, forks) with `15m` in-memory caching and graceful offline fallback.
    - **`youtube` & `spotify` (Click-to-Play Facades):** Privacy-first dark cover cards that mount `youtube-nocookie.com` / `open.spotify.com/embed` iframes on demand via `document.createElement("iframe")` while logging block CTR.
@@ -71,12 +72,12 @@ _Multi-block project showcase with themed buttons, live cached GitHub repo cards
 6. **Fullscreen Link Cloaking & SSRF-Safe Scanners (`src/server/services/metadata.service.ts`):**
    - **Clean Fullscreen Cloaking (`is_cloaked`):** Renders borderless `100vw × 100dvh` iframe embeds with custom `<title>`, favicon, and Open Graph tags.
    - **SSRF-Protected Frame, Health & Metadata Probes:** `/api/v1/links/frame-check` (`X-Frame-Options` & CSP `frame-ancestors`), `checkUrlHealth` (`healthy`, `redirect`, `broken`, `timeout` + latency), and `/api/v1/links/metadata-preview` strictly block `localhost`, RFC1918, CGNAT, link-local/cloud metadata (`169.254.169.254`), IPv6 ULA, and DNS-rebinding redirects.
-7. **Admin Productivity (`Cmd+K`, Bulk Ops, Click Reset, QR Studio & Dry-Run Backup):**
-   - Global `Cmd+K` / `Ctrl+K` command palette, multi-select bulk actions (`activate`, `pause`, `makePublic`, `makePrivate`, `setCategory`, `delete`), and per-link click + `click_events` reset.
+7. **Admin Productivity (`Cmd+K`, Editorial Ordering, Backup Preview & Portfolio Sync):**
+   - Global `Cmd+K` / `Ctrl+K` command palette, Category Manager (`CRUD`, visibility toggles, mandatory reassignment on delete, protected system slugs), drag/keyboard editorial `sort_order` controls (`POST /api/v1/links/reorder`), multi-select bulk actions, and per-link click + `click_events` reset.
    - Branded SVG & `1024×1024px` PNG QR Code Studio with Level `H` error correction, optional centered `</> CA` badge, and `?ref=` campaign attribution chips.
-   - Non-destructive JSON Backup & Restore (`GET` / `POST /api/v1/links/backup`) omitting `passwordHash`, supporting `dryRun: true` previews and `"skip"` / `"update"` conflict strategies.
-8. **`O(1)` `db.batch` Analytics 3.0:**
-   - Single-roundtrip SQLite `COUNT`, `SUM`, and `GROUP BY` queries compute `totalClicksInRange`, `previousPeriodClicks`, `deltaPercentage`, `90d` activity heatmap, `24h` UTC hourly distribution, Top 10 Cities, Countries, Devices, OS, Browsers, Referrers, `?ref=` campaigns, HUB block CTR, Top Links, latest 25 zero-PII Live Clicks Stream events, and UTF-8 CSV export.
+   - Non-destructive JSON Backup & Restore (`GET` / `POST /api/v1/links/backup`) omitting `passwordHash`, `clicksCount`, `click_events`, `site_settings`, and category definitions—with per-slug `dryRun` diffs (`toCreate`, `toUpdate`, `toSkip`, `toError`, `overwrittenFields`) and SSRF-safe owner-only Portfolio `Preview Sync` (`POST /api/v1/links/sync-preview`).
+8. **`O(1)` Roundtrip `db.batch` Analytics 3.0:**
+   - Single-roundtrip SQLite `COUNT`, `SUM`, and `GROUP BY` queries compute `totalClicksInRange`, `previousPeriodClicks`, `deltaPercentage`, `90d` activity heatmap, `24h` UTC hourly distribution, Top 10 Cities, Countries, Categories, Devices, OS, Browsers, Referrers, `?ref=` campaigns, HUB block CTR, Top Links, latest 25 zero-PII Live Clicks Stream events, and UTF-8 CSV export.
 9. **Single-Owner GitHub OAuth & Hardened PIN Security:**
    - Better-Auth `databaseHooks` reject any GitHub login not matching `ALLOWED_GITHUB_ID` / `ALLOWED_GITHUB_EMAIL` before user or session rows are created—no external Bearer API keys exist.
    - PINs use `scrypt` + `timingSafeEqual` (`src/server/crypto/pin.ts`), stateless `HttpOnly` HMAC-SHA256 unlock cookies (`src/server/crypto/pin-token.ts`), and UTC-day atomic SQLite rate limiting (`5` failed attempts / `60s` in `src/server/crypto/rate-limit.ts`).
@@ -102,11 +103,11 @@ flowchart TD
 | :---------------------------- | :---------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
 | **Runtime & Package Manager** | Node.js `v24.x` LTS + `pnpm`                                            | Native ESM, `node:crypto`, deterministic lockfile                                                 |
 | **Full-Stack Framework**      | Next.js `16.4.3` + React `19.3.0`                                       | App Router, `src/proxy.ts`, async `params`, Server Components, `after()` API                      |
-| **Database & ORM**            | Turso (`@libsql/client`) + Drizzle ORM `0.45.4`                         | Local `file:local.db` / `:memory:` in dev & tests; libSQL in production; migrations `0000`–`0003` |
+| **Database & ORM**            | Turso (`@libsql/client`) + Drizzle ORM `0.45.4`                         | Local `file:local.db` / `:memory:` in dev & tests; libSQL in production; migrations `0000`–`0004` |
 | **Authentication**            | Better-Auth (`1.7.x`)                                                   | Single-owner GitHub OAuth (`ALLOWED_GITHUB_ID` fail-closed guard)                                 |
-| **Styling & UI**              | Tailwind CSS v4 + Lucide React                                          | Obsidian dark-only design system, 6 presets, Bento Mosaic layouts                                 |
+| **Styling & UI**              | Tailwind CSS v4 + Lucide React                                          | Obsidian dark-only design system, 6 presets, Grouped / Bento / Grid / List layouts                |
 | **Validation & Security**     | Zod + `ulidx` + `node:crypto`                                           | Monotonic ULIDs, strict URL/slug validation, SSRF guards, `scrypt` & `HMAC-SHA256`                |
-| **Testing & Quality Gates**   | Vitest (`106` tests / `27` suites) + ESLint 9 + Prettier + TypeScript 5 | Unit, `:memory:` SQLite integration, E2E route specs, strict typechecking                         |
+| **Testing & Quality Gates**   | Vitest (`114` tests / `30` suites) + ESLint 9 + Prettier + TypeScript 5 | Unit, `:memory:` SQLite integration, E2E route specs, strict typechecking                         |
 
 ---
 
@@ -160,7 +161,7 @@ NEXT_PUBLIC_ASSET_PREFIX=""
 > **Database Safety Warning:** If your `.env` points `TURSO_DATABASE_URL` to a remote Turso Cloud database (`libsql://...` or `https://...`), **always** override `TURSO_DATABASE_URL="file:local.db"` for local migration/seeding. `pnpm db:seed` enforces a built-in remote wipe guard and exits with code `1` against remote URLs unless `--allow-remote-wipe` is explicitly passed.
 
 ```bash
-# Apply Drizzle migrations (0000–0003) to local.db
+# Apply Drizzle migrations (0000–0004) to local.db
 TURSO_DATABASE_URL="file:local.db" pnpm db:migrate
 
 # Seed local.db with sample v2 links (DIRECT, HUB, PIN, Scheduled, Cloaked, Smart-Routed)
@@ -189,7 +190,7 @@ Available local routes:
 | **Dev Server**       | `pnpm dev`                           | Starts Next.js 16 development server                                         |
 | **Production Build** | `pnpm build`                         | Builds Next.js App Router bundle and `src/proxy.ts`                          |
 | **Start Production** | `pnpm start`                         | Runs the compiled production server                                          |
-| **Test Suite**       | `pnpm test` (`pnpm exec vitest run`) | Runs all `27` Vitest suites (`106` unit, `:memory:` integration & E2E tests) |
+| **Test Suite**       | `pnpm test` (`pnpm exec vitest run`) | Runs all `30` Vitest suites (`114` unit, `:memory:` integration & E2E tests) |
 | **Test Watch**       | `pnpm test:watch`                    | Runs Vitest in interactive watch mode                                        |
 | **Typecheck**        | `pnpm typecheck`                     | Strict `tsc --noEmit` verification                                           |
 | **Lint**             | `pnpm lint`                          | Runs ESLint 9 across `src` and `tests`                                       |
@@ -209,6 +210,7 @@ Comprehensive architecture and specification documents live in [`docs/`](docs/):
 - [docs/03-data-model-and-invariants.md](docs/03-data-model-and-invariants.md) — Turso/SQLite schema, ERD (`site_settings`, `links`, `click_events`, `pin_attempts`), JSON contracts, and keyset cursor SQL.
 - [docs/04-api-and-redirect-engine.md](docs/04-api-and-redirect-engine.md) — Slug normalization, `GET /[slug]` resolution state machine, Smart Routing, Rich HUB blocks, and `/api/v1/*` contracts.
 - [docs/05-security-and-operations.md](docs/05-security-and-operations.md) — Single-owner GitHub OAuth lock, zero-API-key policy, SSRF outbound guards, `scrypt` + HMAC PIN cookies, and QA runbook.
+- [docs/06-portfolio-integration-contract.md](docs/06-portfolio-integration-contract.md) — Static `links-manifest.json` (`1.0`) schema, SSRF/allowlist rules, and owner-only non-destructive Preview Sync contract.
 - [docs/decisions/stack-versions.md](docs/decisions/stack-versions.md) — Pinned runtime and dependency version ADR.
 
 ---
