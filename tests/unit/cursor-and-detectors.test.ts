@@ -5,35 +5,48 @@ import { extractTrafficMetadata } from "@/lib/geo-headers";
 import { ulid } from "ulidx";
 
 describe("Composite Cursor Codec", () => {
-  it("encodes and decodes cursors cleanly (round-trip)", () => {
+  it("encodes and decodes v2 sortOrder cursors cleanly (round-trip)", () => {
     const testUlid = ulid();
-    const encoded = encodeLinkCursor({ p: 1, id: testUlid });
+    const encoded = encodeLinkCursor({ s: 10, id: testUlid });
     expect(typeof encoded).toBe("string");
     expect(encoded).not.toContain("+");
     expect(encoded).not.toContain("/");
     expect(encoded).not.toContain("=");
 
     const decoded = decodeLinkCursor(encoded);
-    expect(decoded).toEqual({ p: 1, id: testUlid });
+    expect(decoded).toEqual({ v: 2, s: 10, id: testUlid });
 
-    const encodedUnpinned = encodeLinkCursor({ p: 0, id: testUlid });
-    const decodedUnpinned = decodeLinkCursor(encodedUnpinned);
-    expect(decodedUnpinned).toEqual({ p: 0, id: testUlid });
+    const encodedZero = encodeLinkCursor({ s: 0, id: testUlid });
+    const decodedZero = decodeLinkCursor(encodedZero);
+    expect(decodedZero).toEqual({ v: 2, s: 0, id: testUlid });
   });
 
-  it("handles corrupted or invalid cursors safely returning null", () => {
+  it("rejects legacy v1 cursors and malformed values returning null", () => {
+    const testUlid = ulid();
     expect(decodeLinkCursor(null)).toBeNull();
     expect(decodeLinkCursor(undefined)).toBeNull();
     expect(decodeLinkCursor("")).toBeNull();
     expect(decodeLinkCursor("not-base64-json")).toBeNull();
+    // Legacy v1 format `{ p, id }` must be invalidated safely
     expect(
       decodeLinkCursor(
-        Buffer.from(JSON.stringify({ p: 2, id: "bad" })).toString("base64"),
+        Buffer.from(JSON.stringify({ p: 1, id: testUlid })).toString(
+          "base64url",
+        ),
       ),
     ).toBeNull();
     expect(
       decodeLinkCursor(
-        Buffer.from(JSON.stringify({ p: 1, id: "short" })).toString("base64"),
+        Buffer.from(JSON.stringify({ v: 2, s: 10.5, id: testUlid })).toString(
+          "base64url",
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      decodeLinkCursor(
+        Buffer.from(JSON.stringify({ v: 2, s: 10, id: "short" })).toString(
+          "base64",
+        ),
       ),
     ).toBeNull();
   });

@@ -322,7 +322,7 @@ export function renderHubLandingHtml(
     !link.isPublic || link.hasPin || Boolean(link.isNoindex);
   const robotsMetaTag = shouldNoindex
     ? '<meta name="robots" content="noindex, nofollow" />'
-    : `<meta name="robots" content="index, follow" />\n  <link rel="canonical" href="${shortUrl}" />`;
+    : '<meta name="robots" content="index, follow" />';
   const title = escapeHtml(link.title);
   const description = escapeHtml(
     link.description || "Official project links and resources.",

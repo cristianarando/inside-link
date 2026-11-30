@@ -16,7 +16,11 @@ export function renderOgMetaTags(link: LinkDTO): string {
   const description = escapeHtml(presentation.description);
   const url = escapeHtml(image.url);
   const canonical = escapeHtml(link.shortUrl);
-  return `<link rel="canonical" href="${canonical}" />
+  const isIndexable = link.isPublic && !link.hasPin && !link.isNoindex;
+  const canonicalTag = isIndexable
+    ? `<link rel="canonical" href="${canonical}" />\n  `
+    : "";
+  return `${canonicalTag}<meta property="og:type" content="website" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="${escapeHtml(getCanonicalHost())}" />
   <meta property="og:locale" content="en_US" />

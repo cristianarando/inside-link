@@ -1506,14 +1506,15 @@ export function createLinkService(db: AppDatabase) {
     }
 
     const now = new Date();
-    await db.transaction(async (tx) => {
-      for (let idx = 0; idx < finalRows.length; idx++) {
-        await tx
-          .update(links)
-          .set({ sortOrder: (idx + 1) * 10, updatedAt: now })
-          .where(eq(links.id, finalRows[idx]!.id));
-      }
-    });
+    const reorderQueries = finalRows.map((row, idx) =>
+      db
+        .update(links)
+        .set({ sortOrder: (idx + 1) * 10, updatedAt: now })
+        .where(eq(links.id, row.id)),
+    );
+    if (reorderQueries.length > 0) {
+      await db.batch([reorderQueries[0]!, ...reorderQueries.slice(1)]);
+    }
 
     const refreshed = await db
       .select()

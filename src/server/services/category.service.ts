@@ -392,15 +392,15 @@ export function createCategoryService(db: AppDatabase) {
       .filter((s) => !unique.has(s));
     const finalOrder = [...orderedSlugs, ...remainingSlugs];
     const now = new Date();
-
-    await db.transaction(async (tx) => {
-      for (let idx = 0; idx < finalOrder.length; idx++) {
-        await tx
-          .update(categories)
-          .set({ sortOrder: (idx + 1) * 10, updatedAt: now })
-          .where(eq(categories.slug, finalOrder[idx]!));
-      }
-    });
+    const updateQueries = finalOrder.map((categorySlug, idx) =>
+      db
+        .update(categories)
+        .set({ sortOrder: (idx + 1) * 10, updatedAt: now })
+        .where(eq(categories.slug, categorySlug)),
+    );
+    if (updateQueries.length > 0) {
+      await db.batch([updateQueries[0]!, ...updateQueries.slice(1)]);
+    }
 
     return listCategories();
   }
@@ -487,13 +487,13 @@ export function createCategoryService(db: AppDatabase) {
       }
 
       const now = new Date();
-      await db.transaction(async (tx) => {
-        await tx
+      await db.batch([
+        db
           .update(links)
           .set({ category: targetSlug, updatedAt: now })
-          .where(eq(links.category, normalized));
-        await tx.delete(categories).where(eq(categories.slug, normalized));
-      });
+          .where(eq(links.category, normalized)),
+        db.delete(categories).where(eq(categories.slug, normalized)),
+      ]);
 
       return {
         deletedSlug: normalized,

@@ -22,10 +22,32 @@ describe("Database Schema & Constraints Integration", () => {
     );
     const tableNames = tables.rows.map((r) => r.name as string);
     expect(tableNames).toContain("links");
+    expect(tableNames).toContain("categories");
     expect(tableNames).toContain("click_events");
     expect(tableNames).toContain("pin_attempts");
     expect(tableNames).toContain("user");
     expect(tableNames).toContain("session");
+
+    const seededCats = await client.execute(
+      "SELECT slug, is_system FROM categories ORDER BY sort_order ASC;",
+    );
+    expect(seededCats.rows).toHaveLength(11);
+    const systemCats = seededCats.rows
+      .filter((r) => Number(r.is_system) === 1)
+      .map((r) => r.slug as string)
+      .sort();
+    expect(systemCats).toEqual([
+      "personal",
+      "project",
+      "resource",
+      "social",
+      "temporary",
+    ]);
+
+    const linkCols = await client.execute("PRAGMA table_info('links');");
+    const colNames = linkCols.rows.map((r) => r.name as string);
+    expect(colNames).toContain("sort_order");
+    expect(colNames).toContain("is_noindex");
   });
 
   it("enforces CHECK constraints: rejects uppercase slugs", async () => {

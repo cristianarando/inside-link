@@ -207,7 +207,7 @@ describe("Smart Conditional Routing Engine — evaluateSmartRouting", () => {
     );
     expect(
       extractPreferredLanguageCandidates("en-GB;q=0.7, es-BO;q=0.95"),
-    ).toEqual(["es-bo", "es"]);
+    ).toEqual(["es-bo", "es", "en-gb", "en"]);
   });
 
   it("returns null when no rule matches or when context/rules are empty", () => {

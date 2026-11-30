@@ -11,6 +11,7 @@ import type {
   PublicLinkDTO,
 } from "../../src/lib/types/link-dto";
 import * as schema from "../../src/server/db/schema";
+import { createCategoryService } from "../../src/server/services/category.service";
 import { createLinkService } from "../../src/server/services/link.service";
 import { createResolutionService } from "../../src/server/services/resolution.service";
 
@@ -23,6 +24,7 @@ async function setupE2EEnv() {
   });
   return {
     client,
+    categoryService: createCategoryService(db),
     linkService: createLinkService(db),
     resolutionService: createResolutionService(db),
   };
@@ -30,7 +32,8 @@ async function setupE2EEnv() {
 
 describe("E2E (Public Directory & Redirects): /[slug], Open Graph & Cursor Infinite Scroll", () => {
   it("executes direct redirect with query param forwarding, WhatsApp OG preview, and public cursor pagination", async () => {
-    const { client, linkService, resolutionService } = await setupE2EEnv();
+    const { client, categoryService, linkService, resolutionService } =
+      await setupE2EEnv();
     try {
       // 1. Seed 15 public links to test cursor-based Infinite Scroll
       for (let i = 1; i <= 15; i++) {
@@ -98,6 +101,14 @@ describe("E2E (Public Directory & Redirects): /[slug], Open Graph & Cursor Infin
         (await secondPageRes.json()) as PaginatedResult<PublicLinkDTO>;
       expect(secondPage.items).toHaveLength(3);
       expect(secondPage.hasNextPage).toBe(false);
+
+      // 5. Public category facets only include populated visible categories
+      const publicCategories = await categoryService.listPublicCategories();
+      const countsBySlug = Object.fromEntries(
+        publicCategories.map((c) => [c.slug, c.count]),
+      );
+      expect(countsBySlug).toEqual({ project: 8, resource: 7 });
+      expect(publicCategories.map((c) => c.slug)).not.toContain("professional");
     } finally {
       client.close();
     }

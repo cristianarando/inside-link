@@ -64,12 +64,14 @@ describe("Phase P1 Gate — End-to-End MVP Flow Integration", () => {
           slug: "first-link",
           title: "First Link",
           destinationUrl: "https://github.com/cristianarando/one",
+          forwardQueryParams: true,
         }),
       }),
       adminDeps,
     );
     expect(res1.status).toBe(201);
     const link1 = (await res1.json()) as LinkDTO;
+    expect(link1.forwardQueryParams).toBe(true);
 
     const res2 = await handleCreateLinkPost(
       new Request("https://cristianarando.dev/api/v1/links", {
@@ -85,42 +87,44 @@ describe("Phase P1 Gate — End-to-End MVP Flow Integration", () => {
     );
     expect(res2.status).toBe(201);
     const link2 = (await res2.json()) as LinkDTO;
+    // Defaults to false to avoid leaking inbound query parameters to third parties
+    expect(link2.forwardQueryParams).toBe(false);
 
-    // 2. List first page by cursor (descending ULID order: second-link first)
-    const listBeforePin = await handleListLinksGet(
+    // 2. List first page by cursor (tied sortOrder 0, descending ULID order: second-link first)
+    const listBeforeReorder = await handleListLinksGet(
       new Request("https://cristianarando.dev/api/v1/links?limit=12"),
       adminDeps,
     );
-    const pageBefore = await listBeforePin.json();
+    const pageBefore = await listBeforeReorder.json();
     expect(pageBefore.items.map((l: LinkDTO) => l.slug)).toEqual([
       "second-link",
       "first-link",
     ]);
 
-    // 3. Pin `first-link` (isPinned = true) and verify reordering on both client and server
+    // 3. Pin `first-link` visually and move it first via editorial `sortOrder`
     const pinRes = await handleUpdateLinkPatch(
       new Request(`https://cristianarando.dev/api/v1/links/${link1.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPinned: true }),
+        body: JSON.stringify({ isPinned: true, sortOrder: -10 }),
       }),
       link1.id,
       adminDeps,
     );
     expect(pinRes.status).toBe(200);
-    const pinnedLink1 = (await pinRes.json()) as LinkDTO;
+    const reorderedLink1 = (await pinRes.json()) as LinkDTO;
 
-    const clientSorted = sortLinksByKeyset([link2, pinnedLink1]);
+    const clientSorted = sortLinksByKeyset([link2, reorderedLink1]);
     expect(clientSorted.map((l) => l.slug)).toEqual([
       "first-link",
       "second-link",
     ]);
 
-    const listAfterPin = await handleListLinksGet(
+    const listAfterReorder = await handleListLinksGet(
       new Request("https://cristianarando.dev/api/v1/links?limit=12"),
       adminDeps,
     );
-    const pageAfter = await listAfterPin.json();
+    const pageAfter = await listAfterReorder.json();
     expect(pageAfter.items.map((l: LinkDTO) => l.slug)).toEqual([
       "first-link",
       "second-link",

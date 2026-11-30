@@ -275,39 +275,43 @@ describe("LinkService — CRUD & slug rules", () => {
   });
 });
 
-describe("LinkService — keyset pagination over (is_pinned DESC, id DESC)", () => {
+describe("LinkService — keyset pagination over (sort_order ASC, id DESC)", () => {
   let ctx: Awaited<ReturnType<typeof setup>>;
   beforeEach(async () => {
     ctx = await setup();
-    // 30 links: indices divisible by 6 are pinned (0, 6, 12, 18, 24 => 5 pinned).
+    // 30 links: indices divisible by 6 have lower sortOrder (10..50), decoupled from isPinned.
     for (let i = 0; i < 30; i++) {
       await ctx.service.createLink(
-        direct(`link-${String(i).padStart(2, "0")}`, { isPinned: i % 6 === 0 }),
+        direct(`link-${String(i).padStart(2, "0")}`, {
+          sortOrder: i % 6 === 0 ? 10 + i : 100 + i,
+          isPinned: i % 10 === 0,
+        }),
       );
     }
   });
 
-  it("walks 3 pages (12+12+6) without duplicates or gaps, pinned first", async () => {
+  it("walks 3 pages (12+12+6) without duplicates or gaps ordered by (sortOrder ASC, id DESC)", async () => {
     const pages = await collectAll(ctx.service);
     expect(pages.map((p) => p.length)).toEqual([12, 12, 6]);
 
     const all = pages.flat();
     expect(new Set(all.map((l) => l.id)).size).toBe(30);
-    expect(all.slice(0, 5).every((l) => l.isPinned)).toBe(true);
-    expect(all.slice(5).every((l) => !l.isPinned)).toBe(true);
 
     for (let i = 1; i < all.length; i++) {
       const prev = all[i - 1]!;
       const curr = all[i]!;
-      const prevKey = `${prev.isPinned ? 1 : 0}:${prev.id}`;
-      const currKey = `${curr.isPinned ? 1 : 0}:${curr.id}`;
-      expect(prevKey > currKey).toBe(true);
+      const validOrder =
+        prev.sortOrder < curr.sortOrder ||
+        (prev.sortOrder === curr.sortOrder && prev.id > curr.id);
+      expect(validOrder).toBe(true);
     }
   });
 
   it("remains stable when a link is created between page requests", async () => {
     const first = await ctx.service.listLinksPaginated({ limit: 12 });
-    await ctx.service.createLink(direct("inserted-in-between"));
+    await ctx.service.createLink(
+      direct("inserted-in-between", { sortOrder: 5 }),
+    );
     const second = await ctx.service.listLinksPaginated({
       limit: 12,
       cursor: first.nextCursor,
@@ -412,8 +416,11 @@ describe("LinkService — search, filters and public isolation", () => {
     ).items;
     expect(expired.every((l) => l.isExpired)).toBe(true);
 
+    expect(
+      (await ctx.service.listLinksPaginated({ category: "nope" })).items,
+    ).toHaveLength(0);
     await expectServiceError(
-      ctx.service.listLinksPaginated({ category: "nope" }),
+      ctx.service.listLinksPaginated({ category: "INVALID!" }),
       "VALIDATION_ERROR",
     );
     await expectServiceError(
