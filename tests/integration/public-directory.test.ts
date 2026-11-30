@@ -11,6 +11,7 @@ import type {
 } from "../../src/lib/types/link-dto";
 import * as schema from "../../src/server/db/schema";
 import { createLinkService } from "../../src/server/services/link.service";
+import { createSettingsService } from "../../src/server/services/settings.service";
 
 async function setupEnv() {
   const client = createClient({ url: ":memory:" });
@@ -22,6 +23,7 @@ async function setupEnv() {
   return {
     client,
     linkService: createLinkService(db),
+    settingsService: createSettingsService(db),
   };
 }
 
@@ -86,6 +88,86 @@ describe("Public Directory (/) & Private/Inactive Link Isolation", () => {
       const rawJson = JSON.stringify(page.items[0]);
       expect(rawJson).not.toContain("passwordHash");
       expect(rawJson).not.toContain("maxClicks");
+    } finally {
+      client.close();
+    }
+  });
+
+  it("exposes coverImageUrl on public project HUBs, redacts PIN-protected covers, and persists showProjectThumbnails", async () => {
+    const { client, linkService, settingsService } = await setupEnv();
+    try {
+      await linkService.createLink({
+        slug: "visual-proj",
+        type: "HUB",
+        title: "Visual Project",
+        category: "project",
+        isPublic: true,
+        isActive: true,
+        hubAppearance: {
+          coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
+          coverAlt: "Project visual cover",
+          coverTargetUrl: "https://secret-staging.example.com",
+          coverFit: "contain",
+        },
+        hubLinks: [
+          {
+            id: "demo",
+            label: "Open",
+            url: "https://example.com",
+            icon: "external-link",
+            variant: "primary",
+          },
+        ],
+      });
+
+      await linkService.createLink({
+        slug: "pin-visual-proj",
+        type: "HUB",
+        title: "Locked Visual Project",
+        category: "project",
+        isPublic: true,
+        isActive: true,
+        pin: "4321",
+        hubAppearance: {
+          coverImageUrl: "/covers/onelink-saas.webp",
+          coverAlt: "Private cover",
+        },
+        hubLinks: [
+          {
+            id: "demo",
+            label: "Open",
+            url: "https://example.com",
+            icon: "external-link",
+            variant: "primary",
+          },
+        ],
+      });
+
+      const res = await handleListPublicLinksGet(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/links/public?category=project",
+        ),
+        linkService,
+      );
+      expect(res.status).toBe(200);
+      const page = (await res.json()) as PaginatedResult<PublicLinkDTO>;
+
+      const publicVisual = page.items.find((i) => i.slug === "visual-proj");
+      const lockedVisual = page.items.find((i) => i.slug === "pin-visual-proj");
+
+      expect(publicVisual?.coverImageUrl).toBe(
+        "/covers/kerr-spacetime-workstation.webp",
+      );
+      expect(publicVisual?.coverFit).toBe("contain");
+      expect(JSON.stringify(publicVisual)).not.toContain(
+        "secret-staging.example.com",
+      );
+      expect(lockedVisual?.coverImageUrl).toBeNull();
+
+      const updatedSettings = await settingsService.updateSiteSettings({
+        showProjectThumbnails: false,
+      });
+      expect(updatedSettings.showProjectThumbnails).toBe(false);
     } finally {
       client.close();
     }

@@ -2,7 +2,7 @@
 
 > **Document ID:** `docs/03-data-model-and-invariants.md`  
 > **Database Engine:** Turso (`@libsql/client`, SQLite 3.45+ compatible) + Drizzle ORM (`drizzle-orm/sqlite-core`)  
-> **Schema Source:** `src/server/db/schema.ts` & `src/server/db/migrations/0000..0004`  
+> **Schema Source:** `src/server/db/schema.ts` & `src/server/db/migrations/0000..0005`  
 > **Related Specifications:** [`02-system-architecture.md`](02-system-architecture.md) · [`04-api-and-redirect-engine.md`](04-api-and-redirect-engine.md)
 
 ---
@@ -15,7 +15,7 @@
 | **Column Naming**       | `snake_case` in SQLite DDL and indexes; `camelCase` properties in Drizzle TypeScript models.                                                                                                                        |
 | **Timestamps**          | `integer("...", { mode: "timestamp_ms" })` storing UTC Unix epoch milliseconds for fast integer range comparisons (`expires_at <= :now_ms`, `starts_at > :now_ms`).                                                 |
 | **Booleans**            | `integer("...", { mode: "boolean" })` (`0` or `1`) with explicit `NOT NULL` defaults.                                                                                                                               |
-| **Structured JSON**     | `text("...")` serialized/parsed in domain services and strictly validated via Zod (`hub_links_json`, `tags_json`, `theme_json`, `routing_rules_json`, `social_links_json`).                                         |
+| **Structured JSON**     | `text("...")` serialized/parsed in domain services and strictly validated via Zod (`hub_links_json`, `hub_appearance_json`, `tags_json`, `theme_json`, `routing_rules_json`, `social_links_json`).                                         |
 | **Foreign Keys**        | Enforced on Turso Cloud natively and explicitly enabled on local `file:` databases via `PRAGMA foreign_keys = ON;` initialization in `src/server/db/index.ts`.                                                      |
 
 ---
@@ -44,6 +44,7 @@ erDiagram
         text glow_intensity "none | subtle | vibrant"
         text card_style "glass | bordered | minimal"
         text directory_layout "grouped | bento | grid | list"
+        int show_project_thumbnails "Boolean (0 | 1) directory cover previews"
         text social_links_json "JSON SocialLinkItem[]"
         int updated_at "Timestamp ms UTC"
     }
@@ -67,7 +68,8 @@ erDiagram
         text destination_url "Nullable when HUB"
         int redirect_status "307 | 301 | 302 | 308"
         int forward_query_params "Boolean (0 | 1), default 0"
-        text hub_links_json "JSON HubLinkItem[] (6 block kinds)"
+        text hub_links_json "JSON HubLinkItem[] (7 block kinds including image)"
+        text hub_appearance_json "Nullable HubAppearance JSON (cover/eyebrow/layout)"
         text title
         text description
         text og_image_url

@@ -274,4 +274,138 @@ describe("Portfolio Sync (SSRF + Diff) & Per-Slug Backup Diagnostics", () => {
       client.close();
     }
   });
+
+  it("round-trips hubAppearance and image blocks in backups and preserves manual cover overrides on manifest sync", async () => {
+    const client = createClient({ url: ":memory:" });
+    await client.execute("PRAGMA foreign_keys = ON;");
+    const db = drizzle(client, { schema });
+    await migrate(db, {
+      migrationsFolder: path.resolve(process.cwd(), "src/server/db/migrations"),
+    });
+    const linkService = createLinkService(db);
+    const syncService = createPortfolioSyncService(db);
+
+    try {
+      await linkService.createLink({
+        slug: "kerr",
+        title: "Kerr Workstation",
+        type: "HUB",
+        category: "project",
+        isPublic: true,
+        hubAppearance: {
+          coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
+          coverAlt: "Manual cover override",
+          eyebrow: "CUSTOM EYEBROW",
+          coverFit: "cover",
+          layout: "showcase",
+        },
+        hubLinks: [
+          {
+            id: "img-1",
+            kind: "image",
+            label: "Simulation View",
+            imageUrl: "/covers/kerr-spacetime-workstation.webp",
+            imageAlt: "Simulation screenshot",
+          },
+        ],
+      });
+
+      const exported = await linkService.exportLinksBackup();
+      expect(exported.links[0]?.hubAppearance?.coverImageUrl).toBe(
+        "/covers/kerr-spacetime-workstation.webp",
+      );
+
+      // Legacy backup item without `hubAppearance` imports cleanly
+      const legacyRestore = await linkService.importLinksBackup({
+        dryRun: false,
+        conflictStrategy: "skip",
+        links: [
+          {
+            slug: "legacy-direct",
+            title: "Legacy Link",
+            type: "DIRECT",
+            destinationUrl: "https://example.com/legacy",
+            category: "project",
+          },
+        ],
+      });
+      expect(legacyRestore.created).toBe(1);
+
+      // Sync v1.1 manifest: creates new HUB cover when empty, preserves existing manual cover on /kerr, and rejects /src/assets/
+      const syncResult = await syncService.previewOrApplySync({
+        apply: true,
+        approvedSlugs: ["kerr", "fresh-visual"],
+        manifest: {
+          version: "1.1",
+          generatedAt: "2026-11-30T00:00:00.000Z",
+          canonicalOrigin: "https://cristianarando.dev",
+          items: [
+            {
+              id: "kerr",
+              slug: "kerr",
+              linkType: "HUB",
+              title: "Kerr Spacetime Workstation",
+              canonicalUrl:
+                "https://cristianarando.dev/en/projects/kerr-spacetime-workstation/",
+              coverImageUrl: "/covers/other-cover.webp",
+              eyebrow: "SHOULD NOT OVERWRITE MANUAL COVER",
+              category: "project",
+            },
+            {
+              id: "fresh-visual",
+              slug: "fresh-visual",
+              linkType: "HUB",
+              title: "Fresh Visual Project",
+              canonicalUrl:
+                "https://cristianarando.dev/en/projects/fresh-visual/",
+              demoUrl: "https://demo.cristianarando.dev/",
+              coverImageUrl: "/covers/onelink-saas.webp",
+              coverAlt: "OneLink cover",
+              eyebrow: "NEW VISUAL HUB",
+              category: "project",
+            },
+          ],
+        },
+      });
+      expect(syncResult.appliedUpdatedCount).toBe(1);
+      expect(syncResult.appliedCreatedCount).toBe(1);
+
+      const kerrAfter = await linkService.getLinkBySlug("kerr");
+      expect(kerrAfter?.hubAppearance?.coverImageUrl).toBe(
+        "/covers/kerr-spacetime-workstation.webp",
+      );
+      expect(kerrAfter?.hubAppearance?.eyebrow).toBe("CUSTOM EYEBROW");
+
+      const freshAfter = await linkService.getLinkBySlug("fresh-visual");
+      expect(freshAfter?.hubAppearance?.coverImageUrl).toBe(
+        "/covers/onelink-saas.webp",
+      );
+      expect(freshAfter?.hubAppearance?.coverTargetUrl).toBe(
+        "https://demo.cristianarando.dev/",
+      );
+
+      await expect(
+        syncService.previewOrApplySync({
+          apply: false,
+          manifest: {
+            version: "1.1",
+            generatedAt: "2026-11-30T00:00:00.000Z",
+            canonicalOrigin: "https://cristianarando.dev",
+            items: [
+              {
+                id: "bad-astro-path",
+                slug: "bad-astro-path",
+                linkType: "HUB",
+                title: "Bad Cover Path",
+                canonicalUrl: "https://cristianarando.dev/en/projects/bad/",
+                coverImageUrl: "/src/assets/images/projects/onelink.webp",
+              },
+            ],
+          },
+        }),
+      ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    } finally {
+      client.close();
+    }
+  });
 });

@@ -159,13 +159,15 @@ describe("Editorial Categories, Non-Destructive 0004 Migration & Ordering", () =
         ],
       });
 
-      // Apply 0004 additive migration on top of pre-populated DB
-      const sql0004 = fs.readFileSync(
-        path.join(migrationsDir, "0004_editorial_categories_and_ordering.sql"),
-        "utf8",
-      );
-      for (const stmt of splitStatements(sql0004)) {
-        await client.execute(stmt);
+      // Apply 0004 and 0005 additive migrations on top of pre-populated DB
+      for (const file of [
+        "0004_editorial_categories_and_ordering.sql",
+        "0005_first_joshua_kane.sql",
+      ]) {
+        const sqlText = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+        for (const stmt of splitStatements(sqlText)) {
+          await client.execute(stmt);
+        }
       }
 
       const db = drizzle(client, { schema });
@@ -188,6 +190,7 @@ describe("Editorial Categories, Non-Destructive 0004 Migration & Ordering", () =
       expect(insideRow?.clicksCount).toBe(42);
       expect(insideRow?.passwordHash).toBe("scrypt$salt$hash");
       expect(insideRow?.hubLinksJson).toContain('"id":"repo"');
+      expect(insideRow?.hubAppearanceJson).toBeNull();
       expect(legacyRow?.category).toBe("legacy-custom");
       // Deterministic sort_order backfill puts previously pinned item ahead of unpinned
       expect(insideRow!.sortOrder).toBeLessThan(legacyRow!.sortOrder);

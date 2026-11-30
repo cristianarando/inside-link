@@ -167,6 +167,50 @@ describe("E2E (Admin, HUB, PIN & Security/Accessibility Audit)", () => {
       expect(summary?.totalClicksInRange).toBe(1); // Primary unlock visit only (sub-link click does not inflate totalClicksInRange)
       expect(summary?.hubSubLinkClicks).toBe(1);
       expect(summary?.subLinks[0]?.subLinkId).toBe("doc-rfc");
+
+      // 7. Create a public showcase HUB and audit semantic markup & inline script safety
+      await linkService.createLink({
+        slug: "kerr-e2e",
+        type: "HUB",
+        title: "Kerr Showcase E2E",
+        isPublic: true,
+        hubAppearance: {
+          coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
+          coverAlt: "Kerr accretion simulation",
+          coverTargetUrl:
+            "https://cristianarando.github.io/kerr-spacetime-workstation/",
+          eyebrow: "SCIENTIFIC COMPUTING",
+          layout: "showcase",
+        },
+        hubLinks: [
+          {
+            id: "demo",
+            kind: "button",
+            label: "Launch Interactive Simulation",
+            url: "https://cristianarando.github.io/kerr-spacetime-workstation/",
+            icon: "play",
+            variant: "primary",
+          },
+        ],
+      });
+
+      const showcaseRes = await handleSlugGet(
+        new Request("https://links.cristianarando.dev/kerr-e2e", {
+          headers: { "user-agent": "Mozilla/5.0 Chrome/135.0" },
+        }),
+        "kerr-e2e",
+        resolutionService,
+      );
+      expect(showcaseRes.status).toBe(200);
+      const showcaseHtml = await showcaseRes.text();
+      expect(showcaseHtml).toContain('<main class="card"');
+      expect(showcaseHtml).toContain('alt="Kerr accretion simulation"');
+      expect(showcaseHtml).not.toMatch(/\sonerror\s*=/i);
+      // Verify cover anchor closes before any nested links appear
+      const coverAnchorEnd = showcaseHtml.indexOf("</a>");
+      const h1Start = showcaseHtml.indexOf("<h1>");
+      expect(coverAnchorEnd).toBeGreaterThan(-1);
+      expect(h1Start).toBeGreaterThan(coverAnchorEnd);
     } finally {
       client.close();
     }

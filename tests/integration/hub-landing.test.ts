@@ -98,4 +98,196 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
       client.close();
     }
   });
+
+  it("renders editorial showcase GET /kerr with cover before h1, XSS escaping, image gallery, conditional cover click tracking, and PIN redaction", async () => {
+    const { client, db, linkService, resolutionService } = await setupEnv();
+    try {
+      const kerr = await linkService.createLink({
+        slug: "kerr",
+        type: "HUB",
+        title: "Kerr Spacetime Workstation",
+        description: "Interactive exploration of rotating black holes.",
+        category: "project",
+        isPublic: true,
+        tags: ["general-relativity", "webgl"],
+        hubAppearance: {
+          coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
+          coverAlt: 'Accretion <script>alert("xss")</script> horizon',
+          coverTargetUrl:
+            "https://cristianarando.github.io/kerr-spacetime-workstation/",
+          eyebrow: 'SCIENTIFIC COMPUTING <img src="x" onerror="alert(1)">',
+          coverFit: "cover",
+          coverAspectRatio: "16:9",
+          layout: "showcase",
+        },
+        hubLinks: [
+          {
+            id: "demo",
+            kind: "button",
+            label: "Launch Interactive Simulation",
+            url: "https://cristianarando.github.io/kerr-spacetime-workstation/",
+            icon: "play",
+            variant: "primary",
+          },
+          {
+            id: "source",
+            kind: "github-repo",
+            label: "cristianarando/kerr-spacetime-workstation",
+            url: "https://github.com/cristianarando/kerr-spacetime-workstation",
+            icon: "github",
+            variant: "outline",
+          },
+          {
+            id: "img-static",
+            kind: "image",
+            label: "Static Frame",
+            imageUrl: "/covers/fluenttube-dictation.webp",
+            imageAlt: "Dictation view",
+            caption: 'Frame <b>caption</b> "safe"',
+          },
+          {
+            id: "img-linked",
+            kind: "image",
+            label: "Linked Frame",
+            imageUrl: "/covers/fluenttube-speaking.webp",
+            imageAlt: "Speaking view",
+            url: "https://cristianarando.dev/en/projects/fluenttube/",
+          },
+        ],
+      });
+
+      const res = await handleSlugGet(
+        new Request("https://links.cristianarando.dev/kerr", {
+          headers: { "user-agent": "Mozilla/5.0 Chrome/135.0" },
+        }),
+        "kerr",
+        resolutionService,
+      );
+      expect(res.status).toBe(200);
+      const html = await res.text();
+
+      // Cover <img> is present BEFORE <h1>, without overlaid title text
+      const coverPos = html.indexOf("/covers/kerr-spacetime-workstation.webp");
+      const h1Pos = html.indexOf("<h1>");
+      expect(coverPos).toBeGreaterThan(-1);
+      expect(h1Pos).toBeGreaterThan(coverPos);
+
+      // Custom eyebrow replaces generic badge; raw HTML is escaped
+      expect(html).not.toContain("Project · HUB");
+      expect(html).toContain(
+        "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;",
+      );
+      expect(html).not.toContain('onerror="alert(1)"');
+      expect(html).toContain("img-gallery-grid");
+      expect(html).toContain("Launch Interactive Simulation");
+      expect(html).toContain("kerr-spacetime-workstation");
+
+      // Image view did NOT generate a __cover__ sub-link event
+      const initialEvents = await db
+        .select()
+        .from(schema.clickEvents)
+        .where(eq(schema.clickEvents.linkId, kerr.id));
+      expect(initialEvents.some((e) => e.subLinkId === "__cover__")).toBe(
+        false,
+      );
+
+      // Static image block without URL cannot be clicked in telemetry
+      const staticImgClickRes = await handleHubSubLinkClickPost(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/slug/kerr/hub-click",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ subLinkId: "img-static" }),
+          },
+        ),
+        "kerr",
+        { db, resolution: resolutionService },
+      );
+      expect(staticImgClickRes.status).toBe(400);
+
+      // Linked image block & clickable __cover__ record valid subLinkIds
+      const linkedImgClickRes = await handleHubSubLinkClickPost(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/slug/kerr/hub-click",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ subLinkId: "img-linked" }),
+          },
+        ),
+        "kerr",
+        { db, resolution: resolutionService },
+      );
+      expect(linkedImgClickRes.status).toBe(200);
+
+      const coverClickRes = await handleHubSubLinkClickPost(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/slug/kerr/hub-click",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ subLinkId: "__cover__" }),
+          },
+        ),
+        "kerr",
+        { db, resolution: resolutionService },
+      );
+      expect(coverClickRes.status).toBe(200);
+
+      // Non-interactive cover rejects __cover__ click tracking
+      await linkService.updateLink(kerr.id, {
+        hubAppearance: {
+          coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
+          coverTargetUrl: null,
+        },
+      });
+      const disabledCoverClick = await handleHubSubLinkClickPost(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/slug/kerr/hub-click",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ subLinkId: "__cover__" }),
+          },
+        ),
+        "kerr",
+        { db, resolution: resolutionService },
+      );
+      expect(disabledCoverClick.status).toBe(400);
+
+      // PIN-protected HUB never exposes cover before PIN unlock
+      await linkService.createLink({
+        slug: "locked-visual-hub",
+        type: "HUB",
+        title: "Secret Hardware Lab",
+        pin: "5678",
+        hubAppearance: {
+          coverImageUrl: "/covers/crowdsafe-physics.webp",
+          coverAlt: "Hidden cover",
+        },
+        hubLinks: [
+          {
+            id: "doc",
+            kind: "button",
+            label: "Internal Doc",
+            url: "https://example.com/doc",
+            icon: "lock",
+            variant: "primary",
+          },
+        ],
+      });
+      const lockedRes = await handleSlugGet(
+        new Request("https://links.cristianarando.dev/locked-visual-hub", {
+          headers: { "user-agent": "Mozilla/5.0 Chrome/135.0" },
+        }),
+        "locked-visual-hub",
+        resolutionService,
+      );
+      const lockedHtml = await lockedRes.text();
+      expect(lockedHtml).not.toContain("/covers/crowdsafe-physics.webp");
+    } finally {
+      client.close();
+    }
+  });
 });

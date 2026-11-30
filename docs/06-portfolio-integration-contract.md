@@ -15,12 +15,13 @@
 
 ---
 
-## 2. Static Manifest Contract (`version: "1.0"`)
+## 2. Static Manifest Contract (`version: "1.0" | "1.1"`)
 
 Optional future endpoint served by Astro on the portfolio:
 
 - **Default URL:** `https://cristianarando.dev/links-manifest.json`
 - **Access:** Static public read-only JSON (`Content-Type: application/json; charset=utf-8`), containing **strictly public metadata** (no secrets, no internal IDs, no draft items).
+- **Editorial Cover Images (`v1.1` optional):** Manifest items may supply `eyebrow`, `coverImageUrl` (validated by `SafeEditorialImageUrlSchema`: same-origin `/covers/...` or credential-free `https://` raster URL — internal `/src/assets/` paths are rejected), and `coverAlt`. Manual `hubAppearance` cover overrides in InsideLink are always preserved during sync.
 
 ```json
 {
