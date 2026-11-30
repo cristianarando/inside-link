@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { AdminNav } from "@/components/admin/admin-nav";
-import { CommandPalette } from "@/components/admin/command-palette";
+import { LazyCommandPalette } from "@/components/admin/lazy-command-palette";
 import { requireAdminSession } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export default async function AdminLayout({
   return (
     <div className="bg-obsidian-glow flex min-h-screen flex-col text-zinc-100">
       <AdminNav userEmail={sessionData.user.email} />
-      <CommandPalette />
+      <LazyCommandPalette />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
         {children}

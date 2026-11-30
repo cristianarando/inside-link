@@ -4,6 +4,17 @@ import React, { useEffect } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+export {
+  CollapsibleSection,
+  FormField,
+  Select,
+  Textarea,
+  type CollapsibleSectionProps,
+  type FormFieldProps,
+  type SelectProps,
+  type TextareaProps,
+} from "./form-controls";
+
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "outline" | "ghost" | "danger";
   size?: "sm" | "md" | "lg" | "icon";

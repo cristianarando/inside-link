@@ -51,11 +51,15 @@ type PaletteActionItem =
       link: LinkDTO;
     };
 
-export function CommandPalette() {
+export function CommandPalette({
+  defaultOpen = false,
+}: {
+  defaultOpen?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState("");
   const [links, setLinks] = useState<LinkDTO[]>([]);
   const [loadingLinks, setLoadingLinks] = useState(false);
