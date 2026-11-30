@@ -61,7 +61,7 @@ _Multi-block project showcase with themed buttons, live cached GitHub repo cards
 3. **6 Polymorphic Rich HUB Block Kinds & Preset Templates (`type = 'HUB'`):**
    - **Editor Preset Templates:** One-click Project showcase, Research & publication, Knowledge collection, and Professional resource presets in the modal editor that preserve existing block `id`s to protect per-block CTR attribution.
    - **`button`:** Branded icon, primary label, optional `sublabel`, and outbound click beacon.
-   - **`github-repo`:** Server-fetched repository card (`owner/repo`, description, language dot, stars, forks) with `15m` in-memory caching and graceful offline fallback.
+   - **`github-repo`:** Compact single-line GitHub repository button linking directly to the target repository without runtime API prefetches.
    - **`youtube` & `spotify` (Click-to-Play Facades):** Privacy-first dark cover cards that mount `youtube-nocookie.com` / `open.spotify.com/embed` iframes on demand via `document.createElement("iframe")` while logging block CTR.
    - **`code` & `callout`:** Copyable terminal/code blocks with language headers and `info` / `tip` / `warning` callout notices.
 4. **Smart Conditional Routing (`routing_rules_json`):**
@@ -72,10 +72,10 @@ _Multi-block project showcase with themed buttons, live cached GitHub repo cards
 6. **Fullscreen Link Cloaking & SSRF-Safe Scanners (`src/server/services/metadata.service.ts`):**
    - **Clean Fullscreen Cloaking (`is_cloaked`):** Renders borderless `100vw × 100dvh` iframe embeds with custom `<title>`, favicon, and Open Graph tags.
    - **SSRF-Protected Frame, Health & Metadata Probes:** `/api/v1/links/frame-check` (`X-Frame-Options` & CSP `frame-ancestors`), `checkUrlHealth` (`healthy`, `redirect`, `broken`, `timeout` + latency), and `/api/v1/links/metadata-preview` strictly block `localhost`, RFC1918, CGNAT, link-local/cloud metadata (`169.254.169.254`), IPv6 ULA, and DNS-rebinding redirects.
-7. **Admin Productivity (`Cmd+K`, Editorial Ordering, Backup Preview & Portfolio Sync):**
+7. **Admin Productivity (`Cmd+K`, Editorial Ordering & Backup Preview):**
    - Global `Cmd+K` / `Ctrl+K` command palette, Category Manager (`CRUD`, visibility toggles, mandatory reassignment on delete, protected system slugs), drag/keyboard editorial `sort_order` controls (`POST /api/v1/links/reorder`), multi-select bulk actions, and per-link click + `click_events` reset.
    - Branded SVG & `1024×1024px` PNG QR Code Studio with Level `H` error correction, optional centered `</> CA` badge, and `?ref=` campaign attribution chips.
-   - Non-destructive JSON Backup & Restore (`GET` / `POST /api/v1/links/backup`) omitting `passwordHash`, `clicksCount`, `click_events`, `site_settings`, and category definitions—with per-slug `dryRun` diffs (`toCreate`, `toUpdate`, `toSkip`, `toError`, `overwrittenFields`) and SSRF-safe owner-only Portfolio `Preview Sync` (`POST /api/v1/links/sync-preview`).
+   - Non-destructive JSON Backup & Restore (`GET` / `POST /api/v1/links/backup`) omitting `passwordHash`, `clicksCount`, `click_events`, `site_settings`, and category definitions—with per-slug `dryRun` diffs (`toCreate`, `toUpdate`, `toSkip`, `toError`, `overwrittenFields`).
 8. **`O(1)` Roundtrip `db.batch` Analytics 3.0:**
    - Single-roundtrip SQLite `COUNT`, `SUM`, and `GROUP BY` queries compute `totalClicksInRange`, `previousPeriodClicks`, `deltaPercentage`, `90d` activity heatmap, `24h` UTC hourly distribution, Top 10 Cities, Countries, Categories, Devices, OS, Browsers, Referrers, `?ref=` campaigns, HUB block CTR, Top Links, latest 25 zero-PII Live Clicks Stream events, and UTF-8 CSV export.
 9. **Single-Owner GitHub OAuth & Hardened PIN Security:**
@@ -210,7 +210,7 @@ Comprehensive architecture and specification documents live in [`docs/`](docs/):
 - [docs/03-data-model-and-invariants.md](docs/03-data-model-and-invariants.md) — Turso/SQLite schema, ERD (`site_settings`, `links`, `click_events`, `pin_attempts`), JSON contracts, and keyset cursor SQL.
 - [docs/04-api-and-redirect-engine.md](docs/04-api-and-redirect-engine.md) — Slug normalization, `GET /[slug]` resolution state machine, Smart Routing, Rich HUB blocks, and `/api/v1/*` contracts.
 - [docs/05-security-and-operations.md](docs/05-security-and-operations.md) — Single-owner GitHub OAuth lock, zero-API-key policy, SSRF outbound guards, `scrypt` + HMAC PIN cookies, and QA runbook.
-- [docs/06-portfolio-integration-contract.md](docs/06-portfolio-integration-contract.md) — Static `links-manifest.json` (`1.0`) schema, SSRF/allowlist rules, and owner-only non-destructive Preview Sync contract.
+- [docs/decisions/0001-premium-visual-redesign.md](docs/decisions/0001-premium-visual-redesign.md) — Compact neutral HUB shortlink card architecture and art direction ADR.
 - [docs/decisions/stack-versions.md](docs/decisions/stack-versions.md) — Pinned runtime and dependency version ADR.
 
 ---

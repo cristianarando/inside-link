@@ -12,9 +12,3 @@ export function getPublicCanonicalBaseUrl(): string {
     process.env.NEXT_PUBLIC_CANONICAL_URL || "https://links.cristianarando.dev"
   ).replace(/\/+$/, "");
 }
-
-export function getPublicPortfolioBaseUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_PORTFOLIO_URL || "https://cristianarando.dev"
-  ).replace(/\/+$/, "");
-}

@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { BackupStudioSection } from "@/components/admin/settings/backup-studio-section";
 import { LiveMiniPreview } from "@/components/admin/settings/live-mini-preview";
-import { PortfolioSyncSection } from "@/components/admin/settings/portfolio-sync-section";
 import { ProfileEditorSection } from "@/components/admin/settings/profile-editor-section";
 import { ThemeStudioSection } from "@/components/admin/settings/theme-studio-section";
 import { Button } from "@/components/ui/primitives";
@@ -284,12 +283,6 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
         >
           Backup &amp; Restore
         </a>
-        <a
-          href="#portfolio-sync"
-          className="rounded-lg border border-zinc-800 bg-[var(--il-card)] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-[rgba(var(--il-accent-rgb),0.45)] hover:text-white"
-        >
-          Portfolio Sync
-        </a>
       </nav>
 
       {/* Feedback Banner */}
@@ -383,8 +376,6 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
           />
 
           <BackupStudioSection />
-
-          <PortfolioSyncSection />
         </div>
 
         <aside className="lg:sticky lg:top-20 lg:col-span-5">

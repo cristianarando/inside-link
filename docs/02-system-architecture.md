@@ -114,7 +114,7 @@ flowchart TD
         ResSvc["resolution.service.ts\nState Machine: DIRECT, Smart Route, HUB,\nPIN, Scheduled, Expired Fallback & Cloak"]
         SettingsSvc["settings.service.ts\nGlobal Profile, Theme Studio & Layout"]
         AnalyticsSvc["analytics.service.ts\ndb.batch() KPIs, 90d Heatmap, 24h UTC,\nTop Cities, HUB CTR & Live Stream"]
-        ScannerSvc["metadata.service.ts & github-repo.service.ts\nSSRF Guard, Magic Fill, Frame Check,\nHealth Probe & GitHub Card Cache"]
+        ScannerSvc["metadata.service.ts\nSSRF Guard, Magic Fill,\nFrame Check & Health Probe"]
         CryptoMod["crypto/pin.ts, pin-token.ts & rate-limit.ts\nscrypt, HMAC Unlock Cookie & Atomic Limiter"]
     end
 

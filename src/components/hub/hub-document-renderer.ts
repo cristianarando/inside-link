@@ -14,7 +14,6 @@ import {
 } from "@/lib/themes";
 import type { LinkDTO } from "@/lib/types/link-dto";
 import type { HubLinkItem } from "@/lib/validations/link.schema";
-import type { GitHubRepoPreview } from "@/server/services/github-repo.service";
 import {
   buildUnifiedGalleryItems,
   isSafeHttpUrl,
@@ -41,7 +40,6 @@ function getCanonicalHostLabel(): string {
 
 export interface HubDocumentRenderOptions {
   themeTokens?: ResolvedThemeTokens;
-  repoPreviews?: Record<string, GitHubRepoPreview>;
   categoryLabel?: string;
   previewMode?: boolean;
   extraHeadHtml?: string;
