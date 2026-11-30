@@ -15,9 +15,11 @@ import {
 import { Button, ConfirmDialog, Skeleton } from "@/components/ui/primitives";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
+import { formatCategoryFallbackLabel } from "@/lib/categories";
 import { getCanonicalHost } from "@/lib/env";
 import type {
   BulkLinkAction,
+  CategoryDTO,
   LinkCategory,
   LinkDTO,
   LinkStatusFilter,
@@ -25,14 +27,15 @@ import type {
 } from "@/lib/types/link-dto";
 import { AdminToolbar } from "./admin-toolbar";
 import { AnalyticsDrawer } from "./analytics-drawer";
+import { CategoryManagerModal } from "./category-manager-modal";
 import { LinkCard } from "./link-card";
 import { LinkFormModal } from "./link-form-modal";
 import { QrCodeModal } from "./qr-modal";
 
 export function sortLinksByKeyset(items: LinkDTO[]): LinkDTO[] {
   return [...items].sort((a, b) => {
-    if (a.isPinned !== b.isPinned) {
-      return a.isPinned ? -1 : 1;
+    if (a.sortOrder !== b.sortOrder) {
+      return a.sortOrder - b.sortOrder;
     }
     return b.id.localeCompare(a.id);
   });
@@ -40,17 +43,23 @@ export function sortLinksByKeyset(items: LinkDTO[]): LinkDTO[] {
 
 export interface InfiniteLinkGridProps {
   initialPage: PaginatedResult<LinkDTO>;
+  initialCategories?: CategoryDTO[];
   onOpenQr?: (link: LinkDTO) => void;
   onOpenAnalytics?: (link: LinkDTO) => void;
 }
 
 export function InfiniteLinkGrid({
   initialPage,
+  initialCategories = [],
   onOpenQr,
   onOpenAnalytics,
 }: InfiniteLinkGridProps) {
   const canonicalHost = getCanonicalHost();
   const [items, setItems] = useState<LinkDTO[]>(initialPage.items);
+  const [categories, setCategories] =
+    useState<CategoryDTO[]>(initialCategories);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [bulkCategoryTarget, setBulkCategoryTarget] = useState<string>("");
   const [nextCursor, setNextCursor] = useState<string | null>(
     initialPage.nextCursor,
   );
@@ -531,16 +540,66 @@ export function InfiniteLinkGrid({
     }
   };
 
-  const handleBulkAction = async (action: BulkLinkAction) => {
+  const handleMoveLinkOrder = async (link: LinkDTO, direction: -1 | 1) => {
+    const idx = items.findIndex((item) => item.id === link.id);
+    const target = idx + direction;
+    if (idx === -1 || target < 0 || target >= items.length) return;
+
+    const previous = items;
+    const reordered = [...items];
+    const current = reordered[idx]!;
+    reordered[idx] = reordered[target]!;
+    reordered[target] = current;
+    setItems(reordered);
+
+    try {
+      const res = await fetch("/api/v1/links/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderedIds: reordered.map((l) => l.id) }),
+      });
+      const json = (await res.json()) as {
+        data?: LinkDTO[];
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setItems(previous);
+        showToast(json.error?.message || "Could not reorder links.");
+        return;
+      }
+      const updatedMap = new Map(json.data.map((l) => [l.id, l]));
+      setItems((curr) =>
+        sortLinksByKeyset(curr.map((item) => updatedMap.get(item.id) ?? item)),
+      );
+      showToast(`Updated editorial order for /${link.slug}`);
+    } catch {
+      setItems(previous);
+      showToast("Network error while reordering links.");
+    }
+  };
+
+  const handleBulkAction = async (
+    action: BulkLinkAction,
+    extraCategory?: string,
+  ) => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
 
     setIsBulkRunning(true);
     try {
+      const payload: Record<string, unknown> = { ids, action };
+      if (action === "setCategory") {
+        payload.category =
+          extraCategory ||
+          bulkCategoryTarget ||
+          categories[0]?.slug ||
+          "project";
+      }
+
       const res = await fetch("/api/v1/links/bulk", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids, action }),
+        body: JSON.stringify(payload),
       });
 
       const body = (await res.json()) as {
@@ -567,6 +626,16 @@ export function InfiniteLinkGrid({
         showToast(
           `${body.data.affectedCount} link(s) ${nextActive ? "activated" : "paused"}.`,
         );
+      } else if (action === "setCategory" && payload.category) {
+        const nextCat = String(payload.category);
+        setItems((prev) =>
+          prev.map((item) =>
+            idSet.has(item.id) ? { ...item, category: nextCat } : item,
+          ),
+        );
+        showToast(
+          `Moved ${body.data.affectedCount} link(s) to ${formatCategoryFallbackLabel(nextCat)}.`,
+        );
       }
       setSelectedIds(new Set());
     } catch {
@@ -591,6 +660,8 @@ export function InfiniteLinkGrid({
     }
   };
 
+  const categoryLabelMap = new Map(categories.map((c) => [c.slug, c.label]));
+
   return (
     <div className="space-y-5 pb-20">
       {toastMessage && (
@@ -610,6 +681,8 @@ export function InfiniteLinkGrid({
         onCategoryChange={setSelectedCategory}
         selectedStatus={selectedStatus}
         onStatusChange={setSelectedStatus}
+        categories={categories}
+        onManageCategoriesClick={() => setCategoryModalOpen(true)}
         searchInputRef={searchInputRef}
         onCreateClick={() => {
           setEditingLink(null);
@@ -652,11 +725,17 @@ export function InfiniteLinkGrid({
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((link) => (
+            {items.map((link, index) => (
               <LinkCard
                 key={link.id}
                 link={link}
+                categoryLabel={categoryLabelMap.get(link.category)}
                 selected={selectedIds.has(link.id)}
+                canMoveUp={index > 0}
+                canMoveDown={index < items.length - 1}
+                onMoveOrder={(target, dir) =>
+                  void handleMoveLinkOrder(target, dir)
+                }
                 onToggleSelect={handleToggleSelect}
                 onEdit={(target) => {
                   setEditingLink(target);
@@ -765,6 +844,35 @@ export function InfiniteLinkGrid({
               )}
               Health Check
             </Button>
+            {categories.length > 0 && (
+              <div className="flex items-center gap-1">
+                <select
+                  aria-label="Bulk target category"
+                  value={bulkCategoryTarget || categories[0]?.slug || "project"}
+                  onChange={(e) => setBulkCategoryTarget(e.target.value)}
+                  className="h-8 rounded-lg border border-zinc-700 bg-[#09090b] px-2 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.slug} value={cat.slug}>
+                      {cat.label}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={isBulkRunning}
+                  onClick={() =>
+                    void handleBulkAction(
+                      "setCategory",
+                      bulkCategoryTarget || categories[0]?.slug || "project",
+                    )
+                  }
+                >
+                  Move
+                </Button>
+              </div>
+            )}
             <Button
               size="sm"
               variant="danger"
@@ -782,11 +890,22 @@ export function InfiniteLinkGrid({
         open={modalOpen}
         initialLink={editingLink}
         duplicateFrom={duplicatingLink}
+        categories={categories}
         onClose={() => {
           setModalOpen(false);
           setDuplicatingLink(null);
         }}
         onSaved={handleSaved}
+      />
+
+      <CategoryManagerModal
+        open={categoryModalOpen}
+        categories={categories}
+        onClose={() => setCategoryModalOpen(false)}
+        onUpdated={(next) => {
+          setCategories(next);
+          void refreshFirstPage();
+        }}
       />
 
       <ConfirmDialog

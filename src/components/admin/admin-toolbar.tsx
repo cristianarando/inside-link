@@ -1,9 +1,22 @@
 "use client";
 
 import React from "react";
-import { Activity, CheckSquare, Loader2, Plus, Search, X } from "lucide-react";
+import {
+  Activity,
+  CheckSquare,
+  FolderCog,
+  Loader2,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/primitives";
-import type { LinkCategory, LinkStatusFilter } from "@/lib/types/link-dto";
+import { SEEDED_CATEGORIES } from "@/lib/categories";
+import type {
+  CategoryDTO,
+  LinkCategory,
+  LinkStatusFilter,
+} from "@/lib/types/link-dto";
 import { cn } from "@/lib/utils";
 
 export interface AdminToolbarProps {
@@ -13,6 +26,8 @@ export interface AdminToolbarProps {
   onCategoryChange: (cat: LinkCategory | "all") => void;
   selectedStatus: LinkStatusFilter;
   onStatusChange: (status: LinkStatusFilter) => void;
+  categories?: CategoryDTO[];
+  onManageCategoriesClick?: () => void;
   onCreateClick: () => void;
   onRunHealthScan?: () => void;
   isHealthScanning?: boolean;
@@ -21,15 +36,6 @@ export interface AdminToolbarProps {
   totalLoadedCount: number;
   searchInputRef?: React.RefObject<HTMLInputElement | null>;
 }
-
-const CATEGORIES: Array<{ id: LinkCategory | "all"; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "project", label: "Projects" },
-  { id: "social", label: "Social" },
-  { id: "resource", label: "Resources" },
-  { id: "personal", label: "Personal" },
-  { id: "temporary", label: "Temporary" },
-];
 
 const STATUSES: Array<{ id: LinkStatusFilter; label: string }> = [
   { id: "all", label: "All" },
@@ -46,6 +52,8 @@ export function AdminToolbar({
   onCategoryChange,
   selectedStatus,
   onStatusChange,
+  categories,
+  onManageCategoriesClick,
   onCreateClick,
   onRunHealthScan,
   isHealthScanning = false,
@@ -54,6 +62,22 @@ export function AdminToolbar({
   totalLoadedCount,
   searchInputRef,
 }: AdminToolbarProps) {
+  const categoryOptions: Array<{
+    slug: string;
+    label: string;
+    isVisible?: boolean;
+  }> =
+    categories && categories.length > 0
+      ? categories.map((c) => ({
+          slug: c.slug,
+          label: c.label,
+          isVisible: c.isVisible,
+        }))
+      : SEEDED_CATEGORIES.map((c) => ({
+          slug: c.slug,
+          label: c.label,
+          isVisible: c.isVisible,
+        }));
   return (
     <div className="obsidian-surface space-y-3 rounded-2xl border border-zinc-800/80 p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -138,21 +162,46 @@ export function AdminToolbar({
 
       <div className="flex flex-col gap-2 border-t border-zinc-800/70 pt-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
-          {CATEGORIES.map((cat) => (
+          <button
+            type="button"
+            onClick={() => onCategoryChange("all")}
+            className={cn(
+              "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
+              selectedCategory === "all"
+                ? "bg-emerald-500 font-semibold text-zinc-950"
+                : "bg-[#09090b]/80 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200",
+            )}
+          >
+            All
+          </button>
+          {categoryOptions.map((cat) => (
             <button
-              key={cat.id}
+              key={cat.slug}
               type="button"
-              onClick={() => onCategoryChange(cat.id)}
+              onClick={() => onCategoryChange(cat.slug)}
               className={cn(
                 "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
-                selectedCategory === cat.id
+                selectedCategory === cat.slug
                   ? "bg-emerald-500 font-semibold text-zinc-950"
                   : "bg-[#09090b]/80 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200",
+                cat.isVisible === false && selectedCategory !== cat.slug
+                  ? "opacity-60"
+                  : "",
               )}
             >
               {cat.label}
             </button>
           ))}
+          {onManageCategoriesClick && (
+            <button
+              type="button"
+              onClick={onManageCategoriesClick}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-dashed border-zinc-700 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-emerald-500/50 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+            >
+              <FolderCog className="h-3 w-3" />
+              Categories
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

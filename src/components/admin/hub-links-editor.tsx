@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -11,6 +11,7 @@ import {
   Link2,
   Music,
   Plus,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { BrandYouTubeSvg, ICON_OPTIONS } from "@/components/ui/icons";
@@ -25,6 +26,12 @@ import {
   parseSpotifyEmbed,
   parseYouTubeEmbed,
 } from "@/lib/embed-parsers";
+import {
+  buildHubBlocksFromTemplate,
+  HUB_TEMPLATES,
+  makeHubBlockId,
+  type HubTemplateId,
+} from "@/lib/hub-templates";
 import {
   CALLOUT_TONES,
   HUB_BLOCK_KINDS,
@@ -85,16 +92,11 @@ const KIND_META: Record<
   },
 };
 
-function makeBlockId(prefix = "hub"): string {
-  const rand = Math.random().toString(36).slice(2, 6);
-  return `${prefix}-${Date.now().toString(36).slice(-6)}-${rand}`.slice(0, 32);
-}
-
 function createEmptyBlock(kind: HubBlockKind): HubLinkItem {
   const meta = KIND_META[kind];
   if (kind === "code") {
     return {
-      id: makeBlockId("code"),
+      id: makeHubBlockId("code"),
       kind,
       label: "Quickstart Command",
       sublabel: null,
@@ -106,7 +108,7 @@ function createEmptyBlock(kind: HubBlockKind): HubLinkItem {
   }
   if (kind === "callout") {
     return {
-      id: makeBlockId("note"),
+      id: makeHubBlockId("note"),
       kind,
       label: "Heads up",
       sublabel: "Important release note or announcement.",
@@ -116,7 +118,7 @@ function createEmptyBlock(kind: HubBlockKind): HubLinkItem {
     };
   }
   return {
-    id: makeBlockId("hub"),
+    id: makeHubBlockId("hub"),
     kind,
     label: "",
     sublabel: null,
@@ -145,6 +147,27 @@ function renderKindIcon(kind: HubBlockKind) {
 }
 
 export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
+  const [selectedTemplate, setSelectedTemplate] =
+    useState<HubTemplateId>("project-showcase");
+  const [templateHasDemo, setTemplateHasDemo] = useState(true);
+  const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
+
+  const applyTemplateNow = () => {
+    const blocks = buildHubBlocksFromTemplate(selectedTemplate, {
+      hasLiveDemo: templateHasDemo,
+    });
+    onChange(blocks);
+    setConfirmReplaceOpen(false);
+  };
+
+  const handleApplyTemplateClick = () => {
+    if (items.length > 0) {
+      setConfirmReplaceOpen(true);
+    } else {
+      applyTemplateNow();
+    }
+  };
+
   const handleAdd = (kind: HubBlockKind = "button") => {
     if (items.length >= 12) return;
     onChange([...items, createEmptyBlock(kind)]);
@@ -203,7 +226,7 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
     if (!source) return;
     const clone: HubLinkItem = {
       ...source,
-      id: makeBlockId("hub"),
+      id: makeHubBlockId("hub"),
       label: `${source.label} (Copy)`.slice(0, 80),
     };
     const next = [...items];
@@ -218,6 +241,84 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
 
   return (
     <div className="space-y-3 rounded-xl border border-zinc-800/90 bg-[#111114]/70 p-3.5">
+      {/* Reusable Editorial HUB Templates */}
+      <div className="space-y-2 rounded-xl border border-zinc-800/80 bg-[#09090b]/80 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
+            <Sparkles className="h-3 w-3 text-emerald-400" />
+            Editorial HUB Preset Templates
+          </span>
+          {selectedTemplate === "project-showcase" && (
+            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-300">
+              <input
+                type="checkbox"
+                checked={templateHasDemo}
+                onChange={(e) => setTemplateHasDemo(e.target.checked)}
+                className="accent-emerald-500"
+              />
+              Verified live demo URL
+            </label>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <select
+            value={selectedTemplate}
+            onChange={(e) => {
+              setSelectedTemplate(e.target.value as HubTemplateId);
+              setConfirmReplaceOpen(false);
+            }}
+            aria-label="Select HUB template preset"
+            className="h-8 flex-1 rounded-lg border border-zinc-800 bg-[#111114] px-2.5 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+          >
+            {HUB_TEMPLATES.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.label}
+              </option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={handleApplyTemplateClick}
+          >
+            Fill From Template
+          </Button>
+        </div>
+
+        <p className="text-[11px] text-zinc-500">
+          {HUB_TEMPLATES.find((t) => t.id === selectedTemplate)?.description}
+        </p>
+
+        {confirmReplaceOpen && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3 py-2 text-[11px] text-amber-200">
+            <span>
+              Replace current {items.length} block(s) with preset blocks?
+              (Existing block IDs will be replaced.)
+            </span>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmReplaceOpen(false)}
+              >
+                Keep Current
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={applyTemplateNow}
+              >
+                Apply Preset
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-medium text-zinc-300">
           Rich HUB Blocks ({items.length}/12 · minimum 1)
@@ -260,11 +361,17 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
               className="space-y-2.5 rounded-xl border border-zinc-800 bg-[#09090b]/85 p-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/70 pb-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={meta.badgeVariant}>
                     {renderKindIcon(kind)}
                     {meta.label}
                   </Badge>
+                  <code
+                    title="Stable tracking sub-link ID (preserved across edits)"
+                    className="rounded bg-[#111114] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500"
+                  >
+                    #{item.id}
+                  </code>
                   <select
                     value={kind}
                     onChange={(e) =>

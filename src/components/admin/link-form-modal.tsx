@@ -20,6 +20,7 @@ import {
   Trash2,
   Wand2,
 } from "lucide-react";
+import { HubBlockRenderer } from "@/components/hub/hub-landing-view";
 import {
   Badge,
   Button,
@@ -28,7 +29,12 @@ import {
   Switch,
 } from "@/components/ui/primitives";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import {
+  formatCategoryFallbackLabel,
+  SEEDED_CATEGORIES,
+} from "@/lib/categories";
 import { getCanonicalHost } from "@/lib/env";
+import { cloneHubBlocksWithFreshIds } from "@/lib/hub-templates";
 import {
   ROUTING_DEVICES,
   ROUTING_OS_LIST,
@@ -48,6 +54,7 @@ import {
   type ThemePresetId,
 } from "@/lib/themes";
 import type {
+  CategoryDTO,
   LinkCategory,
   LinkDTO,
   LinkType,
@@ -67,6 +74,7 @@ export interface LinkFormModalProps {
   open: boolean;
   initialLink?: LinkDTO | null;
   duplicateFrom?: LinkDTO | null;
+  categories?: CategoryDTO[];
   onClose: () => void;
   onSaved: (saved: LinkDTO, isEdit: boolean) => void;
 }
@@ -179,6 +187,7 @@ export function LinkFormModal({
   open,
   initialLink,
   duplicateFrom,
+  categories,
   onClose,
   onSaved,
 }: LinkFormModalProps) {
@@ -192,7 +201,7 @@ export function LinkFormModal({
   const [type, setType] = useState<LinkType>("DIRECT");
   const [destinationUrl, setDestinationUrl] = useState("");
   const [redirectStatus, setRedirectStatus] = useState<RedirectStatusCode>(307);
-  const [forwardQueryParams, setForwardQueryParams] = useState(true);
+  const [forwardQueryParams, setForwardQueryParams] = useState(false);
   const [hubLinks, setHubLinks] = useState<HubLinkItem[]>(DEFAULT_HUB_ITEMS);
   const [category, setCategory] = useState<LinkCategory>("project");
   const [tagsText, setTagsText] = useState("");
@@ -200,6 +209,12 @@ export function LinkFormModal({
   const [isActive, setIsActive] = useState(true);
   const [isPublic, setIsPublic] = useState(false);
   const [isPinned, setIsPinned] = useState(false);
+  const [sortOrderInput, setSortOrderInput] = useState<string>("0");
+  const [isNoindex, setIsNoindex] = useState(false);
+  const [hubPreviewOpen, setHubPreviewOpen] = useState(false);
+  const [hubPreviewDevice, setHubPreviewDevice] = useState<
+    "mobile" | "desktop"
+  >("mobile");
   const [pinInput, setPinInput] = useState("");
   const [clearExistingPin, setClearExistingPin] = useState(false);
 
@@ -279,12 +294,9 @@ export function LinkFormModal({
       setForwardQueryParams(sourceLink.forwardQueryParams);
       setHubLinks(
         sourceLink.hubLinks && sourceLink.hubLinks.length > 0
-          ? sourceLink.hubLinks.map((item, idx) => ({
-              ...item,
-              id: isDuplicate
-                ? `hub-${idx + 1}-${Date.now().toString(36)}`
-                : item.id,
-            }))
+          ? isDuplicate
+            ? cloneHubBlocksWithFreshIds(sourceLink.hubLinks)
+            : sourceLink.hubLinks
           : DEFAULT_HUB_ITEMS,
       );
       setCategory(sourceLink.category);
@@ -293,6 +305,8 @@ export function LinkFormModal({
       setIsActive(sourceLink.isActive);
       setIsPublic(sourceLink.isPublic);
       setIsPinned(isDuplicate ? false : sourceLink.isPinned);
+      setSortOrderInput(isDuplicate ? "0" : String(sourceLink.sortOrder ?? 0));
+      setIsNoindex(Boolean(sourceLink.isNoindex));
 
       const hasSchedule = Boolean(
         sourceLink.startsAt ||
@@ -337,7 +351,7 @@ export function LinkFormModal({
       setType("DIRECT");
       setDestinationUrl("");
       setRedirectStatus(307);
-      setForwardQueryParams(true);
+      setForwardQueryParams(false);
       setHubLinks(DEFAULT_HUB_ITEMS);
       setCategory("project");
       setTagsText("");
@@ -345,6 +359,9 @@ export function LinkFormModal({
       setIsActive(true);
       setIsPublic(false);
       setIsPinned(false);
+      setSortOrderInput("0");
+      setIsNoindex(false);
+      setHubPreviewOpen(false);
       setScheduleOpen(false);
       setStartsAtInput("");
       setExpiresAtInput("");
@@ -619,8 +636,7 @@ export function LinkFormModal({
     buildThemeOverride() ?? undefined,
   );
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitLink = async (overridePublic?: boolean) => {
     if (slugStatus.state === "blocked") return;
 
     setIsSubmitting(true);
@@ -636,6 +652,10 @@ export function LinkFormModal({
       const sanitizedRules =
         type === "DIRECT" ? sanitizeRoutingDrafts(routingRules) : [];
 
+      const parsedSortOrder = Number.parseInt(sortOrderInput.trim(), 10);
+      const effectivePublic =
+        overridePublic !== undefined ? overridePublic : isPublic;
+
       const payload: Record<string, unknown> = {
         slug: slugInput.trim() ? normalizeSlug(slugInput) : undefined,
         title: title.trim(),
@@ -649,8 +669,10 @@ export function LinkFormModal({
         tags,
         icon,
         isActive,
-        isPublic,
+        isPublic: effectivePublic,
         isPinned,
+        sortOrder: Number.isFinite(parsedSortOrder) ? parsedSortOrder : 0,
+        isNoindex: type === "HUB" ? isNoindex : false,
         ogMode,
         ogImageUrl: ogMode === "custom" ? ogImageUrl.trim() || null : null,
         startsAt: startsAtInput ? new Date(startsAtInput).toISOString() : null,
@@ -705,6 +727,22 @@ export function LinkFormModal({
       setIsSubmitting(false);
     }
   };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitLink();
+  };
+
+  const categoryChoices: Array<{ slug: string; label: string }> =
+    categories && categories.length > 0
+      ? categories.map((c) => ({ slug: c.slug, label: c.label }))
+      : SEEDED_CATEGORIES.map((c) => ({ slug: c.slug, label: c.label }));
+  if (category && !categoryChoices.some((c) => c.slug === category)) {
+    categoryChoices.push({
+      slug: category,
+      label: formatCategoryFallbackLabel(category),
+    });
+  }
 
   const modalTitle = isEdit
     ? `Edit /${initialLink?.slug}`
@@ -802,13 +840,14 @@ export function LinkFormModal({
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as LinkCategory)}
+              aria-label="Category"
               className="mt-1 w-full rounded-xl border border-zinc-800 bg-[#111114] px-3 py-2 text-sm text-zinc-100 focus:border-emerald-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
             >
-              <option value="project">Projects</option>
-              <option value="social">Social</option>
-              <option value="resource">Resources / Docs</option>
-              <option value="personal">Personal</option>
-              <option value="temporary">Temporary</option>
+              {categoryChoices.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -932,7 +971,100 @@ export function LinkFormModal({
             </div>
           </div>
         ) : (
-          <HubLinksEditor items={hubLinks} onChange={setHubLinks} />
+          <div className="space-y-3">
+            <HubLinksEditor items={hubLinks} onChange={setHubLinks} />
+
+            {/* Live HUB Preview (Mobile 375px | Desktop) */}
+            <div className="rounded-xl border border-zinc-800/90 bg-[#111114]/60">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                <button
+                  type="button"
+                  onClick={() => setHubPreviewOpen((prev) => !prev)}
+                  aria-expanded={hubPreviewOpen}
+                  className="flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-200 hover:text-white"
+                >
+                  {hubPreviewOpen ? (
+                    <ChevronDown className="h-4 w-4 text-zinc-400" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-zinc-400" />
+                  )}
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+                  Live HUB Preview
+                </button>
+
+                {hubPreviewOpen && (
+                  <div className="inline-flex rounded-lg border border-zinc-800 bg-[#09090b] p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setHubPreviewDevice("mobile")}
+                      className={`cursor-pointer rounded-md px-2 py-1 ${
+                        hubPreviewDevice === "mobile"
+                          ? "bg-zinc-800 text-white"
+                          : "text-zinc-400"
+                      }`}
+                    >
+                      Mobile (375px)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHubPreviewDevice("desktop")}
+                      className={`cursor-pointer rounded-md px-2 py-1 ${
+                        hubPreviewDevice === "desktop"
+                          ? "bg-zinc-800 text-white"
+                          : "text-zinc-400"
+                      }`}
+                    >
+                      Desktop
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {hubPreviewOpen && (
+                <div className="border-t border-zinc-800/80 p-3.5">
+                  <div
+                    className={`mx-auto rounded-2xl border border-zinc-800 p-4 ${
+                      hubPreviewDevice === "mobile"
+                        ? "max-w-[375px]"
+                        : "max-w-lg"
+                    }`}
+                    style={{
+                      backgroundColor: previewThemeTokens.canvasHex,
+                      backgroundImage: `radial-gradient(ellipse 80% 45% at 50% -10%, rgba(${previewThemeTokens.accentRgb}, ${previewThemeTokens.glowAlpha}), transparent 70%)`,
+                    }}
+                  >
+                    <span
+                      className="inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider"
+                      style={{
+                        borderColor: `rgba(${previewThemeTokens.accentRgb}, 0.35)`,
+                        backgroundColor: `rgba(${previewThemeTokens.accentRgb}, 0.1)`,
+                        color: previewThemeTokens.accentMutedHex,
+                      }}
+                    >
+                      {formatCategoryFallbackLabel(category)} · HUB
+                    </span>
+                    <h4 className="mt-2.5 text-lg font-semibold text-white">
+                      {title.trim() || "Untitled HUB"}
+                    </h4>
+                    {description.trim() && (
+                      <p className="mt-1 text-xs text-zinc-400">
+                        {description.trim()}
+                      </p>
+                    )}
+                    <div className="mt-4 flex flex-col gap-2">
+                      {hubLinks.map((block) => (
+                        <HubBlockRenderer
+                          key={block.id}
+                          item={block}
+                          onSubLinkClick={() => undefined}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1064,31 +1196,75 @@ export function LinkFormModal({
           <IconPicker value={icon} onChange={setIcon} />
         </div>
 
-        <div className="grid grid-cols-1 gap-2 rounded-xl border border-zinc-800/80 bg-[#111114]/60 p-3 sm:grid-cols-3">
-          <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
-            <span>Active Link</span>
-            <Switch
-              checked={isActive}
-              onCheckedChange={setIsActive}
-              ariaLabel="Active link"
-            />
-          </label>
-          <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
-            <span>Public Directory (/)</span>
-            <Switch
-              checked={isPublic}
-              onCheckedChange={setIsPublic}
-              ariaLabel="Visible on public directory"
-            />
-          </label>
-          <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
-            <span>Pin to top</span>
-            <Switch
-              checked={isPinned}
-              onCheckedChange={setIsPinned}
-              ariaLabel="Pin link to top"
-            />
-          </label>
+        <div className="space-y-3 rounded-xl border border-zinc-800/80 bg-[#111114]/60 p-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
+              <span>Active Link</span>
+              <Switch
+                checked={isActive}
+                onCheckedChange={setIsActive}
+                ariaLabel="Active link"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
+              <span>Public Directory (/)</span>
+              <Switch
+                checked={isPublic}
+                onCheckedChange={setIsPublic}
+                ariaLabel="Visible on public directory"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-xs text-zinc-300">
+              <span>Featured Spotlight</span>
+              <Switch
+                checked={isPinned}
+                onCheckedChange={setIsPinned}
+                ariaLabel="Featured visual spotlight"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 border-t border-zinc-800/70 pt-2.5 sm:grid-cols-2">
+            <div>
+              <label className="text-[11px] font-medium text-zinc-300">
+                Editorial Sort Order (lower appears first)
+              </label>
+              <Input
+                type="number"
+                value={sortOrderInput}
+                onChange={(e) => setSortOrderInput(e.target.value)}
+                aria-label="Editorial sort order"
+                className="mt-1 font-mono text-xs"
+              />
+            </div>
+
+            {type === "HUB" && (
+              <label className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[#09090b]/70 px-3 py-2 text-xs text-zinc-300">
+                <div>
+                  <span className="block font-medium">
+                    Search Engine noindex
+                  </span>
+                  <span className="text-[10px] text-zinc-500">
+                    Omit public HUB from sitemap &amp; search indexing
+                  </span>
+                </div>
+                <Switch
+                  checked={isNoindex}
+                  onCheckedChange={setIsNoindex}
+                  ariaLabel="Exclude HUB from search indexing"
+                />
+              </label>
+            )}
+          </div>
+
+          <p className="text-[11px] text-zinc-400">
+            <strong className="text-zinc-200">
+              {isPublic ? "Public" : "Unlisted"}:
+            </strong>{" "}
+            {isPublic
+              ? "Appears in the / directory and public HUB sitemap."
+              : "Hidden from / and sitemap, but directly resolving /slug still works — add an Access PIN below to make it private."}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1709,10 +1885,20 @@ export function LinkFormModal({
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 border-t border-zinc-800/80 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-800/80 pt-4">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
+          {type === "HUB" && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={isSubmitting || slugStatus.state === "blocked"}
+              onClick={() => void submitLink(false)}
+            >
+              Save as Unlisted Draft
+            </Button>
+          )}
           <Button
             type="submit"
             disabled={isSubmitting || slugStatus.state === "blocked"}

@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import {
   Activity,
+  ArrowDown,
+  ArrowUp,
   BarChart3,
   CalendarClock,
   Check,
@@ -10,6 +12,7 @@ import {
   Copy,
   CopyPlus,
   ExternalLink,
+  EyeOff,
   GitBranch,
   Globe,
   Layers,
@@ -23,13 +26,18 @@ import {
 } from "lucide-react";
 import { LinkIcon } from "@/components/ui/icons";
 import { Badge, Switch } from "@/components/ui/primitives";
+import { formatCategoryFallbackLabel } from "@/lib/categories";
 import { getCanonicalHost } from "@/lib/env";
 import type { LinkDTO } from "@/lib/types/link-dto";
 import { cn, formatShortDate } from "@/lib/utils";
 
 export interface LinkCardProps {
   link: LinkDTO;
+  categoryLabel?: string;
   selected?: boolean;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  onMoveOrder?: (link: LinkDTO, direction: -1 | 1) => void;
   onToggleSelect?: (link: LinkDTO) => void;
   onEdit: (link: LinkDTO) => void;
   onDuplicate?: (link: LinkDTO) => void;
@@ -42,14 +50,6 @@ export interface LinkCardProps {
   onOpenQr?: (link: LinkDTO) => void;
   onOpenAnalytics?: (link: LinkDTO) => void;
 }
-
-const CATEGORY_LABELS: Record<LinkDTO["category"], string> = {
-  project: "Project",
-  social: "Social",
-  resource: "Resource",
-  personal: "Personal",
-  temporary: "Temporary",
-};
 
 function renderHealthBadge(link: LinkDTO) {
   if (!link.healthStatus) return null;
@@ -93,7 +93,11 @@ function renderHealthBadge(link: LinkDTO) {
 
 export function LinkCard({
   link,
+  categoryLabel,
   selected = false,
+  canMoveUp = false,
+  canMoveDown = false,
+  onMoveOrder,
   onToggleSelect,
   onEdit,
   onDuplicate,
@@ -105,6 +109,8 @@ export function LinkCard({
 }: LinkCardProps) {
   const [copied, setCopied] = useState(false);
   const canonicalHost = getCanonicalHost();
+  const resolvedCategoryLabel =
+    categoryLabel || formatCategoryFallbackLabel(link.category);
 
   const handleCopy = async () => {
     try {
@@ -225,14 +231,22 @@ export function LinkCard({
             <Badge variant="default">DIRECT {link.redirectStatus}</Badge>
           )}
 
-          <Badge variant="default">{CATEGORY_LABELS[link.category]}</Badge>
+          <Badge variant="default">{resolvedCategoryLabel}</Badge>
+          <Badge variant="default">#{link.sortOrder}</Badge>
 
-          {link.isPublic && (
+          {link.isPublic ? (
             <Badge variant="emerald">
               <Globe className="h-3 w-3" />
               Public /
             </Badge>
+          ) : (
+            <Badge variant="default">
+              <EyeOff className="h-3 w-3" />
+              Unlisted
+            </Badge>
           )}
+
+          {link.isNoindex && <Badge variant="amber">noindex</Badge>}
 
           {link.isPinned && (
             <Badge variant="amber">
@@ -325,6 +339,31 @@ export function LinkCard({
           </button>
 
           <div className="flex items-center gap-0.5">
+            {onMoveOrder && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onMoveOrder(link, -1)}
+                  disabled={!canMoveUp}
+                  title="Move earlier in editorial order"
+                  aria-label={`Move /${link.slug} up`}
+                  className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+                >
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onMoveOrder(link, 1)}
+                  disabled={!canMoveDown}
+                  title="Move later in editorial order"
+                  aria-label={`Move /${link.slug} down`}
+                  className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+                >
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               onClick={() => onToggleFlags(link, { isPinned: !link.isPinned })}

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   DatabaseBackup,
   Download,
@@ -13,6 +14,7 @@ import {
 import { Badge, Button } from "@/components/ui/primitives";
 import type {
   BackupConflictStrategy,
+  BackupSlugPreviewItem,
   ImportLinksBackupResult,
   LinksBackupPayload,
 } from "@/lib/types/link-dto";
@@ -67,11 +69,22 @@ export function BackupStudioSection() {
 
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [previewFilter, setPreviewFilter] = useState<
+    "all" | BackupSlugPreviewItem["operation"]
+  >("all");
   const [dryRunResult, setDryRunResult] =
     useState<ImportLinksBackupResult | null>(null);
   const [importResult, setImportResult] =
     useState<ImportLinksBackupResult | null>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
+
+  const filteredPreviewItems = useMemo(() => {
+    if (!dryRunResult) return [];
+    if (previewFilter === "all") return dryRunResult.slugsPreview;
+    return dryRunResult.slugsPreview.filter(
+      (item) => item.operation === previewFilter,
+    );
+  }, [dryRunResult, previewFilter]);
 
   const handleExportJson = async () => {
     if (isExporting) return;
@@ -181,6 +194,7 @@ export function BackupStudioSection() {
       }
 
       setDryRunResult(json.data);
+      setPreviewFilter(json.data.toError > 0 ? "error" : "all");
     } catch {
       setImportErrors(["Network error while running dry-run preview."]);
     } finally {
@@ -189,7 +203,15 @@ export function BackupStudioSection() {
   };
 
   const handleConfirmImport = async () => {
-    if (!incomingLinks || !dryRunResult || isImporting || isPreviewing) return;
+    if (
+      !incomingLinks ||
+      !dryRunResult ||
+      dryRunResult.toError > 0 ||
+      isImporting ||
+      isPreviewing
+    ) {
+      return;
+    }
     setIsImporting(true);
     setImportErrors([]);
 
@@ -250,8 +272,9 @@ export function BackupStudioSection() {
             Export JSON Backup
           </h3>
           <p className="text-[11px] text-zinc-500">
-            Downloads all links, HUB blocks, routing rules, and theme overrides
-            (sensitive PIN hashes excluded).
+            Downloads portable link config, categories, tags, HUB blocks,
+            routing rules, and theme overrides. Excludes sensitive PIN hashes,
+            click telemetry, and health scan state.
           </p>
           {exportMessage ? (
             <p className="inline-flex items-center gap-1.5 pt-1 text-xs text-emerald-300">
@@ -365,7 +388,18 @@ export function BackupStudioSection() {
           </div>
         </div>
 
-        {/* Actions */}
+        {/* Update Warning & Actions */}
+        {conflictStrategy === "update" && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-950/25 p-3 text-[11px] text-amber-200">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <span>
+              <strong>Update mode:</strong> Matching slugs overwrite title, URL,
+              category, HUB blocks, flags, schedule, and routing rules. Existing
+              PINs, click counts, and click telemetry are preserved.
+            </span>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
           <Button
             variant="secondary"
@@ -382,13 +416,21 @@ export function BackupStudioSection() {
           <button
             type="button"
             onClick={handleConfirmImport}
-            disabled={!dryRunResult || isImporting || isPreviewing}
+            disabled={
+              !dryRunResult ||
+              dryRunResult.toError > 0 ||
+              dryRunResult.toCreate + dryRunResult.toUpdate === 0 ||
+              isImporting ||
+              isPreviewing
+            }
             className="il-accent-btn inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:pointer-events-none disabled:opacity-45"
           >
             {isImporting ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : null}
-            {isImporting ? "Importing..." : "Confirm Import"}
+            {isImporting
+              ? "Importing..."
+              : `Confirm Import (${dryRunResult ? dryRunResult.toCreate + dryRunResult.toUpdate : 0})`}
           </button>
         </div>
 
@@ -413,62 +455,140 @@ export function BackupStudioSection() {
               <p className="text-xs font-semibold text-white">
                 Dry-Run Preview ({dryRunResult.totalIncoming} incoming)
               </p>
-              <Badge variant="emerald">0 errors · Ready to confirm</Badge>
+              {dryRunResult.toError > 0 ? (
+                <Badge variant="danger">
+                  {dryRunResult.toError} error(s) · Fix file before importing
+                </Badge>
+              ) : (
+                <Badge variant="emerald">0 errors · Ready to confirm</Badge>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-lg border border-zinc-800 bg-[var(--il-canvas)] p-2.5">
-                <p className="text-[10px] uppercase text-zinc-500">Created</p>
+                <p className="text-[10px] uppercase text-zinc-500">Create</p>
                 <p className="mt-0.5 font-mono text-base font-semibold text-emerald-300">
                   {dryRunResult.toCreate}
                 </p>
               </div>
               <div className="rounded-lg border border-zinc-800 bg-[var(--il-canvas)] p-2.5">
-                <p className="text-[10px] uppercase text-zinc-500">Updated</p>
+                <p className="text-[10px] uppercase text-zinc-500">Update</p>
                 <p className="mt-0.5 font-mono text-base font-semibold text-sky-300">
                   {dryRunResult.toUpdate}
                 </p>
               </div>
               <div className="rounded-lg border border-zinc-800 bg-[var(--il-canvas)] p-2.5">
-                <p className="text-[10px] uppercase text-zinc-500">Skipped</p>
+                <p className="text-[10px] uppercase text-zinc-500">Skip</p>
                 <p className="mt-0.5 font-mono text-base font-semibold text-zinc-300">
                   {dryRunResult.toSkip}
                 </p>
               </div>
               <div className="rounded-lg border border-zinc-800 bg-[var(--il-canvas)] p-2.5">
                 <p className="text-[10px] uppercase text-zinc-500">Errors</p>
-                <p className="mt-0.5 font-mono text-base font-semibold text-zinc-300">
-                  0
+                <p
+                  className={cn(
+                    "mt-0.5 font-mono text-base font-semibold",
+                    dryRunResult.toError > 0 ? "text-red-400" : "text-zinc-300",
+                  )}
+                >
+                  {dryRunResult.toError}
                 </p>
               </div>
             </div>
 
             {dryRunResult.slugsPreview.length > 0 ? (
-              <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-zinc-800/80 bg-[var(--il-canvas)] p-2.5">
-                {dryRunResult.slugsPreview.map((entry) => (
-                  <div
-                    key={entry.slug}
-                    className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs hover:bg-zinc-900/70"
-                  >
-                    <div className="min-w-0 truncate">
-                      <span className="font-mono text-zinc-300">
-                        /{entry.slug}
-                      </span>
-                      <span className="ml-2 text-zinc-500">{entry.title}</span>
-                    </div>
-                    <Badge
-                      variant={
-                        entry.operation === "create"
-                          ? "emerald"
-                          : entry.operation === "update"
-                            ? "sky"
-                            : "default"
-                      }
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      {
+                        id: "all",
+                        label: `All (${dryRunResult.totalIncoming})`,
+                      },
+                      {
+                        id: "create",
+                        label: `Create (${dryRunResult.toCreate})`,
+                      },
+                      { id: "skip", label: `Skip (${dryRunResult.toSkip})` },
+                      {
+                        id: "update",
+                        label: `Update (${dryRunResult.toUpdate})`,
+                      },
+                      {
+                        id: "error",
+                        label: `Errors (${dryRunResult.toError})`,
+                      },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setPreviewFilter(f.id)}
+                      className={cn(
+                        "cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-medium transition",
+                        previewFilter === f.id
+                          ? "border-[rgba(var(--il-accent-rgb),0.5)] bg-[var(--il-elevated)] text-white"
+                          : "border-zinc-800 bg-[var(--il-canvas)] text-zinc-400 hover:text-zinc-200",
+                      )}
                     >
-                      {entry.operation}
-                    </Badge>
-                  </div>
-                ))}
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-lg border border-zinc-800/80 bg-[var(--il-canvas)] p-2.5">
+                  {filteredPreviewItems.map((entry, index) => (
+                    <div
+                      key={`${entry.slug}-${index}`}
+                      className="space-y-1 rounded-md px-2 py-1.5 text-xs hover:bg-zinc-900/70"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 truncate">
+                          <span className="font-mono text-zinc-200">
+                            /{entry.slug}
+                          </span>
+                          <span className="ml-2 text-zinc-400">
+                            {entry.title}
+                          </span>
+                          {entry.category ? (
+                            <span className="ml-2 rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
+                              {entry.category}
+                            </span>
+                          ) : null}
+                        </div>
+                        <Badge
+                          variant={
+                            entry.operation === "create"
+                              ? "emerald"
+                              : entry.operation === "update"
+                                ? "sky"
+                                : entry.operation === "error"
+                                  ? "danger"
+                                  : "default"
+                          }
+                        >
+                          {entry.operation}
+                        </Badge>
+                      </div>
+
+                      {entry.overwrittenFields &&
+                      entry.overwrittenFields.length > 0 ? (
+                        <p className="font-mono text-[10px] text-sky-300">
+                          Fields overwritten:{" "}
+                          {entry.overwrittenFields.join(", ")}
+                        </p>
+                      ) : null}
+
+                      {entry.errors && entry.errors.length > 0 ? (
+                        <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-red-300">
+                          {entry.errors.map((errMsg, errIdx) => (
+                            <li key={errIdx}>{errMsg}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : null}
           </div>

@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Badge } from "@/components/ui/primitives";
+import { formatCategoryFallbackLabel } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import type {
   AnalyticsSummaryDTO,
@@ -1135,6 +1136,13 @@ export function AnalyticsOverviewGrid({
         <BreakdownListCard
           title="Traffic Sources / Referrers"
           items={summary.referrers}
+        />
+        <BreakdownListCard
+          title="Clicks by Category"
+          items={summary.categories ?? []}
+          formatKey={formatCategoryFallbackLabel}
+          emptyLabel="No category traffic recorded in this period"
+          barColorClass="bg-amber-500/80"
         />
         <BreakdownListCard
           title="Campaigns (?ref= / UTM)"
