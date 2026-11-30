@@ -45,6 +45,7 @@ export const links = sqliteTable(
     maxClicks: integer("max_clicks"),
     clicksCount: integer("clicks_count").notNull().default(0),
     themeJson: text("theme_json"),
+    hubAppearanceJson: text("hub_appearance_json"),
     startsAt: integer("starts_at", { mode: "timestamp_ms" }),
     expiredRedirectUrl: text("expired_redirect_url"),
     isCloaked: integer("is_cloaked", { mode: "boolean" })
@@ -114,6 +115,11 @@ export const siteSettings = sqliteTable("site_settings", {
   glowIntensity: text("glow_intensity").notNull().default("subtle"),
   cardStyle: text("card_style").notNull().default("glass"),
   directoryLayout: text("directory_layout").notNull().default("bento"),
+  showProjectThumbnails: integer("show_project_thumbnails", {
+    mode: "boolean",
+  })
+    .notNull()
+    .default(true),
   socialLinksJson: text("social_links_json").notNull().default("[]"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });

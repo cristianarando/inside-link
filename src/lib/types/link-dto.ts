@@ -2,6 +2,7 @@
  * Link Data Transfer Object (DTO) contracts.
  * Pure client-safe TypeScript interfaces. Never expose `password_hash` or sensitive DB fields.
  */
+import type { HubAppearance, HubCoverFit } from "../hub-appearance";
 import type { RoutingRule } from "../smart-routing";
 import type {
   CardStyle,
@@ -83,6 +84,7 @@ export interface LinkDTO {
   clicksCount: number;
   isCloaked: boolean;
   theme: LinkThemeOverride | null;
+  hubAppearance: HubAppearance | null;
   routingRules: RoutingRule[];
   healthStatus: LinkHealthStatus | null;
   healthStatusCode: number | null;
@@ -108,6 +110,9 @@ export interface PublicLinkDTO {
   isScheduled: boolean;
   startsAt: string | null;
   theme: LinkThemeOverride | null;
+  coverImageUrl?: string | null;
+  coverAlt?: string | null;
+  coverFit?: HubCoverFit | null;
 }
 
 export interface SocialLinkItem {
@@ -133,6 +138,7 @@ export interface SiteSettingsDTO {
   glowIntensity: GlowIntensity;
   cardStyle: CardStyle;
   directoryLayout: DirectoryLayout;
+  showProjectThumbnails: boolean;
   socialLinks: SocialLinkItem[];
   resolvedTheme: ResolvedThemeTokens;
   updatedAt: string;
@@ -178,6 +184,7 @@ export interface LinkBackupItem {
   maxClicks: number | null;
   isCloaked: boolean;
   theme: LinkThemeOverride | null;
+  hubAppearance?: HubAppearance | null;
   routingRules: RoutingRule[];
   createdAt?: string;
   updatedAt?: string;

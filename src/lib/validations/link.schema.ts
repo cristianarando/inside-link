@@ -5,6 +5,14 @@ import {
   parseSpotifyEmbed,
   parseYouTubeEmbed,
 } from "../embed-parsers";
+import {
+  HUB_COVER_FITS,
+  HubAppearanceSchema,
+  isSafeEditorialImageUrl,
+  SafeEditorialImageUrlSchema,
+  validateEditorialImageUrl,
+  type HubCoverFit,
+} from "../hub-appearance";
 import { RoutingRuleSchema } from "../smart-routing";
 import { LinkThemeOverrideSchema } from "../themes";
 import { SlugSchema } from "./slug.schema";
@@ -16,11 +24,15 @@ export const SafeUrlSchema = z
   .refine((url) => {
     try {
       const parsed = new URL(url);
-      return parsed.protocol === "http:" || parsed.protocol === "https:";
+      return (
+        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        !parsed.username &&
+        !parsed.password
+      );
     } catch {
       return false;
     }
-  }, "Only http:// or https:// URLs are allowed");
+  }, "Only credential-free http:// or https:// URLs are allowed");
 
 const OptionalNullableSafeUrlSchema = z.preprocess(
   (val) => (typeof val === "string" && val.trim() === "" ? null : val),
@@ -30,6 +42,7 @@ const OptionalNullableSafeUrlSchema = z.preprocess(
 export const HUB_BLOCK_KINDS = [
   "button",
   "github-repo",
+  "image",
   "youtube",
   "spotify",
   "code",
@@ -52,6 +65,10 @@ export interface HubLinkItem {
   codeText?: string | null;
   codeLanguage?: string | null;
   calloutTone?: CalloutTone | null;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  caption?: string | null;
+  imageFit?: HubCoverFit | null;
 }
 
 const HubLinkItemBaseSchema = z.object({
@@ -65,6 +82,19 @@ const HubLinkItemBaseSchema = z.object({
   codeText: z.string().max(1000).optional().nullable(),
   codeLanguage: z.string().max(24).optional().nullable(),
   calloutTone: z.enum(CALLOUT_TONES).optional().nullable(),
+  imageUrl: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+    SafeEditorialImageUrlSchema.optional().nullable(),
+  ),
+  imageAlt: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+    z.string().trim().max(180).optional().nullable(),
+  ),
+  caption: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+    z.string().trim().max(160).optional().nullable(),
+  ),
+  imageFit: z.enum(HUB_COVER_FITS).optional().nullable(),
 });
 
 export const HubLinkItemSchema = HubLinkItemBaseSchema.superRefine(
@@ -105,6 +135,25 @@ export const HubLinkItemSchema = HubLinkItemBaseSchema.superRefine(
           path: ["url"],
           message:
             "Must be a valid Spotify track, album, playlist, episode, show, or artist URL",
+        });
+      }
+    } else if (kind === "image") {
+      if (!item.imageUrl || !isSafeEditorialImageUrl(item.imageUrl)) {
+        const reason = item.imageUrl
+          ? validateEditorialImageUrl(item.imageUrl)
+          : "Image URL is required for image blocks";
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["imageUrl"],
+          message: reason ?? "Invalid editorial image URL",
+        });
+      }
+      if (!item.imageAlt || item.imageAlt.trim().length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["imageAlt"],
+          message:
+            "Accessible alt text (imageAlt) is required for image blocks",
         });
       }
     } else if (kind === "code") {
@@ -172,6 +221,7 @@ export const BaseLinkSchema = z.object({
   maxClicks: z.number().int().positive().optional().nullable(),
   isCloaked: z.boolean().default(false),
   theme: LinkThemeOverrideSchema.optional().nullable(),
+  hubAppearance: HubAppearanceSchema.optional().nullable(),
   routingRules: z.array(RoutingRuleSchema).max(15).optional().nullable(),
 });
 

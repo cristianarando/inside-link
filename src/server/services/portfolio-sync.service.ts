@@ -2,6 +2,11 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { env } from "@/lib/env";
+import {
+  normalizeHubAppearance,
+  safeParseHubAppearance,
+  type HubAppearance,
+} from "@/lib/hub-appearance";
 import { buildProjectShowcaseBlocks } from "@/lib/hub-templates";
 import {
   PortfolioManifestV1Schema,
@@ -46,6 +51,7 @@ export interface PortfolioSyncPreviewItem {
     description: string | null;
     destinationUrl: string | null;
     hubLinks: HubLinkItem[] | null;
+    hubAppearance: HubAppearance | null;
     category: string;
     tags: string[];
     icon: string;
@@ -56,7 +62,7 @@ export interface PortfolioSyncPreviewItem {
 export interface PortfolioSyncResult {
   applied: boolean;
   source: string;
-  manifestVersion: "1.0";
+  manifestVersion: "1.0" | "1.1";
   totalItems: number;
   newCount: number;
   unchangedCount: number;
@@ -317,6 +323,7 @@ function buildIncomingForManifestItem(
       description: item.description?.trim() || null,
       destinationUrl: item.canonicalUrl,
       hubLinks: null,
+      hubAppearance: null,
       category: item.category,
       tags: Array.from(new Set(item.tags)),
       icon: item.icon || "globe",
@@ -341,11 +348,37 @@ function buildIncomingForManifestItem(
     12,
   );
 
+  // Preserve manual cover overrides if already set in InsideLink.
+  const existingAppearance = existingRow
+    ? safeParseHubAppearance(existingRow.hubAppearanceJson)
+    : null;
+  let nextAppearance: HubAppearance | null = existingAppearance;
+  if (
+    !existingAppearance?.coverImageUrl &&
+    (item.coverImageUrl || item.eyebrow)
+  ) {
+    nextAppearance = normalizeHubAppearance({
+      ...existingAppearance,
+      coverImageUrl:
+        item.coverImageUrl ?? existingAppearance?.coverImageUrl ?? null,
+      coverAlt:
+        item.coverAlt ??
+        existingAppearance?.coverAlt ??
+        (item.coverImageUrl ? `${item.title.trim()} project cover` : null),
+      coverTargetUrl:
+        existingAppearance?.coverTargetUrl ??
+        (item.coverImageUrl ? item.demoUrl || item.canonicalUrl : null),
+      eyebrow: existingAppearance?.eyebrow ?? item.eyebrow ?? null,
+      layout: existingAppearance?.layout ?? "showcase",
+    });
+  }
+
   return {
     title: item.title.trim(),
     description: item.description?.trim() || null,
     destinationUrl: null,
     hubLinks: mergedBlocks,
+    hubAppearance: nextAppearance,
     category: item.category,
     tags: Array.from(new Set(item.tags)),
     icon: item.icon || "folder-git-2",
@@ -395,6 +428,20 @@ function computeDiffs(
       field: "hubLinks",
       currentValue: `${parseExistingHubBlocks(existing.hubLinksJson).length} blocks`,
       incomingValue: `${incoming.hubLinks?.length ?? 0} blocks`,
+    });
+  }
+  const existingAppearance = safeParseHubAppearance(existing.hubAppearanceJson);
+  const existingAppearanceJson = existingAppearance
+    ? JSON.stringify(existingAppearance)
+    : null;
+  const incomingAppearanceJson = incoming.hubAppearance
+    ? JSON.stringify(incoming.hubAppearance)
+    : null;
+  if (existingAppearanceJson !== incomingAppearanceJson) {
+    diffs.push({
+      field: "hubAppearance",
+      currentValue: existingAppearance?.coverImageUrl ?? null,
+      incomingValue: incoming.hubAppearance?.coverImageUrl ?? null,
     });
   }
   if (existing.category !== incoming.category) {
@@ -584,6 +631,7 @@ export function createPortfolioSyncService(
             description: preview.incomingPayload.description,
             destinationUrl: preview.incomingPayload.destinationUrl,
             hubLinks: preview.incomingPayload.hubLinks,
+            hubAppearance: preview.incomingPayload.hubAppearance,
             category: preview.incomingPayload.category,
             tags: preview.incomingPayload.tags,
             icon: preview.incomingPayload.icon,
@@ -605,6 +653,9 @@ export function createPortfolioSyncService(
               hubLinksJson: preview.incomingPayload.hubLinks
                 ? JSON.stringify(preview.incomingPayload.hubLinks)
                 : null,
+              hubAppearanceJson: preview.incomingPayload.hubAppearance
+                ? JSON.stringify(preview.incomingPayload.hubAppearance)
+                : null,
               category: preview.incomingPayload.category,
               tagsJson: JSON.stringify(preview.incomingPayload.tags),
               icon: preview.incomingPayload.icon,
@@ -620,7 +671,7 @@ export function createPortfolioSyncService(
     return {
       applied: apply,
       source: sourceLabel,
-      manifestVersion: "1.0",
+      manifestVersion: validatedManifest.version,
       totalItems: previewItems.length,
       newCount,
       unchangedCount,

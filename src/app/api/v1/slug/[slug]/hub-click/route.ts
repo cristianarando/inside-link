@@ -2,6 +2,11 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import {
+  HUB_COVER_SUB_LINK_ID,
+  hasClickableHubCover,
+  safeParseHubAppearance,
+} from "@/lib/hub-appearance";
 import { HubLinkItemSchema } from "@/lib/validations/link.schema";
 import { hasValidPinUnlockCookie } from "@/server/crypto/pin-token";
 import { db } from "@/server/db";
@@ -93,13 +98,34 @@ export async function handleHubSubLinkClickPost(
     );
   }
 
-  const hubLinks = parseHubLinks(row.hubLinksJson);
-  const hasSubLink = hubLinks.some((item) => item.id === parsed.data.subLinkId);
-  if (!hasSubLink) {
-    return NextResponse.json(
-      { error: { code: "INVALID_SUB_LINK", message: "Invalid HUB sub-link" } },
-      { status: 400 },
-    );
+  const isCoverClick = parsed.data.subLinkId === HUB_COVER_SUB_LINK_ID;
+  if (isCoverClick) {
+    const appearance = safeParseHubAppearance(row.hubAppearanceJson);
+    if (!hasClickableHubCover(appearance)) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "INVALID_SUB_LINK",
+            message: "Project cover has no clickable destination URL",
+          },
+        },
+        { status: 400 },
+      );
+    }
+  } else {
+    const hubLinks = parseHubLinks(row.hubLinksJson);
+    const matched = hubLinks.find((item) => item.id === parsed.data.subLinkId);
+    const isClickable =
+      matched &&
+      ((matched.kind ?? "button") !== "image" || Boolean(matched.url?.trim()));
+    if (!isClickable) {
+      return NextResponse.json(
+        {
+          error: { code: "INVALID_SUB_LINK", message: "Invalid HUB sub-link" },
+        },
+        { status: 400 },
+      );
+    }
   }
 
   const recorded = await deps.resolution.recordClickEvent({

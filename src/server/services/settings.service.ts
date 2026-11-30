@@ -78,6 +78,7 @@ export const UpdateSiteSettingsSchema = z.object({
   glowIntensity: GlowIntensitySchema,
   cardStyle: CardStyleSchema,
   directoryLayout: DirectoryLayoutSchema,
+  showProjectThumbnails: z.boolean().default(true),
   socialLinks: z.array(SocialLinkItemSchema).max(12),
 });
 
@@ -130,6 +131,7 @@ export function buildDefaultSiteSettings(
     glowIntensity: "subtle" as const,
     cardStyle: "glass" as const,
     directoryLayout: "bento" as const,
+    showProjectThumbnails: true,
     socialLinks: [] as SocialLinkItem[],
     updatedAt: now.toISOString(),
   };
@@ -189,6 +191,7 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
     glowIntensity,
     cardStyle,
     directoryLayout,
+    showProjectThumbnails: Boolean(row.showProjectThumbnails ?? true),
     socialLinks: parseSocialLinks(row.socialLinksJson),
     resolvedTheme,
     updatedAt: row.updatedAt.toISOString(),
@@ -276,6 +279,10 @@ export function createSettingsService(db: AppDatabase) {
       glowIntensity: patch.glowIntensity ?? current.glowIntensity,
       cardStyle: patch.cardStyle ?? current.cardStyle,
       directoryLayout: patch.directoryLayout ?? current.directoryLayout,
+      showProjectThumbnails:
+        patch.showProjectThumbnails !== undefined
+          ? patch.showProjectThumbnails
+          : current.showProjectThumbnails,
       socialLinksJson: JSON.stringify(
         patch.socialLinks !== undefined
           ? patch.socialLinks
@@ -303,6 +310,7 @@ export function createSettingsService(db: AppDatabase) {
           glowIntensity: nextValues.glowIntensity,
           cardStyle: nextValues.cardStyle,
           directoryLayout: nextValues.directoryLayout,
+          showProjectThumbnails: nextValues.showProjectThumbnails,
           socialLinksJson: nextValues.socialLinksJson,
           updatedAt: nextValues.updatedAt,
         },

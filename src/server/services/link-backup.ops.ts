@@ -1,5 +1,9 @@
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import {
+  normalizeHubAppearance,
+  safeParseHubAppearance,
+} from "@/lib/hub-appearance";
 import type {
   BackupConflictStrategy,
   BackupSlugPreviewItem,
@@ -107,6 +111,20 @@ function detectOverwrittenFields(
   ) {
     changed.push("theme");
   }
+  const existingAppearanceJson = (() => {
+    const parsed = safeParseHubAppearance(existing.hubAppearanceJson);
+    return parsed ? JSON.stringify(parsed) : null;
+  })();
+  const incomingAppearance =
+    incoming.type === "HUB"
+      ? normalizeHubAppearance(incoming.hubAppearance)
+      : null;
+  const incomingAppearanceJson = incomingAppearance
+    ? JSON.stringify(incomingAppearance)
+    : null;
+  if (existingAppearanceJson !== incomingAppearanceJson) {
+    changed.push("hubAppearance");
+  }
   if (
     (existing.routingRulesJson ?? null) !==
     (incoming.type === "DIRECT" &&
@@ -126,6 +144,8 @@ function buildWritableBackupFields(
   now: Date,
 ): Omit<NewLink, "id" | "slug" | "sortOrder" | "clicksCount" | "createdAt"> {
   const ogMode = item.ogMode ?? (item.ogImageUrl ? "custom" : "auto");
+  const normalizedAppearance =
+    item.type === "HUB" ? normalizeHubAppearance(item.hubAppearance) : null;
   return {
     type: item.type,
     destinationUrl:
@@ -153,6 +173,9 @@ function buildWritableBackupFields(
     maxClicks: item.maxClicks ?? null,
     isCloaked: item.type === "DIRECT" ? item.isCloaked : false,
     themeJson: item.theme ? JSON.stringify(item.theme) : null,
+    hubAppearanceJson: normalizedAppearance
+      ? JSON.stringify(normalizedAppearance)
+      : null,
     routingRulesJson:
       item.type === "DIRECT" &&
       item.routingRules &&

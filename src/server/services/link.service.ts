@@ -2,6 +2,10 @@ import { randomInt } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { monotonicFactory } from "ulidx";
 
+import {
+  normalizeHubAppearance,
+  safeParseHubAppearance,
+} from "@/lib/hub-appearance";
 import type { RoutingRule } from "@/lib/smart-routing";
 import type {
   LinkDTO,
@@ -207,7 +211,12 @@ export function createLinkService(db: AppDatabase) {
     const ogMode = data.ogMode ?? (data.ogImageUrl ? "custom" : "auto");
     validateOgMode(ogMode, data.ogImageUrl ?? null);
     const finalSlug = slug ?? (await generateUniqueRandomSlug());
-    assertNoSelfRedirectLoop(finalSlug, data);
+    const normalizedAppearance =
+      data.type === "HUB" ? normalizeHubAppearance(data.hubAppearance) : null;
+    assertNoSelfRedirectLoop(finalSlug, {
+      ...data,
+      hubAppearance: normalizedAppearance,
+    });
     const now = new Date();
     const id = nextId();
 
@@ -243,6 +252,9 @@ export function createLinkService(db: AppDatabase) {
       clicksCount: 0,
       isCloaked: data.type === "DIRECT" ? data.isCloaked : false,
       themeJson: data.theme ? JSON.stringify(data.theme) : null,
+      hubAppearanceJson: normalizedAppearance
+        ? JSON.stringify(normalizedAppearance)
+        : null,
       routingRulesJson:
         data.type === "DIRECT" &&
         data.routingRules &&
@@ -353,11 +365,18 @@ export function createLinkService(db: AppDatabase) {
             existing.routingRulesJson,
             RoutingRulesArraySchema,
           );
+    const finalHubAppearance =
+      finalType === "HUB"
+        ? data.hubAppearance !== undefined
+          ? normalizeHubAppearance(data.hubAppearance)
+          : safeParseHubAppearance(existing.hubAppearanceJson)
+        : null;
     assertNoSelfRedirectLoop(effectiveSlug, {
       type: finalType,
       destinationUrl: finalDestination,
       expiredRedirectUrl: finalExpiredRedirectUrl,
       routingRules: finalRoutingRules,
+      hubAppearance: finalHubAppearance,
     });
 
     if (data.category !== undefined) {
@@ -408,6 +427,7 @@ export function createLinkService(db: AppDatabase) {
     if (finalType === "DIRECT") {
       updates.destinationUrl = finalDestination ?? null;
       updates.hubLinksJson = null;
+      updates.hubAppearanceJson = null;
       if (data.isCloaked !== undefined) updates.isCloaked = data.isCloaked;
       if (data.routingRules !== undefined) {
         updates.routingRulesJson =
@@ -418,6 +438,9 @@ export function createLinkService(db: AppDatabase) {
     } else {
       updates.destinationUrl = null;
       updates.hubLinksJson = JSON.stringify(finalHubLinks);
+      updates.hubAppearanceJson = finalHubAppearance
+        ? JSON.stringify(finalHubAppearance)
+        : null;
       updates.isCloaked = false;
       updates.routingRulesJson = null;
     }

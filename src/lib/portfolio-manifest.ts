@@ -1,11 +1,17 @@
 import { z } from "zod";
 import { CategorySlugSchema } from "./categories";
+import { SafeEditorialImageUrlSchema } from "./hub-appearance";
 import { SafeUrlSchema } from "./validations/link.schema";
 import { SlugSchema } from "./validations/slug.schema";
 
 const OptionalSafeUrlSchema = z.preprocess(
   (val) => (typeof val === "string" && val.trim() === "" ? null : val),
   SafeUrlSchema.optional().nullable(),
+);
+
+const OptionalEditorialImageUrlSchema = z.preprocess(
+  (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+  SafeEditorialImageUrlSchema.optional().nullable(),
 );
 
 export const PortfolioManifestItemSchema = z.object({
@@ -22,6 +28,15 @@ export const PortfolioManifestItemSchema = z.object({
   repoUrl: OptionalSafeUrlSchema,
   demoUrl: OptionalSafeUrlSchema,
   focusNote: z.string().trim().max(160).optional().nullable(),
+  eyebrow: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+    z.string().trim().max(80).optional().nullable(),
+  ),
+  coverImageUrl: OptionalEditorialImageUrlSchema,
+  coverAlt: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+    z.string().trim().max(180).optional().nullable(),
+  ),
   category: CategorySlugSchema.default("project"),
   tags: z
     .array(
@@ -39,7 +54,7 @@ export const PortfolioManifestItemSchema = z.object({
 });
 
 export const PortfolioManifestV1Schema = z.object({
-  version: z.literal("1.0"),
+  version: z.enum(["1.0", "1.1"]),
   generatedAt: z.string().trim().min(1).max(64),
   canonicalOrigin: SafeUrlSchema,
   items: z

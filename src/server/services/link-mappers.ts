@@ -1,6 +1,11 @@
 import { eq, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { normalizeCategorySlug } from "@/lib/categories";
+import {
+  isSafeEditorialImageUrl,
+  safeParseHubAppearance,
+  type HubAppearance,
+} from "@/lib/hub-appearance";
 import { RoutingRuleSchema, type RoutingRule } from "@/lib/smart-routing";
 import { LinkThemeOverrideSchema, type LinkThemeOverride } from "@/lib/themes";
 import type {
@@ -97,7 +102,7 @@ function isSelfReferencingUrl(
   }
 }
 
-/** Rejects redirect, expiry fallback, and routing URLs pointing back to `/{slug}`. */
+/** Rejects redirect, expiry fallback, cover target, and routing URLs pointing back to `/{slug}`. */
 export function assertNoSelfRedirectLoop(
   slug: string,
   payload: {
@@ -105,6 +110,7 @@ export function assertNoSelfRedirectLoop(
     destinationUrl?: string | null;
     expiredRedirectUrl?: string | null;
     routingRules?: readonly RoutingRule[] | null;
+    hubAppearance?: HubAppearance | null;
   },
 ): void {
   if (
@@ -117,6 +123,21 @@ export function assertNoSelfRedirectLoop(
       {
         destinationUrl: [
           `Self-referencing redirect loop to /${slug} is not allowed`,
+        ],
+      },
+    );
+  }
+
+  if (
+    payload.type === "HUB" &&
+    isSelfReferencingUrl(payload.hubAppearance?.coverTargetUrl, slug)
+  ) {
+    throw new LinkServiceError(
+      "VALIDATION_ERROR",
+      `Cover target URL cannot point back to /${slug} (redirect loop)`,
+      {
+        hubAppearance: [
+          `Self-referencing cover target URL to /${slug} is not allowed`,
         ],
       },
     );
@@ -238,6 +259,7 @@ export function toLinkDTO(row: Link, now: Date = new Date()): LinkDTO {
     clicksCount: row.clicksCount,
     isCloaked: row.isCloaked,
     theme: safeParseTheme(row.themeJson),
+    hubAppearance: safeParseHubAppearance(row.hubAppearanceJson),
     routingRules:
       safeJsonArray<RoutingRule>(
         row.routingRulesJson,
@@ -254,11 +276,24 @@ export function toLinkDTO(row: Link, now: Date = new Date()): LinkDTO {
   };
 }
 
-/** Maps a DB `Link` row to a redacted public DTO (omits internal `id`). */
+/** Maps a DB `Link` row to a redacted public DTO (omits internal `id` and private/protected covers). */
 export function toPublicLinkDTO(
   row: Link,
   now: Date = new Date(),
 ): PublicLinkDTO {
+  const scheduled = isLinkScheduled(row, now);
+  const hasPin = row.passwordHash !== null;
+  const appearance = safeParseHubAppearance(row.hubAppearanceJson);
+  const canExposeCover =
+    row.type === "HUB" &&
+    row.isPublic &&
+    !hasPin &&
+    !scheduled &&
+    Boolean(
+      appearance?.coverImageUrl &&
+      isSafeEditorialImageUrl(appearance.coverImageUrl),
+    );
+
   return {
     slug: row.slug,
     shortUrl: `${canonicalBaseUrl()}/${row.slug}`,
@@ -270,10 +305,13 @@ export function toPublicLinkDTO(
     icon: row.icon,
     isPinned: row.isPinned,
     sortOrder: row.sortOrder ?? 0,
-    hasPin: row.passwordHash !== null,
-    isScheduled: isLinkScheduled(row, now),
+    hasPin,
+    isScheduled: scheduled,
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
     theme: safeParseTheme(row.themeJson),
+    coverImageUrl: canExposeCover ? appearance!.coverImageUrl! : null,
+    coverAlt: canExposeCover ? (appearance?.coverAlt ?? null) : null,
+    coverFit: canExposeCover ? (appearance?.coverFit ?? "cover") : null,
   };
 }
 
@@ -305,6 +343,7 @@ export function toLinkBackupItem(row: Link): LinkBackupItem {
     maxClicks: row.maxClicks,
     isCloaked: row.isCloaked,
     theme: safeParseTheme(row.themeJson),
+    hubAppearance: safeParseHubAppearance(row.hubAppearanceJson),
     routingRules:
       safeJsonArray<RoutingRule>(
         row.routingRulesJson,

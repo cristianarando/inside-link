@@ -12,6 +12,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+import { HUB_COVER_SUB_LINK_ID } from "@/lib/hub-appearance";
 import { clickEvents, links } from "../db/schema";
 import type { AppDatabase } from "./link.service";
 
@@ -589,7 +590,9 @@ export function createAnalyticsService(db: AppDatabase) {
               100,
           );
 
-    const subLinkLabelMap = new Map<string, string>();
+    const subLinkLabelMap = new Map<string, string>([
+      [HUB_COVER_SUB_LINK_ID, "Project Cover"],
+    ]);
     for (const cfg of hubConfigRows) {
       parseHubLinkLabels(cfg.hubLinksJson, subLinkLabelMap);
     }

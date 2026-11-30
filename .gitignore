@@ -16,6 +16,7 @@
 *.db-journal
 *.db-wal
 *.db-shm
+/backups/
 .env
 .env*.local
 !.env.example
