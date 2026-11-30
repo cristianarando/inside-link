@@ -18,12 +18,30 @@ import type { HubLinkItem } from "../validations/link.schema";
 export type OgMode = "auto" | "custom" | "minimal";
 
 export type LinkType = "DIRECT" | "HUB";
-export type LinkCategory =
-  | "social"
-  | "project"
-  | "resource"
-  | "personal"
-  | "temporary";
+export type LinkCategory = string;
+
+export interface CategoryDTO {
+  slug: string;
+  label: string;
+  description: string | null;
+  icon: string;
+  sortOrder: number;
+  isVisible: boolean;
+  isSystem: boolean;
+  totalLinksCount: number;
+  publicLinksCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicCategoryDTO {
+  slug: string;
+  label: string;
+  description: string | null;
+  icon: string;
+  sortOrder: number;
+  count: number;
+}
 export type LinkStatusFilter =
   | "all"
   | "active"
