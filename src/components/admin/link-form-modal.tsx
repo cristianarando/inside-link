@@ -771,6 +771,7 @@ export function LinkFormModal({
               device={hubPreviewDevice}
               onDeviceChange={setHubPreviewDevice}
               previewThemeTokens={previewThemeTokens}
+              linkTheme={buildThemeOverride()}
               category={category}
               slug={slugInput}
               title={title}

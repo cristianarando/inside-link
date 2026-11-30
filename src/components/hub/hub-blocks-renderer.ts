@@ -5,13 +5,13 @@ import {
 } from "@/lib/embed-parsers";
 import {
   getCoverAspectCssValue,
+  isHubSectionVisible,
   isSafeEditorialImageUrl,
   type HubAppearance,
   type HubCoverFit,
   type HubGalleryItem,
 } from "@/lib/hub-appearance";
 import type { HubLinkItem } from "@/lib/validations/link.schema";
-import type { GitHubRepoPreview } from "@/server/services/github-repo.service";
 import { escapeHtml } from "./hub-html-utils";
 import { renderHubIconSvg } from "./hub-icon-svg";
 
@@ -23,31 +23,36 @@ function referrerAttrForUrl(url: string): string {
   return /^https:\/\//i.test(url.trim()) ? ' referrerpolicy="no-referrer"' : "";
 }
 
-function formatCompactMetric(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
-  return String(value);
+function resolveCompactRepoLabel(
+  rawLabel: string,
+  parsedFullName: string | null,
+): string {
+  const trimmed = rawLabel.trim();
+  if (
+    !trimmed ||
+    /^(?:source(?:\s+code)?|github(?:\s+repo(?:sitory)?)?)$/i.test(trimmed) ||
+    (parsedFullName && trimmed.toLowerCase() === parsedFullName.toLowerCase())
+  ) {
+    return "GitHub";
+  }
+  return trimmed;
 }
 
 export function renderActionClusterHtml(
   buttons: readonly HubLinkItem[],
+  repoBlocks: readonly HubLinkItem[] = [],
 ): string {
   const validButtons = buttons.filter((b) => isSafeHttpUrl(b.url));
-  if (validButtons.length === 0) return "";
+  const validRepos = repoBlocks.filter((r) => isSafeHttpUrl(r.url));
+  if (validButtons.length === 0 && validRepos.length === 0) return "";
 
-  const html = validButtons
-    .map((item) => {
-      const subId = escapeHtml(item.id);
-      const label = escapeHtml(item.label);
-      const sublabel = item.sublabel ? escapeHtml(item.sublabel) : "";
-      const variantClass =
-        item.variant === "primary"
-          ? "btn primary"
-          : item.variant === "secondary"
-            ? "btn secondary"
-            : "btn outline";
+  const buttonHtml = validButtons.map((item) => {
+    const subId = escapeHtml(item.id);
+    const label = escapeHtml(item.label.trim());
+    const variantClass =
+      item.variant === "primary" ? "btn primary" : "btn secondary";
 
-      return `<a
+    return `<a
         class="${variantClass}"
         href="${escapeHtml(item.url!)}"
         data-sub-link-id="${subId}"
@@ -55,86 +60,37 @@ export function renderActionClusterHtml(
         rel="noopener noreferrer"
       >
         <span class="btn-label">
-          ${renderHubIconSvg(item.icon)}
-          <span class="btn-text-group">
-            <span class="btn-title">${label}</span>
-            ${sublabel ? `<span class="btn-sublabel">${sublabel}</span>` : ""}
-          </span>
+          ${renderHubIconSvg(item.icon, "hub-icon", 15)}
+          <span class="btn-title">${label}</span>
         </span>
         <span class="arrow" aria-hidden="true">↗</span>
       </a>`;
-    })
-    .join("\n");
+  });
 
-  return `<div class="cta-cluster">${html}</div>`;
-}
+  const repoHtml = validRepos.map((item) => {
+    const subId = escapeHtml(item.id);
+    const parsed = parseGitHubRepoUrl(item.url!);
+    const label = resolveCompactRepoLabel(item.label, parsed?.fullName ?? null);
+    const ariaAttr = parsed?.fullName
+      ? ` aria-label="GitHub repository ${escapeHtml(parsed.fullName)}"`
+      : "";
 
-export function renderGitHubRepoCardHtml(
-  item: HubLinkItem,
-  repoPreviews: Record<string, GitHubRepoPreview>,
-): string {
-  if (!isSafeHttpUrl(item.url)) return "";
-  const parsed = parseGitHubRepoUrl(item.url);
-  const preview = repoPreviews[item.id];
-  const fullName = preview?.fullName || parsed?.fullName || item.label;
-  const slashIdx = fullName.indexOf("/");
-  const ownerPart = slashIdx > 0 ? fullName.slice(0, slashIdx) : "";
-  const repoPart = slashIdx > 0 ? fullName.slice(slashIdx + 1) : fullName;
-
-  const rawDesc = preview?.description || item.sublabel || "";
-  const repoDesc = rawDesc ? escapeHtml(rawDesc) : "";
-  const lang = preview?.language ? escapeHtml(preview.language) : "";
-  const langColor = escapeHtml(preview?.languageColor || "#10b981");
-  const stars =
-    typeof preview?.stars === "number" && preview.stars > 0
-      ? formatCompactMetric(preview.stars)
-      : null;
-  const forks =
-    typeof preview?.forks === "number" && preview.forks > 0
-      ? formatCompactMetric(preview.forks)
-      : null;
-
-  const metaParts: string[] = [];
-  if (lang) {
-    metaParts.push(
-      `<span class="repo-stat"><span class="lang-dot" style="background:${langColor}"></span>${lang}</span>`,
-    );
-  }
-  if (stars !== null) {
-    metaParts.push(
-      `<span class="repo-stat" aria-label="${escapeHtml(stars)} stars">★ ${escapeHtml(stars)}</span>`,
-    );
-  }
-  if (forks !== null) {
-    metaParts.push(
-      `<span class="repo-stat" aria-label="${escapeHtml(forks)} forks">⑂ ${escapeHtml(forks)}</span>`,
-    );
-  }
-  if (metaParts.length === 0) {
-    metaParts.push(
-      `<span class="repo-stat">Public Open-Source Repository</span>`,
-    );
-  }
-
-  return `<section class="hub-section" aria-label="Source repository">
-    <a
-      class="repo-card"
-      href="${escapeHtml(item.url)}"
-      data-sub-link-id="${escapeHtml(item.id)}"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <div class="repo-top">
-        <span class="repo-identity">
-          ${renderHubIconSvg("github", "hub-icon", 17)}
-          <span>${ownerPart ? `<span class="repo-owner">${escapeHtml(ownerPart)} / </span>` : ""}<span class="repo-name-strong">${escapeHtml(repoPart)}</span></span>
+    return `<a
+        class="btn secondary"
+        href="${escapeHtml(item.url!)}"
+        data-sub-link-id="${subId}"
+        target="_blank"
+        rel="noopener noreferrer"${ariaAttr}
+      >
+        <span class="btn-label">
+          ${renderHubIconSvg("github", "hub-icon", 15)}
+          <span class="btn-title">${escapeHtml(label)}</span>
         </span>
-        <span class="repo-cta" aria-hidden="true">View on GitHub <span class="arrow">↗</span></span>
-      </div>
-      ${repoDesc ? `<p class="repo-desc">${repoDesc}</p>` : ""}
-      <div class="repo-meta">${metaParts.join("")}</div>
-    </a>
-  </section>`;
+        <span class="arrow" aria-hidden="true">↗</span>
+      </a>`;
+  });
+
+  return `<div class="cta-cluster">${[...buttonHtml, ...repoHtml].join("\n")}</div>`;
 }
 
 export function renderTechStackSectionHtml(
@@ -143,17 +99,16 @@ export function renderTechStackSectionHtml(
   const items = appearance?.techStack ?? [];
   if (
     items.length === 0 ||
-    appearance?.sectionVisibility?.techStack === false
+    !isHubSectionVisible(appearance?.sectionVisibility, "techStack")
   ) {
     return "";
   }
 
-  const colCountClass = `cols-${Math.min(6, items.length)}`;
   const cards = items
     .map(
       (tech) => `<div class="tech-card">
         <span class="tech-icon-box" aria-hidden="true">
-          ${renderHubIconSvg(tech.icon || "cpu", "hub-icon", 16)}
+          ${renderHubIconSvg(tech.icon || "cpu", "hub-icon", 15)}
         </span>
         <div class="tech-copy">
           <div class="tech-name">${escapeHtml(tech.name)}</div>
@@ -166,9 +121,8 @@ export function renderTechStackSectionHtml(
   return `<section class="hub-section" aria-labelledby="hub-stack-heading">
     <div class="section-kicker-row">
       <span id="hub-stack-heading" class="section-kicker">Architecture &amp; Stack</span>
-      <span class="section-count">${items.length} core technologies</span>
     </div>
-    <div class="tech-grid ${escapeHtml(colCountClass)}">
+    <div class="tech-grid">
       ${cards}
     </div>
   </section>`;
@@ -190,7 +144,9 @@ export function buildUnifiedGalleryItems(
   appearance: HubAppearance | null | undefined,
   hubLinks: readonly HubLinkItem[],
 ): UnifiedGalleryCard[] {
-  if (appearance?.sectionVisibility?.gallery === false) return [];
+  if (!isHubSectionVisible(appearance?.sectionVisibility, "gallery")) {
+    return [];
+  }
 
   const result: UnifiedGalleryCard[] = [];
   const seenUrls = new Set<string>();
@@ -240,10 +196,6 @@ export function renderScreenshotGallerySectionHtml(
 ): string {
   if (items.length === 0) return "";
 
-  const isMulti = items.length >= 2;
-  const isOddMulti = isMulti && items.length % 2 === 1;
-  const gridClass = isMulti ? "img-gallery-grid" : "img-gallery-single";
-
   const cardsHtml = items
     .map((item, idx) => {
       const fitClass = item.fit === "contain" ? "fit-contain" : "fit-cover";
@@ -266,10 +218,9 @@ export function renderScreenshotGallerySectionHtml(
           <div class="gallery-frame ${fitClass}" style="aspect-ratio:${escapeHtml(item.aspectRatio)}">
             <img class="gallery-media" src="${safeUrl}" alt="${safeAlt}" loading="lazy" decoding="async"${referrerAttrForUrl(item.imageUrl)} data-fallback-img />
             <div class="cover-fallback" data-img-fallback hidden>
-              ${renderHubIconSvg("image", "fallback-icon", 22)}
+              ${renderHubIconSvg("image", "fallback-icon", 20)}
               <span>Screenshot unavailable</span>
             </div>
-            <span class="gallery-expand-chip" aria-hidden="true">${renderHubIconSvg("maximize-2", "hub-icon", 12)} Inspect</span>
           </div>
         </button>
         <figcaption class="gallery-footer">
@@ -289,10 +240,9 @@ export function renderScreenshotGallerySectionHtml(
 
   return `<section class="hub-section" aria-labelledby="hub-gallery-heading">
     <div class="section-kicker-row">
-      <span id="hub-gallery-heading" class="section-kicker">Interface &amp; Captures</span>
-      <span class="section-count">${items.length} real ${items.length === 1 ? "capture" : "captures"}</span>
+      <span id="hub-gallery-heading" class="section-kicker">Captures</span>
     </div>
-    <div class="${gridClass}"${isOddMulti ? ' data-gallery-odd="true"' : ""}>
+    <div class="img-gallery-grid">
       ${cardsHtml}
     </div>
   </section>`;

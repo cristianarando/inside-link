@@ -16,11 +16,12 @@ function renderKerrBlackHoleSvg(
   u: string,
   animClass: string,
   compact: boolean,
+  ratio: string,
 ): string {
   const cx = 600;
   const cy = 252;
-  const primary = "var(--il-accent, #10b981)";
-  const secondary = "var(--il-accent-2, #f59e0b)";
+  const primary = "#10b981";
+  const secondary = "#f59e0b";
 
   const stars = [
     [94, 72, 1.2],
@@ -46,11 +47,11 @@ function renderKerrBlackHoleSvg(
     )
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="100%" height="100%" preserveAspectRatio="${ratio}" aria-hidden="true">
     <defs>
       <radialGradient id="${u}-cosmos" cx="50%" cy="50%" r="65%">
-        <stop offset="0%" stop-color="${primary}" stop-opacity="0.16"/>
-        <stop offset="45%" stop-color="${secondary}" stop-opacity="0.08"/>
+        <stop offset="0%" stop-color="${primary}" stop-opacity="0.18"/>
+        <stop offset="45%" stop-color="${secondary}" stop-opacity="0.09"/>
         <stop offset="100%" stop-color="#030508" stop-opacity="0"/>
       </radialGradient>
       <radialGradient id="${u}-doppler-left" cx="38%" cy="50%" r="55%">
@@ -92,7 +93,7 @@ function renderKerrBlackHoleSvg(
     ${stars}
 
     <!-- Boyer-Lindquist spacetime curvature funnel grid -->
-    <g opacity="0.26" fill="none" stroke="rgba(var(--il-accent-rgb,16,185,129),0.45)" stroke-width="0.9">
+    <g opacity="0.26" fill="none" stroke="rgba(16,185,129,0.42)" stroke-width="0.9">
       <ellipse cx="${cx}" cy="${cy + 34}" rx="490" ry="165"/>
       <ellipse cx="${cx}" cy="${cy + 26}" rx="390" ry="130"/>
       <ellipse cx="${cx}" cy="${cy + 18}" rx="300" ry="96"/>
@@ -158,9 +159,10 @@ function renderCrowdSafeEvacuationSvg(
   u: string,
   animClass: string,
   compact: boolean,
+  ratio: string,
 ): string {
-  const teal = "var(--il-accent, #14b8a6)";
-  const warn = "var(--il-accent-2, #f59e0b)";
+  const teal = "#14b8a6";
+  const warn = "#f59e0b";
 
   // Curated pedestrian evacuation positions transitioning from free-flow left -> compression arch -> fast exit
   const agents: Array<[number, number, number, number, string, number]> = [
@@ -215,7 +217,7 @@ function renderCrowdSafeEvacuationSvg(
     )
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="100%" height="100%" preserveAspectRatio="${ratio}" aria-hidden="true">
     <defs>
       <pattern id="${u}-minor" width="24" height="24" patternUnits="userSpaceOnUse">
         <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(255,255,255,0.032)" stroke-width="1"/>
@@ -289,9 +291,10 @@ function renderOneLinkArchitectureSvg(
   u: string,
   animClass: string,
   compact: boolean,
+  ratio: string,
 ): string {
-  const cyan = "var(--il-accent, #06b6d4)";
-  const blue = "var(--il-accent-2, #3b82f6)";
+  const cyan = "#06b6d4";
+  const blue = "#3b82f6";
   const nodes = [
     { x: 185, y: 250, tag: "EDGE ISR", title: "Next.js 16" },
     { x: 430, y: 250, tag: "CACHE <2MS", title: "Redis Stack" },
@@ -301,17 +304,23 @@ function renderOneLinkArchitectureSvg(
   ];
 
   const cards = nodes
-    .map(
-      (n) => `
-    <g transform="translate(${n.x - 86}, ${n.y - 40})">
-      <rect width="172" height="80" rx="14" fill="rgba(10,16,28,0.86)" stroke="${n.y === 330 ? blue : cyan}" stroke-opacity="0.52" stroke-width="1.3"/>
-      <text x="16" y="30" fill="${n.y === 330 ? "#93c5fd" : "#67e8f9"}" font-family="ui-monospace,monospace" font-size="10" letter-spacing="0.08em">${n.tag}</text>
-      <text x="16" y="53" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">${n.title}</text>
-    </g>`,
+    .map((n) =>
+      compact
+        ? `<g transform="translate(${n.x - 86}, ${n.y - 38})">
+             <rect width="172" height="76" rx="14" fill="rgba(10,16,28,0.88)" stroke="${n.y === 330 ? blue : cyan}" stroke-opacity="0.58" stroke-width="1.5"/>
+             <circle cx="24" cy="24" r="5" fill="${n.y === 330 ? "#60a5fa" : "#22d3ee"}"/>
+             <rect x="38" y="20" width="64" height="7" rx="3.5" fill="${n.y === 330 ? "#93c5fd" : "#67e8f9"}" fill-opacity="0.55"/>
+             <rect x="20" y="42" width="116" height="9" rx="4.5" fill="#e2e8f0" fill-opacity="0.72"/>
+           </g>`
+        : `<g transform="translate(${n.x - 86}, ${n.y - 40})">
+             <rect width="172" height="80" rx="14" fill="rgba(10,16,28,0.86)" stroke="${n.y === 330 ? blue : cyan}" stroke-opacity="0.52" stroke-width="1.3"/>
+             <text x="16" y="30" fill="${n.y === 330 ? "#93c5fd" : "#67e8f9"}" font-family="ui-monospace,monospace" font-size="10" letter-spacing="0.08em">${n.tag}</text>
+             <text x="16" y="53" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">${n.title}</text>
+           </g>`,
     )
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="100%" height="100%" preserveAspectRatio="${ratio}" aria-hidden="true">
     <defs>
       <radialGradient id="${u}-g1" cx="35%" cy="48%" r="52%">
         <stop offset="0%" stop-color="${cyan}" stop-opacity="0.22"/>
@@ -344,8 +353,9 @@ function renderFluentTubeWaveformSvg(
   u: string,
   animClass: string,
   compact: boolean,
+  ratio: string,
 ): string {
-  const violet = "var(--il-accent, #8b5cf6)";
+  const violet = "#8b5cf6";
   const heights = [
     18, 28, 42, 30, 54, 72, 46, 86, 110, 68, 48, 92, 126, 84, 58, 40, 76, 118,
     134, 96, 62, 44, 82, 108, 72, 46, 68, 98, 122, 88, 52, 34, 62, 90, 112, 74,
@@ -364,7 +374,7 @@ function renderFluentTubeWaveformSvg(
     })
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="100%" height="100%" preserveAspectRatio="${ratio}" aria-hidden="true">
     <defs>
       <radialGradient id="${u}-glow" cx="50%" cy="48%" r="55%">
         <stop offset="0%" stop-color="${violet}" stop-opacity="0.28"/>
@@ -375,7 +385,7 @@ function renderFluentTubeWaveformSvg(
     <rect width="1200" height="500" fill="url(#${u}-glow)"/>
     <line x1="90" y1="${centerY}" x2="1110" y2="${centerY}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
     <!-- Highlighted phonetic transcription segment -->
-    <rect x="${startX + 11.4 * stepX}" y="92" width="${14.5 * stepX}" height="312" rx="14" fill="rgba(var(--il-accent-rgb,139,92,246),0.1)" stroke="rgba(221,214,254,0.35)" stroke-dasharray="4 5"/>
+    <rect x="${startX + 11.4 * stepX}" y="92" width="${14.5 * stepX}" height="312" rx="14" fill="rgba(139,92,246,0.12)" stroke="rgba(221,214,254,0.38)" stroke-dasharray="4 5"/>
     ${barsSvg}
     <path d="M 110 248 Q 340 160 600 248 T 1090 248" fill="none" stroke="#c4b5fd" stroke-opacity="0.45" stroke-width="1.6" class="${animClass}"/>
     ${
@@ -391,33 +401,39 @@ function renderFluentTubeWaveformSvg(
 
 export function renderHeroArtworkSvg(
   artworkId: HubHeroArtworkId,
-  options: { animated?: boolean; compact?: boolean; uid?: string } = {},
+  options: {
+    animated?: boolean;
+    compact?: boolean;
+    slice?: boolean;
+    uid?: string;
+  } = {},
 ): string {
   const u = sanitizeUid(options.uid ?? "hero");
   const animClass = options.animated ? "il-svg-pulse" : "";
   const compact = Boolean(options.compact);
+  const ratio = options.slice ? "xMidYMid slice" : "xMidYMid meet";
 
   switch (artworkId) {
     case "kerr-black-hole":
-      return renderKerrBlackHoleSvg(u, animClass, compact);
+      return renderKerrBlackHoleSvg(u, animClass, compact, ratio);
     case "crowdsafe-evacuation":
-      return renderCrowdSafeEvacuationSvg(u, animClass, compact);
+      return renderCrowdSafeEvacuationSvg(u, animClass, compact, ratio);
     case "onelink-architecture":
-      return renderOneLinkArchitectureSvg(u, animClass, compact);
+      return renderOneLinkArchitectureSvg(u, animClass, compact, ratio);
     case "fluenttube-waveform":
-      return renderFluentTubeWaveformSvg(u, animClass, compact);
+      return renderFluentTubeWaveformSvg(u, animClass, compact, ratio);
     case "insidelink-network":
-      return renderInsideLinkNetworkSvg(u, animClass, compact);
+      return renderInsideLinkNetworkSvg(u, animClass, compact, ratio);
     case "reservations-timeline":
-      return renderReservationsTimelineSvg(u, animClass, compact);
+      return renderReservationsTimelineSvg(u, animClass, compact, ratio);
     case "portfolio-constellation":
-      return renderPortfolioConstellationSvg(u, animClass, compact);
+      return renderPortfolioConstellationSvg(u, animClass, compact, ratio);
     case "research-lattice":
-      return renderResearchLatticeSvg(u, animClass, compact);
+      return renderResearchLatticeSvg(u, animClass, compact, ratio);
     case "abstract-orbital":
     case "abstract-nodes":
     case "abstract-grid":
     default:
-      return renderAbstractArtworkSvg(artworkId, u, animClass);
+      return renderAbstractArtworkSvg(artworkId, u, animClass, ratio);
   }
 }

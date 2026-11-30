@@ -25,27 +25,24 @@ To eliminate rendering drift permanently while avoiding client bundle leaks (`no
 
 - **Client- and server-safe core** ([`src/components/hub/hub-document-renderer.ts`](../../src/components/hub/hub-document-renderer.ts)) composed of clean single-responsibility submodules:
   - [`src/components/hub/hub-html-utils.ts`](../../src/components/hub/hub-html-utils.ts) — pure `escapeHtml` & public base URL helpers.
-  - [`src/components/hub/hub-styles.ts`](../../src/components/hub/hub-styles.ts) — responsive CSS driven by the active preset (`720px–860px` single-column, up to `1080px` horizontal `split`).
-  - [`src/components/hub/hub-hero-renderer.ts`](../../src/components/hub/hub-hero-renderer.ts) — Hero Composer (`conceptual`, `framed`, `split`, `minimal`) + preset chromes (`bleed`, `lab`, `window`, `schematic`, `editorial`, `minimal`).
-  - [`src/components/hub/hub-blocks-renderer.ts`](../../src/components/hub/hub-blocks-renderer.ts) — 10-step editorial hierarchy (`eyebrow` -> `h1` -> lead prose -> `.cta-cluster` -> deduplicated GitHub repo card -> responsive `Tech Stack` cards -> embeds/code/notes -> independent `Screenshot Gallery` + native `<dialog data-hub-lightbox>` -> footer).
-  - [`src/components/hub/hub-client-script.ts`](../../src/components/hub/hub-client-script.ts) — safe event wiring for `sendBeacon` click tracking, privacy embeds, broken-image fallback, and accessible keyboard Lightbox navigation (`Escape`, `ArrowLeft`, `ArrowRight`).
+  - [`src/components/hub/hub-styles.ts`](../../src/components/hub/hub-styles.ts) — compact single-column shortlink card layout (`max-width: 400px`, `16px` padding, `10px` card spacing, `144px` cover height, `40px` action buttons, neutral `#09090b` / `#111113` / `#27272a` / `#f4f4f5` / `#a1a1aa` / `#e4e4e7` / `#18181b` tokens by default).
+  - [`src/components/hub/hub-hero-renderer.ts`](../../src/components/hub/hub-hero-renderer.ts) — compact `144px` artistic cover / framed raster image supporting clickable `coverTargetUrl`.
+  - [`src/components/hub/hub-blocks-renderer.ts`](../../src/components/hub/hub-blocks-renderer.ts) — compact 8-step content hierarchy (`144px` cover -> concise eyebrow -> `19px` title -> 2-line `13px` description -> primary/secondary/`GitHub` `40px` button stack -> minimal `← All links` / `Copy link` footer), while keeping `techStack`, `gallery` lightbox, and `tags` strictly **opt-in** via `sectionVisibility`.
+  - [`src/components/hub/hub-client-script.ts`](../../src/components/hub/hub-client-script.ts) — safe event wiring for `sendBeacon` click tracking, privacy embeds, broken-image fallback, and accessible keyboard Lightbox navigation (`Escape`, `ArrowLeft`, `ArrowRight`) when gallery sections are explicitly opted in.
 - **SSR Route Wrapper** ([`src/components/hub/hub-landing-html.ts`](../../src/components/hub/hub-landing-html.ts)) appends server-generated Open Graph meta tags (`renderOgMetaTags`) onto `renderHubDocumentHtml`.
 - **1:1 Admin Preview** ([`src/components/admin/link-form/hub-live-preview-panel.tsx`](../../src/components/admin/link-form/hub-live-preview-panel.tsx)) invokes `renderHubDocumentHtml(..., { previewMode: true })` directly inside a sandboxed `<iframe srcDoc>` across **Mobile (`390px`)**, **Tablet (`768px`)**, and **Desktop (`100%`)** viewports.
 
-### 2.2. Data-Driven Layout Presets & Extended `HubAppearance`
+### 2.2. Neutral Default Palette, Intrinsic Vector Identity & Opt-In Sections
 
-Rather than hardcoding per-slug pages or adding risky database migrations, all layout presets and art-direction controls extend the existing `links.hub_appearance_json` JSON contract (validated via Zod in `src/lib/hub-appearance.ts` and preset metadata in `src/lib/hub-presets.ts`):
+Rather than expanding HUBs into portfolio landing pages or forcing colored buttons, HUBs enforce a strict compact neutral link-card presentation by default while preserving optional per-link overrides in `links.theme_json` and `links.hub_appearance_json`:
 
-- **7 Reusable Presets**: `cinematic`, `scientific-research`, `saas-product`, `developer-infrastructure`, `editorial`, `minimal`, `professional`.
-- **Domain Theme Tokens** (`src/lib/themes.ts`): Preserved all 6 dark presets and added `laboratory-teal` (`#14b8a6`), `sky-architect` (`#0ea5e9`), and `cosmic-indigo` (`#6366f1`), plus optional `secondaryAccentHex` (`--il-accent-2` / `--il-accent-2-rgb`).
-- **Editorial Separation of Conceptual Art vs. Real Software Captures**:
-  - Conceptual hero stages render deterministic server/shared vector compositions (`src/components/hub/hero-artworks.ts` + `hero-artworks-infra.ts`) locked strictly to the `HUB_HERO_ARTWORK_IDS` enum (`preserveAspectRatio="xMidYMid meet"` so mobile `390px` never clips important visual elements).
-  - Real software captures live cleanly in `appearance.gallery` (and legacy `image` blocks, deduplicated by URL) with an accessible full-resolution Lightbox.
-  - Generic `"Engineering focus"` callouts are cleanly superseded whenever structured `appearance.techStack` cards are configured, preserving backward compatibility for legacy HUBs without manual cleanup.
+- **Default Neutral Monochrome UI**: When `link.theme` is unset (or `arctic-mono`), primary CTA buttons use `#e4e4e7` / `#18181b` and secondary / GitHub buttons use `#161618` / `#27272a`. Project-specific color lives inside each bespoke vector cover artwork (`hero-artworks.ts`, `hero-artworks-infra.ts`).
+- **Opt-In Extended Blocks (`isHubSectionVisible`)**: `hero`, `repo`, and `footer` render by default; `techStack`, `gallery`, and `tags` (along with technical `"Engineering focus"` callouts) are **off by default** and render only when `sectionVisibility` explicitly sets them to `true`.
+- **Target Compact Budget**: Standard 2–3 link project HUBs render at `400px` desktop width and `412–460px` total height (`400–520px` budget) so all primary links sit immediately above the fold on both desktop and mobile viewports.
 
 ### 2.3. Security & Privacy Invariants Preserved
 
-- **Zero Arbitrary SVG Injection**: User/remote `.svg` and `.svgz` URLs remain strictly rejected by `validateEditorialImageUrl`. Only enum-validated built-in artworks render inline SVG vectors, with `uid` isolation to avoid gradient ID collisions on multi-card pages.
+- **Strict Origin SVG Policy**: Remote `.svg`/`.svgz` URLs remain strictly rejected by `validateEditorialImageUrl`. Only validated local `/covers|brand|screenshots/*.svg` assets and enum-locked built-in SVG artworks are permitted, with per-render `uid` isolation.
 - **No Unintended Navigation Leaks in Admin Previews**: `previewMode: true` disables external link navigation and beacon dispatches inside `<iframe srcDoc>` while keeping lightbox and UI controls testable.
 - **PIN & Scheduled Link Isolation**: `toPublicLinkDTO` exposes `heroArtwork`, `eyebrow`, and `layoutPreset` **only** when `type === "HUB" && isPublic && !hasPin && !isScheduled`; PIN-protected and scheduled entries return `null` across all visual metadata fields.
 
@@ -59,15 +56,15 @@ Upgraded `src/components/public-links/` (`hero-header.tsx`, `public-link-cards.t
 
 ---
 
-## 3. Project Art Direction Matrix
+## 3. Project Art Direction Matrix (Compact Default + Intrinsic Cover Palette)
 
-| Slug            | Layout Preset              | Hero Composition | Vector Artwork            | Accent                                          |
-| :-------------- | :------------------------- | :--------------- | :------------------------ | :---------------------------------------------- |
-| `/kerr`         | `cinematic`                | `conceptual`     | `kerr-black-hole`         | Emerald (`#10b981`) + Amber (`#f59e0b`)         |
-| `/crowdsafe`    | `scientific-research`      | `conceptual`     | `crowdsafe-evacuation`    | Laboratory Teal (`#14b8a6`) + Amber (`#f59e0b`) |
-| `/onelink`      | `saas-product`             | `split`          | `onelink-architecture`    | Midnight Cyan (`#06b6d4`) + Blue (`#3b82f6`)    |
-| `/fluenttube`   | `cinematic`                | `conceptual`     | `fluenttube-waveform`     | Cosmic Violet (`#8b5cf6`)                       |
-| `/inside-link`  | `developer-infrastructure` | `conceptual`     | `insidelink-network`      | Obsidian Emerald (`#10b981`)                    |
-| `/reservations` | `saas-product`             | `conceptual`     | `reservations-timeline`   | Sky Architect (`#0ea5e9`)                       |
-| `/my-portfolio` | `editorial`                | `conceptual`     | `portfolio-constellation` | Cosmic Indigo (`#6366f1`)                       |
-| `/research`     | `scientific-research`      | `conceptual`     | `research-lattice`        | Arctic Mono (`#f4f4f5`)                         |
+| Slug            | Eyebrow                | Vector Artwork            | UI Chrome          | Cover Illustration Palette                      |
+| :-------------- | :--------------------- | :------------------------ | :----------------- | :---------------------------------------------- |
+| `/kerr`         | `SCIENTIFIC COMPUTING` | `kerr-black-hole`         | Neutral Monochrome | Emerald (`#10b981`) + Amber (`#f59e0b`)         |
+| `/crowdsafe`    | `PEDESTRIAN DYNAMICS`  | `crowdsafe-evacuation`    | Neutral Monochrome | Laboratory Teal (`#14b8a6`) + Amber (`#f59e0b`) |
+| `/onelink`      | `MULTI-TENANT SAAS`    | `onelink-architecture`    | Neutral Monochrome | Cyan (`#06b6d4`) + Blue (`#3b82f6`)             |
+| `/fluenttube`   | `LOCAL-FIRST AI`       | `fluenttube-waveform`     | Neutral Monochrome | Cosmic Violet (`#8b5cf6`)                       |
+| `/inside-link`  | `EDGE INFRASTRUCTURE`  | `insidelink-network`      | Neutral Monochrome | Emerald (`#10b981`)                             |
+| `/reservations` | `SCHEDULING SYSTEM`    | `reservations-timeline`   | Neutral Monochrome | Sky Blue (`#0ea5e9`)                            |
+| `/my-portfolio` | `DIGITAL IDENTITY`     | `portfolio-constellation` | Neutral Monochrome | Cosmic Indigo (`#6366f1`)                       |
+| `/research`     | `ACADEMIC SECURITY`    | `research-lattice`        | Neutral Monochrome | Arctic Mono (`#e4e4e7`)                         |

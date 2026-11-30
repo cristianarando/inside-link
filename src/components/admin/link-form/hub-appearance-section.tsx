@@ -21,6 +21,7 @@ import {
   HUB_LAYOUT_MODES,
   HUB_LAYOUT_PRESET_LIST,
   HUB_OVERLAY_GRADIENTS,
+  isHubSectionVisible,
   isSafeEditorialImageUrl,
   LOCAL_COVER_ASSET_OPTIONS,
   validateEditorialImageUrl,
@@ -105,7 +106,7 @@ export function HubAppearanceSection({
 
   const toggleVisibility = (key: keyof HubSectionVisibility) => {
     const current = appearance.sectionVisibility ?? {};
-    const currentVal = current[key] !== false;
+    const currentVal = isHubSectionVisible(current, key);
     onChange({
       ...appearance,
       sectionVisibility: {
@@ -578,12 +579,14 @@ export function HubAppearanceSection({
         {/* Section Visibility Controls */}
         <div className="space-y-1.5">
           <span className="text-[11px] font-medium text-zinc-300">
-            Visible Page Sections
+            Visible Card Sections (Tech Cards, Gallery &amp; Tags are opt-in)
           </span>
           <div className="flex flex-wrap gap-1.5">
             {VISIBILITY_TOGGLES.map((item) => {
-              const enabled =
-                (appearance.sectionVisibility?.[item.key] ?? true) !== false;
+              const enabled = isHubSectionVisible(
+                appearance.sectionVisibility,
+                item.key,
+              );
               return (
                 <button
                   key={item.key}

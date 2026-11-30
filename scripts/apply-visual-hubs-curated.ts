@@ -12,7 +12,7 @@ import {
 import * as schema from "../src/server/db/schema";
 import { exportLinksBackupOp } from "../src/server/services/link-backup.ops";
 
-if (fs.existsSync(".env")) {
+if (!process.env.TURSO_DATABASE_URL && fs.existsSync(".env")) {
   process.loadEnvFile?.(".env");
 }
 
@@ -21,7 +21,7 @@ interface CuratedVisualPatch {
   title?: string;
   description?: string;
   primaryCtaLabel?: string;
-  theme: LinkThemeOverride;
+  theme: LinkThemeOverride | null;
   appearance: HubAppearance;
 }
 
@@ -30,28 +30,20 @@ const CURATED_VISUAL_HUBS: readonly CuratedVisualPatch[] = [
     slug: "kerr",
     title: "Kerr Spacetime Workstation",
     description:
-      "An interactive exploration of rotating black holes, relativistic physics and numerical geodesics.",
+      "Interactive exploration of rotating black holes, relativistic physics and numerical geodesics.",
     primaryCtaLabel: "Launch Interactive Simulation",
-    theme: {
-      preset: "obsidian-emerald",
-      surfaceTone: "obsidian",
-      glowIntensity: "subtle",
-    },
+    theme: null,
     appearance: {
-      layoutPreset: "cinematic",
       heroComposition: "conceptual",
       heroArtwork: "kerr-black-hole",
       coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
       coverAlt:
-        "Kerr Spacetime Workstation WebGL simulation showing a rotating black hole accretion disk and geodesic telemetry",
+        "Kerr Spacetime Workstation WebGL simulation showing a rotating black hole accretion disk",
       coverTargetUrl:
         "https://cristianarando.github.io/kerr-spacetime-workstation/",
-      eyebrow: "SCIENTIFIC COMPUTING / NUMERICAL RELATIVITY",
+      eyebrow: "SCIENTIFIC COMPUTING",
       coverFit: "cover",
       coverAspectRatio: "16:9",
-      secondaryAccentHex: "#f59e0b",
-      backgroundStyle: "aurora",
-      overlayGradient: "bottom-fade",
       heroAnimated: true,
       layout: "showcase",
       techStack: [
@@ -94,13 +86,8 @@ const CURATED_VISUAL_HUBS: readonly CuratedVisualPatch[] = [
   {
     slug: "crowdsafe",
     primaryCtaLabel: "Explore Simulation Case Study",
-    theme: {
-      preset: "laboratory-teal",
-      surfaceTone: "obsidian",
-      glowIntensity: "subtle",
-    },
+    theme: null,
     appearance: {
-      layoutPreset: "scientific-research",
       heroComposition: "conceptual",
       heroArtwork: "crowdsafe-evacuation",
       coverImageUrl: "/covers/crowdsafe-physics.webp",
@@ -108,12 +95,9 @@ const CURATED_VISUAL_HUBS: readonly CuratedVisualPatch[] = [
         "CrowdSafe Physics pedestrian evacuation simulation canvas and live telemetry panel",
       coverTargetUrl:
         "https://cristianarando.dev/en/projects/crowdsafe-physics/",
-      eyebrow: "PEDESTRIAN DYNAMICS / SCIENTIFIC SIMULATION",
+      eyebrow: "PEDESTRIAN DYNAMICS",
       coverFit: "cover",
       coverAspectRatio: "16:9",
-      secondaryAccentHex: "#f59e0b",
-      backgroundStyle: "grid",
-      overlayGradient: "subtle",
       heroAnimated: true,
       layout: "showcase",
       techStack: [
@@ -156,25 +140,17 @@ const CURATED_VISUAL_HUBS: readonly CuratedVisualPatch[] = [
   {
     slug: "onelink",
     primaryCtaLabel: "Explore Live Platform",
-    theme: {
-      preset: "midnight-cyan",
-      surfaceTone: "obsidian",
-      glowIntensity: "subtle",
-    },
+    theme: null,
     appearance: {
-      layoutPreset: "saas-product",
-      heroComposition: "split",
+      heroComposition: "conceptual",
       heroArtwork: "onelink-architecture",
       coverImageUrl: "/covers/onelink-saas.webp",
       coverAlt:
         "OneLink SaaS creator link-in-bio platform landing and live studio interface",
       coverTargetUrl: "https://onelink-saas.vercel.app/",
-      eyebrow: "CREATOR ARCHITECTURE / MULTI-TENANT SAAS",
+      eyebrow: "MULTI-TENANT SAAS",
       coverFit: "cover",
       coverAspectRatio: "16:9",
-      secondaryAccentHex: "#3b82f6",
-      backgroundStyle: "aurora",
-      overlayGradient: "subtle",
       heroAnimated: true,
       layout: "showcase",
       techStack: [
@@ -216,24 +192,17 @@ const CURATED_VISUAL_HUBS: readonly CuratedVisualPatch[] = [
   {
     slug: "fluenttube",
     primaryCtaLabel: "View Engineering Case Study",
-    theme: {
-      preset: "cosmic-violet",
-      surfaceTone: "obsidian",
-      glowIntensity: "subtle",
-    },
+    theme: null,
     appearance: {
-      layoutPreset: "cinematic",
       heroComposition: "conceptual",
       heroArtwork: "fluenttube-waveform",
       coverImageUrl: "/covers/fluenttube.webp",
       coverAlt:
         "FluentTube AI local-first video library interface for sentence-by-sentence English practice",
       coverTargetUrl: "https://cristianarando.dev/en/projects/fluenttube/",
-      eyebrow: "LOCAL-FIRST AI / AUDIO & SPEECH SYSTEMS",
+      eyebrow: "LOCAL-FIRST AI",
       coverFit: "contain",
       coverAspectRatio: "16:9",
-      backgroundStyle: "aurora",
-      overlayGradient: "bottom-fade",
       heroAnimated: true,
       layout: "showcase",
       techStack: [
@@ -298,24 +267,17 @@ const CURATED_VISUAL_HUBS: readonly CuratedVisualPatch[] = [
   {
     slug: "inside-link",
     primaryCtaLabel: "Open Public Directory",
-    theme: {
-      preset: "obsidian-emerald",
-      surfaceTone: "obsidian",
-      glowIntensity: "subtle",
-    },
+    theme: null,
     appearance: {
-      layoutPreset: "developer-infrastructure",
       heroComposition: "conceptual",
       heroArtwork: "insidelink-network",
       coverImageUrl: "/covers/inside-link.webp",
       coverAlt:
         "InsideLink Obsidian public directory showcasing categorized engineering projects and links",
       coverTargetUrl: "https://links.cristianarando.dev/",
-      eyebrow: "EDGE ROUTING / PERSONAL INFRASTRUCTURE",
+      eyebrow: "EDGE INFRASTRUCTURE",
       coverFit: "cover",
       coverAspectRatio: "16:9",
-      backgroundStyle: "dots",
-      overlayGradient: "subtle",
       heroAnimated: true,
       layout: "showcase",
       techStack: [
@@ -358,24 +320,17 @@ const CURATED_VISUAL_HUBS: readonly CuratedVisualPatch[] = [
   {
     slug: "reservations",
     primaryCtaLabel: "Explore Reservation System",
-    theme: {
-      preset: "sky-architect",
-      surfaceTone: "obsidian",
-      glowIntensity: "subtle",
-    },
+    theme: null,
     appearance: {
-      layoutPreset: "saas-product",
       heroComposition: "conceptual",
       heroArtwork: "reservations-timeline",
       coverImageUrl: "/covers/reservation-microsystem.webp",
       coverAlt:
         "Reservation Microsystem booking interface for dental clinic appointments and services",
       coverTargetUrl: "https://citas.cristianarando.dev/",
-      eyebrow: "SYSTEM ARCHITECTURE / SCHEDULING WORKFLOWS",
+      eyebrow: "SCHEDULING SYSTEM",
       coverFit: "cover",
       coverAspectRatio: "16:9",
-      backgroundStyle: "grid",
-      overlayGradient: "subtle",
       heroAnimated: true,
       layout: "showcase",
       techStack: [
@@ -418,24 +373,17 @@ const CURATED_VISUAL_HUBS: readonly CuratedVisualPatch[] = [
   {
     slug: "my-portfolio",
     primaryCtaLabel: "Explore Portfolio",
-    theme: {
-      preset: "cosmic-indigo",
-      surfaceTone: "obsidian",
-      glowIntensity: "subtle",
-    },
+    theme: null,
     appearance: {
-      layoutPreset: "editorial",
       heroComposition: "conceptual",
       heroArtwork: "portfolio-constellation",
       coverImageUrl: "/covers/my-portfolio.webp",
       coverAlt:
         "Cristian Arando multilingual Astro digital portfolio hero interface",
       coverTargetUrl: "https://cristianarando.dev/en/",
-      eyebrow: "DIGITAL IDENTITY / ASTRO & MULTILINGUAL",
+      eyebrow: "DIGITAL IDENTITY",
       coverFit: "cover",
       coverAspectRatio: "16:9",
-      backgroundStyle: "contour",
-      overlayGradient: "vignette",
       heroAnimated: true,
       layout: "showcase",
       techStack: [
@@ -477,19 +425,12 @@ const CURATED_VISUAL_HUBS: readonly CuratedVisualPatch[] = [
   },
   {
     slug: "research",
-    theme: {
-      preset: "arctic-mono",
-      surfaceTone: "obsidian",
-      glowIntensity: "subtle",
-    },
+    theme: null,
     appearance: {
-      layoutPreset: "scientific-research",
       heroComposition: "conceptual",
       heroArtwork: "research-lattice",
-      eyebrow: "ACADEMIC RESEARCH · INFORMATION SECURITY",
+      eyebrow: "ACADEMIC SECURITY",
       coverTargetUrl: "https://cristianarando.dev/en/blog/my-final-project/",
-      backgroundStyle: "grid",
-      overlayGradient: "subtle",
       layout: "showcase",
       techStack: [
         {
@@ -593,8 +534,31 @@ async function main() {
       ) {
         return { ...block, label: patch.primaryCtaLabel, variant: "primary" };
       }
-      if (block.id === "case-study" && (block.kind ?? "button") === "button") {
-        return { ...block, variant: "outline" };
+      if (
+        (block.id === "case-study" || block.id === "docs") &&
+        (block.kind ?? "button") === "button"
+      ) {
+        return {
+          ...block,
+          label: "Engineering Case Study",
+          variant: "secondary",
+        };
+      }
+      if (patch.slug === "research" && (block.kind ?? "button") === "button") {
+        if (block.id === "assessment") {
+          return {
+            ...block,
+            label: "OWASP Security Assessment",
+            variant: "primary",
+          };
+        }
+        if (block.id === "education") {
+          return {
+            ...block,
+            label: "Academic Background",
+            variant: "secondary",
+          };
+        }
       }
       return block;
     });
@@ -605,7 +569,7 @@ async function main() {
 
     plannedCount++;
     console.log(
-      `- [${apply ? "UPDATE" : "PLAN"}] /${patch.slug} (id=${row.id}, clicks=${row.clicksCount}): preset=${nextAppearance.layoutPreset}, artwork=${nextAppearance.heroArtwork ?? "none"}, theme=${patch.theme.preset}, tech=${nextAppearance.techStack?.length ?? 0}, gallery=${nextAppearance.gallery?.length ?? 0}`,
+      `- [${apply ? "UPDATE" : "PLAN"}] /${patch.slug} (id=${row.id}, clicks=${row.clicksCount}): artwork=${nextAppearance.heroArtwork ?? "none"}, theme=${patch.theme?.preset ?? "neutral"}`,
     );
 
     if (apply) {
@@ -614,7 +578,7 @@ async function main() {
         .set({
           title: patch.title ?? row.title,
           description: patch.description ?? row.description,
-          themeJson: JSON.stringify(patch.theme),
+          themeJson: patch.theme ? JSON.stringify(patch.theme) : null,
           hubAppearanceJson: JSON.stringify(nextAppearance),
           hubLinksJson: JSON.stringify(nextBlocks),
           updatedAt: new Date(),

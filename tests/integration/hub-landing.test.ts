@@ -66,9 +66,21 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
       const html = await pageRes.text();
       expect(html).toContain("Smart Travel Guide");
       expect(html).toContain("Full-stack platform with interactive maps.");
-      expect(html).toContain("#nextjs");
+      expect(html).not.toContain("#nextjs");
       expect(html).toContain("GitHub Repository");
       expect(html).toContain("Live Demo");
+
+      await linkService.updateLink(hub.id, {
+        hubAppearance: { sectionVisibility: { tags: true } },
+      });
+      const optInTagsRes = await handleSlugGet(
+        new Request("https://cristianarando.dev/smart-travel-guide", {
+          headers: { "user-agent": "Mozilla/5.0 Chrome/135.0" },
+        }),
+        "smart-travel-guide",
+        resolutionService,
+      );
+      expect(await optInTagsRes.text()).toContain("#nextjs");
 
       // Simulate click on the "btn-demo" button
       const clickRes = await handleHubSubLinkClickPost(
@@ -178,9 +190,30 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
         "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;",
       );
       expect(html).not.toContain('onerror="alert(1)"');
-      expect(html).toContain("img-gallery-grid");
+      // Gallery is omitted in compact default presentation unless explicitly opted in
+      expect(html).not.toContain('class="img-gallery-grid"');
       expect(html).toContain("Launch Interactive Simulation");
       expect(html).toContain("kerr-spacetime-workstation");
+      expect(html).toContain("max-width:400px");
+
+      await linkService.updateLink(kerr.id, {
+        hubAppearance: {
+          coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
+          coverTargetUrl:
+            "https://cristianarando.github.io/kerr-spacetime-workstation/",
+          sectionVisibility: { gallery: true },
+        },
+      });
+      const galleryOptInRes = await handleSlugGet(
+        new Request("https://links.cristianarando.dev/kerr", {
+          headers: { "user-agent": "Mozilla/5.0 Chrome/135.0" },
+        }),
+        "kerr",
+        resolutionService,
+      );
+      expect(await galleryOptInRes.text()).toContain(
+        'class="img-gallery-grid"',
+      );
 
       // Image view did NOT generate a __cover__ sub-link event
       const initialEvents = await db
@@ -291,25 +324,21 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
     }
   });
 
-  it("renders preset hero artworks, split wide composition, tech stack cards, lightbox gallery, and respects sectionVisibility", async () => {
+  it("renders compact neutral shortlink card by default and unlocks opt-in sections when sectionVisibility enables them", async () => {
     const { client, linkService, resolutionService } = await setupEnv();
     try {
-      await linkService.createLink({
+      const hub = await linkService.createLink({
         slug: "onelink-pilot-test",
         type: "HUB",
         title: "OneLink Architecture",
         description: "Multi-tenant link platform with distributed telemetry.",
         category: "project",
         isPublic: true,
-        theme: { preset: "midnight-cyan" },
+        theme: null,
         hubAppearance: {
-          layoutPreset: "saas-product",
-          heroComposition: "split",
           heroArtwork: "onelink-architecture",
-          eyebrow: "CREATOR SAAS / INFRASTRUCTURE",
-          secondaryAccentHex: "#3b82f6",
+          eyebrow: "MULTI-TENANT SAAS",
           coverTargetUrl: "https://onelink-saas.vercel.app/",
-          backgroundStyle: "aurora",
           techStack: [
             {
               name: "Next.js & <script>Edge</script>",
@@ -339,10 +368,6 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
               fit: "cover",
             },
           ],
-          sectionVisibility: {
-            tags: false,
-            gallery: true,
-          },
         },
         tags: ["saas", "hidden-tag"],
         hubLinks: [
@@ -366,40 +391,85 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
             id: "overview",
             kind: "callout",
             label: "Engineering focus",
-            sublabel: "Should be superseded by structured tech cards",
+            sublabel: "Hidden in default compact card mode",
             icon: "sparkles",
             variant: "secondary",
           },
         ],
       });
 
-      const res = await handleSlugGet(
+      const compactRes = await handleSlugGet(
         new Request("https://links.cristianarando.dev/onelink-pilot-test", {
           headers: { "user-agent": "Mozilla/5.0 Chrome/135.0" },
         }),
         "onelink-pilot-test",
         resolutionService,
       );
-      expect(res.status).toBe(200);
-      const html = await res.text();
+      expect(compactRes.status).toBe(200);
+      const compactHtml = await compactRes.text();
 
-      expect(html).toContain('data-hub-preset="saas-product"');
-      expect(html).toContain('data-hero-composition="split"');
-      expect(html).toContain("is-split");
-      expect(html).toContain("hero-chrome-bar");
-      expect(html).toContain("LIVE ARCHITECTURE");
-      expect(html).toContain("DISTRIBUTED TELEMETRY");
-      expect(html).toContain("&lt;script&gt;Edge&lt;/script&gt;");
-      expect(html).toContain("Time-series click telemetry");
-      expect(html).not.toContain(
-        "Should be superseded by structured tech cards",
+      expect(compactHtml).toContain("--il-btn-primary:#e4e4e7");
+      expect(compactHtml).toContain("MULTI-TENANT SAAS");
+      expect(compactHtml).toContain("Explore Live Platform");
+      expect(compactHtml).toContain("GitHub");
+      expect(compactHtml).not.toContain(">Source code<");
+      expect(compactHtml).not.toContain('class="tech-grid"');
+      expect(compactHtml).not.toContain('<dialog class="hub-lightbox"');
+      expect(compactHtml).not.toContain("#hidden-tag");
+      expect(compactHtml).not.toContain("Hidden in default compact card mode");
+
+      // Opting into optional sections + custom theme renders them on demand
+      await linkService.updateLink(hub.id, {
+        theme: { preset: "midnight-cyan" },
+        hubAppearance: {
+          heroArtwork: "onelink-architecture",
+          eyebrow: "MULTI-TENANT SAAS",
+          coverTargetUrl: "https://onelink-saas.vercel.app/",
+          techStack: [
+            {
+              name: "Next.js & <script>Edge</script>",
+              role: "Sub-millisecond SSR & ISR",
+              icon: "zap",
+            },
+            {
+              name: "TimescaleDB",
+              role: "Time-series click telemetry",
+              icon: "database",
+            },
+          ],
+          gallery: [
+            {
+              id: "g1",
+              imageUrl: "/covers/onelink-saas.webp",
+              imageAlt: "OneLink landing overview",
+              label: "Landing Page",
+              caption: "Primary creator storefront",
+              fit: "cover",
+            },
+          ],
+          sectionVisibility: {
+            techStack: true,
+            gallery: true,
+            tags: true,
+          },
+        },
+      });
+
+      const optedInRes = await handleSlugGet(
+        new Request("https://links.cristianarando.dev/onelink-pilot-test", {
+          headers: { "user-agent": "Mozilla/5.0 Chrome/135.0" },
+        }),
+        "onelink-pilot-test",
+        resolutionService,
       );
-      expect(html).toContain("data-hub-lightbox");
-      expect(html).toContain("data-lightbox-open");
-      expect(html).not.toContain("#hidden-tag");
-      expect(html).toContain("cristianarando");
-      expect(html).toContain("onelink-saas");
-      expect(html).not.toContain(">Source code<");
+      const optedInHtml = await optedInRes.text();
+
+      expect(optedInHtml).toContain("--il-btn-primary:#06b6d4");
+      expect(optedInHtml).toContain("&lt;script&gt;Edge&lt;/script&gt;");
+      expect(optedInHtml).toContain("Time-series click telemetry");
+      expect(optedInHtml).toContain("data-hub-lightbox");
+      expect(optedInHtml).toContain("#hidden-tag");
+      expect(optedInHtml).not.toContain("Hidden in default compact card mode");
     } finally {
       client.close();
     }

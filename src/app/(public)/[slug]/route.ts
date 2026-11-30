@@ -8,7 +8,6 @@ import { resolveThemeTokens, themeTokensToInlineStyle } from "@/lib/themes";
 import { getCanonicalBaseUrl } from "@/server/og/presentation";
 import {
   categoryService,
-  prefetchGitHubReposForHub,
   resolutionService,
   settingsService,
   type CategoryService,
@@ -227,15 +226,13 @@ export async function handleSlugGet(
         });
       }
 
-      const [globalSettings, repoPreviews, categoryRow] = await Promise.all([
+      const [globalSettings, categoryRow] = await Promise.all([
         settingsSvc.getSiteSettings(),
-        prefetchGitHubReposForHub(result.link.hubLinks),
         categorySvc.findBySlug(result.link.category).catch(() => null),
       ]);
       const themeTokens = resolveThemeTokens(globalSettings, result.link.theme);
       const html = renderHubLandingHtml(result.link, {
         themeTokens,
-        repoPreviews,
         categoryLabel: categoryRow?.label,
       });
       return new Response(html, {

@@ -13,7 +13,7 @@ import {
   normalizeHubAppearance,
   type HubAppearance,
 } from "@/lib/hub-appearance";
-import type { ResolvedThemeTokens } from "@/lib/themes";
+import type { LinkThemeOverride, ResolvedThemeTokens } from "@/lib/themes";
 import type { LinkCategory, LinkDTO } from "@/lib/types/link-dto";
 import type { HubLinkItem } from "@/lib/validations/link.schema";
 
@@ -26,6 +26,7 @@ export function HubLivePreviewPanel({
   device,
   onDeviceChange,
   previewThemeTokens,
+  linkTheme,
   category,
   slug,
   title,
@@ -39,6 +40,7 @@ export function HubLivePreviewPanel({
   device: PreviewDeviceMode;
   onDeviceChange: (device: PreviewDeviceMode) => void;
   previewThemeTokens: ResolvedThemeTokens;
+  linkTheme?: LinkThemeOverride | null;
   category: LinkCategory;
   slug?: string;
   title: string;
@@ -83,7 +85,7 @@ export function HubLivePreviewPanel({
       maxClicks: null,
       clicksCount: 0,
       isCloaked: false,
-      theme: null,
+      theme: linkTheme ?? null,
       hubAppearance: normalizedAppearance,
       routingRules: [],
       healthStatus: null,
@@ -108,6 +110,7 @@ export function HubLivePreviewPanel({
     category,
     tags,
     previewThemeTokens,
+    linkTheme,
   ]);
 
   const frameWidthClass =

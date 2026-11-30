@@ -276,12 +276,12 @@ export interface HubAppearance {
     aspectRatio?: "16:9" | "2:1" | "3:2" | "21:9" | "4:3";
   }>;
   sectionVisibility?: {
-    hero?: boolean;
-    repo?: boolean;
-    techStack?: boolean;
-    gallery?: boolean;
-    tags?: boolean;
-    footer?: boolean;
+    hero?: boolean; // Defaults true
+    repo?: boolean; // Defaults true (renders compact GitHub link row)
+    techStack?: boolean; // Defaults false (opt-in only on compact HUB cards)
+    gallery?: boolean; // Defaults false (opt-in only on compact HUB cards)
+    tags?: boolean; // Defaults false (opt-in only on compact HUB cards)
+    footer?: boolean; // Defaults true
   };
   layout?: "showcase" | "classic"; // Legacy fallback
 }

@@ -175,7 +175,7 @@ export const LOCAL_COVER_ASSET_OPTIONS = [
 ] as const;
 
 const SAFE_LOCAL_EDITORIAL_IMAGE_REGEX =
-  /^\/(?:covers|brand|screenshots)\/[a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+)*\.(?:webp|avif|png|jpe?g)$/i;
+  /^\/(?:covers|brand|screenshots)\/[a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+)*\.(?:webp|avif|png|jpe?g|svg)$/i;
 
 const FORBIDDEN_REMOTE_EXTENSIONS = /\.(?:svg|svgz|html|htm|xhtml|xml)$/i;
 
@@ -214,7 +214,7 @@ export function validateEditorialImageUrl(raw: string): string | null {
       return "Local image paths cannot contain '..', '//', query params, or fragments";
     }
     if (!SAFE_LOCAL_EDITORIAL_IMAGE_REGEX.test(trimmed)) {
-      return "Local image paths must live under /covers/, /brand/, or /screenshots/ as .webp, .avif, .png, or .jpg";
+      return "Local image paths must live under /covers/, /brand/, or /screenshots/ as .webp, .avif, .png, .jpg, or .svg";
     }
     return null;
   }
@@ -607,10 +607,21 @@ export function resolveHubPreset(
   return HUB_LAYOUT_PRESETS[resolveHubPresetId(appearance, category)];
 }
 
+export function isHubSectionVisible(
+  vis: HubSectionVisibility | null | undefined,
+  key: keyof HubSectionVisibility,
+): boolean {
+  if (key === "techStack" || key === "gallery" || key === "tags") {
+    return vis?.[key] === true;
+  }
+  return vis?.[key] !== false;
+}
+
 export function resolveEffectiveHeroComposition(
   appearance: HubAppearance | null | undefined,
-  preset: HubLayoutPresetDefinition,
+  _preset?: HubLayoutPresetDefinition,
 ): HubHeroComposition {
+  void _preset;
   if (appearance?.sectionVisibility?.hero === false) {
     return "minimal";
   }
@@ -619,27 +630,17 @@ export function resolveEffectiveHeroComposition(
   const requested = appearance?.heroComposition;
 
   if (requested === "minimal") return "minimal";
-  if (requested === "split") {
-    return hasArtwork || hasCover ? "split" : "minimal";
-  }
-  if (requested === "conceptual") {
-    if (hasArtwork) return "conceptual";
-    return hasCover ? "framed" : "minimal";
-  }
   if (requested === "framed") {
     if (hasCover) return "framed";
     return hasArtwork ? "conceptual" : "minimal";
   }
+  if (requested === "conceptual" || requested === "split") {
+    if (hasArtwork) return "conceptual";
+    return hasCover ? "framed" : "minimal";
+  }
 
-  if (hasArtwork && hasCover) {
-    return preset.defaultHeroComposition === "split" ? "split" : "conceptual";
-  }
-  if (hasArtwork) {
-    return preset.defaultHeroComposition === "split" ? "split" : "conceptual";
-  }
-  if (hasCover) {
-    return preset.defaultHeroComposition === "split" ? "split" : "framed";
-  }
+  if (hasArtwork) return "conceptual";
+  if (hasCover) return "framed";
   return "minimal";
 }
 

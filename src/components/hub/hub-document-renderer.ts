@@ -1,13 +1,14 @@
 import { formatCategoryFallbackLabel } from "@/lib/categories";
 import {
+  isHubSectionVisible,
   resolveEffectiveHeroComposition,
   resolveHubLayout,
   resolveHubPreset,
 } from "@/lib/hub-appearance";
 import {
-  hexToRgbString,
+  isThemePresetId,
+  isValidHexColor,
   resolveThemeTokens,
-  themeTokensToInlineStyle,
   type ResolvedThemeTokens,
 } from "@/lib/themes";
 import type { LinkDTO } from "@/lib/types/link-dto";
@@ -17,7 +18,6 @@ import {
   buildUnifiedGalleryItems,
   isSafeHttpUrl,
   renderActionClusterHtml,
-  renderGitHubRepoCardHtml,
   renderLightboxDialogHtml,
   renderRichExtraBlockHtml,
   renderScreenshotGallerySectionHtml,
@@ -25,11 +25,7 @@ import {
 } from "./hub-blocks-renderer";
 import { renderHubClientScript } from "./hub-client-script";
 import { renderHubHeroStageHtml } from "./hub-hero-renderer";
-import {
-  escapeHtml,
-  getPublicCanonicalBaseUrl,
-  getPublicPortfolioBaseUrl,
-} from "./hub-html-utils";
+import { escapeHtml, getPublicCanonicalBaseUrl } from "./hub-html-utils";
 import { renderHubStylesCss } from "./hub-styles";
 
 export { isSafeHttpUrl };
@@ -50,32 +46,41 @@ export interface HubDocumentRenderOptions {
   extraHeadHtml?: string;
 }
 
-/** Client- and server-safe canonical HTML document renderer for HUB micro-landings and 1:1 Admin previews. */
+/** Client- and server-safe canonical HTML document renderer for compact HUB shortlink cards. */
 export function renderHubDocumentHtml(
   link: LinkDTO,
   options: HubDocumentRenderOptions = {},
 ): string {
-  const tokens = options.themeTokens ?? resolveThemeTokens(null, link.theme);
-  const repoPreviews = options.repoPreviews ?? {};
+  const hasCustomTheme = Boolean(
+    link.theme &&
+    ((link.theme.preset === "custom" &&
+      isValidHexColor(link.theme.accentHex)) ||
+      (isThemePresetId(link.theme.preset) &&
+        link.theme.preset !== "arctic-mono") ||
+      (!link.theme.preset && isValidHexColor(link.theme.accentHex))),
+  );
+  const tokens = hasCustomTheme
+    ? (options.themeTokens ?? resolveThemeTokens(null, link.theme))
+    : undefined;
+
   const categoryLabel =
     options.categoryLabel || formatCategoryFallbackLabel(link.category);
   const appearance = link.hubAppearance ?? null;
   const layoutMode = resolveHubLayout(appearance);
   const preset = resolveHubPreset(appearance, link.category);
   const heroComposition = resolveEffectiveHeroComposition(appearance, preset);
-  const backgroundStyle =
-    appearance?.backgroundStyle ?? preset.defaultBackgroundStyle;
   const vis = appearance?.sectionVisibility ?? {};
 
-  const secondaryHex = appearance?.secondaryAccentHex?.trim() || null;
-  const secondaryCssVars = secondaryHex
-    ? `;--il-accent-2:${secondaryHex};--il-accent-2-rgb:${hexToRgbString(secondaryHex)}`
-    : "";
+  const canvasHex = hasCustomTheme && tokens ? tokens.canvasHex : "#09090b";
+  const btnPrimaryHex = hasCustomTheme && tokens ? tokens.accentHex : "#e4e4e7";
+  const btnPrimaryTextHex =
+    hasCustomTheme && tokens ? tokens.accentTextHex : "#18181b";
+  const btnPrimaryHoverHex =
+    hasCustomTheme && tokens ? tokens.accentHoverHex : "#f4f4f5";
   const cssVars = escapeHtml(
-    themeTokensToInlineStyle(tokens) + secondaryCssVars,
+    `--il-canvas:${canvasHex};--il-btn-primary:${btnPrimaryHex};--il-btn-primary-text:${btnPrimaryTextHex};--il-btn-primary-hover:${btnPrimaryHoverHex}`,
   );
 
-  const baseUrl = escapeHtml(getPublicPortfolioBaseUrl());
   const canonicalHost = escapeHtml(getCanonicalHostLabel());
   const shortUrl = escapeHtml(
     link.shortUrl || `${getPublicCanonicalBaseUrl()}/${link.slug}`,
@@ -100,8 +105,7 @@ export function renderHubDocumentHtml(
   const actionButtons: HubLinkItem[] = [];
   const repoBlocks: HubLinkItem[] = [];
   const extraBlocks: HubLinkItem[] = [];
-  const hasTechCards =
-    (appearance?.techStack?.length ?? 0) > 0 && vis.techStack !== false;
+  const showTechStack = isHubSectionVisible(vis, "techStack");
 
   for (const block of allBlocks) {
     const kind = block.kind ?? "button";
@@ -110,35 +114,34 @@ export function renderHubDocumentHtml(
     } else if (kind === "github-repo") {
       repoBlocks.push(block);
     } else if (kind === "image") {
-      // Unified inside buildUnifiedGalleryItems below.
-    } else if (
-      kind === "callout" &&
-      hasTechCards &&
-      (block.id === "overview" ||
-        block.label.trim().toLowerCase() === "engineering focus")
-    ) {
-      // Replaced by structured Technology Cards so dashboard callout does not duplicate stack info.
+      // Unified inside buildUnifiedGalleryItems when gallery visibility is enabled.
+    } else if (kind === "callout") {
+      if (
+        showTechStack &&
+        block.id !== "overview" &&
+        block.label.trim().toLowerCase() !== "engineering focus"
+      ) {
+        extraBlocks.push(block);
+      }
     } else {
       extraBlocks.push(block);
     }
   }
 
-  const heroHtml = renderHubHeroStageHtml({
-    appearance,
-    preset,
-    composition: heroComposition,
-    linkTitle: link.title,
-    slug: link.slug,
-  });
+  const heroHtml = isHubSectionVisible(vis, "hero")
+    ? renderHubHeroStageHtml({
+        appearance,
+        composition: heroComposition,
+        linkTitle: link.title,
+        slug: link.slug,
+      })
+    : "";
 
-  const actionClusterHtml = renderActionClusterHtml(actionButtons);
-  const repoHtml =
-    vis.repo !== false
-      ? repoBlocks
-          .map((item) => renderGitHubRepoCardHtml(item, repoPreviews))
-          .filter(Boolean)
-          .join("\n")
-      : "";
+  const visibleRepos = isHubSectionVisible(vis, "repo") ? repoBlocks : [];
+  const actionClusterHtml = renderActionClusterHtml(
+    actionButtons,
+    visibleRepos,
+  );
   const techStackHtml = renderTechStackSectionHtml(appearance);
   const extraHtml = extraBlocks
     .map((item) => renderRichExtraBlockHtml(item))
@@ -147,46 +150,27 @@ export function renderHubDocumentHtml(
   const galleryItems = buildUnifiedGalleryItems(appearance, allBlocks);
   const galleryHtml = renderScreenshotGallerySectionHtml(galleryItems);
 
-  const showTags =
-    vis.tags !== undefined ? vis.tags : !hasTechCards && link.tags.length > 0;
-  const metadataLabel =
-    link.category === "research" || link.category === "security"
-      ? "Research Areas"
-      : "Topics & Stack";
-  const tagsHtml =
-    showTags && link.tags.length > 0
-      ? `<section class="meta-section" aria-label="${escapeHtml(metadataLabel)}">
-          <div class="section-kicker-row">
-            <span class="section-kicker">${escapeHtml(metadataLabel)}</span>
-          </div>
-          <div class="tags">${link.tags
-            .map((tag) => `<span class="tag">#${escapeHtml(tag)}</span>`)
-            .join("")}</div>
-        </section>`
-      : "";
+  const showTags = isHubSectionVisible(vis, "tags") && link.tags.length > 0;
+  const tagsHtml = showTags
+    ? `<section class="meta-section" aria-label="Topics">
+        <div class="tags">${link.tags
+          .map((tag) => `<span class="tag">#${escapeHtml(tag)}</span>`)
+          .join("")}</div>
+      </section>`
+    : "";
 
-  const footerHtml =
-    vis.footer !== false
-      ? `<footer class="hub-footer">
-          <a href="${baseUrl}">Portfolio · cristianarando.dev</a>
-          <a href="/">All links →</a>
-        </footer>`
-      : "";
+  const footerHtml = isHubSectionVisible(vis, "footer")
+    ? `<footer class="hub-footer">
+        <a href="/">← All links</a>
+        ${
+          options.previewMode
+            ? `<span class="slug-hint">/${slug}</span>`
+            : '<button type="button" id="copy-hub-link" class="copy-btn" aria-label="Copy short link">Copy link</button>'
+        }
+      </footer>`
+    : "";
 
-  const stylesCss = renderHubStylesCss({
-    preset,
-    heroComposition,
-    backgroundStyle,
-    tokens,
-    hasCustomEyebrow,
-  });
-
-  const headerBandClass =
-    heroComposition === "split"
-      ? "hub-header-band is-split"
-      : heroComposition === "minimal" || !heroHtml
-        ? "hub-header-band is-minimal"
-        : "hub-header-band";
+  const stylesCss = renderHubStylesCss();
 
   return `<!DOCTYPE html>
 <html lang="en" class="dark" style="${cssVars}">
@@ -201,38 +185,21 @@ export function renderHubDocumentHtml(
   ${stylesCss}
 </head>
 <body>
-  <div class="canvas-substrate" aria-hidden="true"></div>
   <main class="hub-shell" data-hub-slug="${slug}" data-short-url="${shortUrl}" data-hub-layout="${layoutMode}" data-hub-preset="${escapeHtml(preset.id)}" data-hero-composition="${escapeHtml(heroComposition)}">
-    <nav class="hub-topbar" aria-label="Directory navigation">
-      <a class="topbar-back" href="/">← All links</a>
-      <div class="slug-actions">
-        <span class="slug-code">/${slug}</span>
-        ${
-          options.previewMode
-            ? ""
-            : '<button type="button" id="copy-hub-link" class="copy-btn" aria-label="Copy short link">Copy link</button>'
-        }
-      </div>
-    </nav>
-
-    <header class="${headerBandClass}">
-      ${heroHtml}
-      <div class="hero-copy-slot">
-        <div class="eyebrow"><span class="eyebrow-pip" aria-hidden="true"></span><span>${escapeHtml(eyebrowText)}</span></div>
-        <h1>${title}</h1>
-        <p class="hub-lead">${description}</p>
-        ${actionClusterHtml}
-      </div>
-    </header>
-
-    ${repoHtml}
+    ${heroHtml}
+    <div class="hub-copy">
+      <div class="eyebrow">${escapeHtml(eyebrowText)}</div>
+      <h1>${title}</h1>
+      <p class="hub-lead">${description}</p>
+    </div>
+    ${actionClusterHtml}
     ${techStackHtml}
-    ${extraHtml ? `<section class="extra-blocks" aria-label="Technical details">${extraHtml}</section>` : ""}
+    ${extraHtml ? `<section class="extra-blocks" aria-label="Additional details">${extraHtml}</section>` : ""}
     ${galleryHtml}
     ${tagsHtml}
     ${footerHtml}
   </main>
-  ${renderLightboxDialogHtml()}
+  ${galleryItems.length > 0 ? renderLightboxDialogHtml() : ""}
   ${renderHubClientScript({ previewMode: options.previewMode })}
 </body>
 </html>`;

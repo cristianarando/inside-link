@@ -5,6 +5,7 @@ import {
   getCoverPositionCssValue,
   HUB_LAYOUT_PRESET_IDS,
   HubAppearanceSchema,
+  isHubSectionVisible,
   normalizeHubAppearance,
   partitionHubBlocks,
   resolveEffectiveHeroComposition,
@@ -15,9 +16,12 @@ import {
 import { HubLinkItemSchema } from "@/lib/validations/link.schema";
 
 describe("HubAppearance & Editorial Image Validation", () => {
-  it("accepts safe local /covers/ paths and credential-free HTTPS raster URLs", () => {
+  it("accepts safe local /covers/ paths (including SVG artworks) and credential-free HTTPS raster URLs", () => {
     expect(
       validateEditorialImageUrl("/covers/kerr-spacetime-workstation.webp"),
+    ).toBeNull();
+    expect(
+      validateEditorialImageUrl("/covers/kerr-custom-vector.svg"),
     ).toBeNull();
     expect(
       validateEditorialImageUrl(
@@ -142,8 +146,20 @@ describe("HubAppearance & Editorial Image Validation", () => {
         { heroArtwork: "onelink-architecture" },
         saasPreset,
       ),
-    ).toBe("split");
+    ).toBe("conceptual");
     expect(resolveEffectiveHeroComposition(null, saasPreset)).toBe("minimal");
+    expect(isHubSectionVisible(undefined, "hero")).toBe(true);
+    expect(isHubSectionVisible(undefined, "repo")).toBe(true);
+    expect(isHubSectionVisible(undefined, "footer")).toBe(true);
+    expect(isHubSectionVisible(undefined, "techStack")).toBe(false);
+    expect(isHubSectionVisible(undefined, "gallery")).toBe(false);
+    expect(isHubSectionVisible(undefined, "tags")).toBe(false);
+    expect(
+      isHubSectionVisible({ techStack: true, gallery: true }, "techStack"),
+    ).toBe(true);
+    expect(
+      isHubSectionVisible({ techStack: true, gallery: true }, "gallery"),
+    ).toBe(true);
     expect(getCoverAspectCssValue("21:9")).toBe("21 / 9");
     expect(getCoverAspectCssValue("4:3")).toBe("4 / 3");
     expect(getCoverPositionCssValue("top")).toBe("50% 15%");
