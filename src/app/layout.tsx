@@ -48,6 +48,13 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description,
     applicationName: "InsideLink",
+    icons: {
+      icon: [
+        { url: "/apple-icon.png", type: "image/png", sizes: "180x180" },
+        { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+      ],
+      apple: "/apple-icon.png",
+    },
     authors: [
       { name: settings.displayName || "Cristian Arando", url: portfolioUrl },
     ],
