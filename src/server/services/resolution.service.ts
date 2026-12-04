@@ -1,7 +1,11 @@
 import { and, eq, sql } from "drizzle-orm";
 import { monotonicFactory } from "ulidx";
 
-import { isPrefetchRequest, isSocialPreviewBot } from "@/lib/bot-detector";
+import {
+  isPrefetchRequest,
+  isSearchCrawler,
+  isSocialPreviewBot,
+} from "@/lib/bot-detector";
 import { isReservedSlug } from "@/lib/constants/reserved-slugs";
 import { isPubliclyDiscoverable } from "@/lib/publication-policy";
 import { extractTrafficMetadata } from "@/lib/geo-headers";
@@ -340,9 +344,9 @@ export function createResolutionService(db: AppDatabase) {
       };
     }
 
-    const isPrefetch = options.headers
-      ? isPrefetchRequest(options.headers)
-      : false;
+    const shouldTrackClick =
+      !isSearchCrawler(userAgent) &&
+      !(options.headers && isPrefetchRequest(options.headers));
 
     if (row.type === "HUB") {
       return {
@@ -351,7 +355,7 @@ export function createResolutionService(db: AppDatabase) {
         linkId: row.id,
         link: dto,
         categoryVisible,
-        shouldTrackClick: !isPrefetch,
+        shouldTrackClick,
       };
     }
 
@@ -372,7 +376,7 @@ export function createResolutionService(db: AppDatabase) {
         linkId: row.id,
         link: dto,
         destinationUrl: location,
-        shouldTrackClick: !isPrefetch,
+        shouldTrackClick,
       };
     }
 
@@ -391,7 +395,7 @@ export function createResolutionService(db: AppDatabase) {
       linkId: row.id,
       location,
       noindex: !isPubliclyDiscoverable(dto, categoryVisible),
-      shouldTrackClick: !isPrefetch,
+      shouldTrackClick,
     };
   }
 
@@ -404,7 +408,8 @@ export function createResolutionService(db: AppDatabase) {
   async function recordClickEvent(input: RecordClickInput): Promise<boolean> {
     try {
       const userAgent = readHeader(input.headers, "user-agent");
-      if (isSocialPreviewBot(userAgent)) return false;
+      if (isSocialPreviewBot(userAgent) || isSearchCrawler(userAgent))
+        return false;
       if (input.headers && isPrefetchRequest(input.headers)) return false;
 
       const now = input.now ?? new Date();

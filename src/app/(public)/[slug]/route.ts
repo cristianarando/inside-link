@@ -104,7 +104,7 @@ export async function handleSlugGet(
 
   switch (result.kind) {
     case "REDIRECT": {
-      if (result.shouldTrackClick) {
+      if (request.method === "GET" && result.shouldTrackClick) {
         scheduleClickTracking(service, {
           linkId: result.linkId,
           headers: request.headers,
@@ -123,7 +123,7 @@ export async function handleSlugGet(
     }
 
     case "CLOAKED_VIEW": {
-      if (result.shouldTrackClick) {
+      if (request.method === "GET" && result.shouldTrackClick) {
         scheduleClickTracking(service, {
           linkId: result.linkId,
           headers: request.headers,
@@ -228,7 +228,7 @@ export async function handleSlugGet(
     }
 
     case "HUB_VIEW": {
-      if (result.shouldTrackClick) {
+      if (request.method === "GET" && result.shouldTrackClick) {
         scheduleClickTracking(service, {
           linkId: result.linkId,
           headers: request.headers,
@@ -266,4 +266,16 @@ export async function GET(
 ): Promise<Response> {
   const { slug } = await context.params;
   return handleSlugGet(request, slug);
+}
+
+export async function HEAD(
+  request: NextRequest,
+  context: { params: Promise<{ slug: string }> },
+): Promise<Response> {
+  const { slug } = await context.params;
+  const response = await handleSlugGet(request, slug);
+  return new Response(null, {
+    status: response.status,
+    headers: response.headers,
+  });
 }

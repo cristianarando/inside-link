@@ -207,7 +207,7 @@ describe("Slug Resolution Service & GET /[slug] Route Integration", () => {
     expect(secondClick.status).toBe(410);
   });
 
-  it("excludes prefetch requests and social bots from incrementing clicksCount or exhausting maxClicks", async () => {
+  it("excludes crawlers, HEAD and prefetch from consuming the human click limit", async () => {
     const created = await ctx.linkService.createLink({
       slug: "unique-promo",
       title: "Unique Promo",
@@ -229,6 +229,36 @@ describe("Slug Resolution Service & GET /[slug] Route Integration", () => {
     expect(botRes.status).toBe(200);
     const botHtml = await botRes.text();
     expect(botHtml).toContain('property="og:title" content="Unique Promo"');
+
+    const crawlerHeaders = new Headers({
+      "user-agent":
+        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    });
+    const crawlerResponse = await handleSlugGet(
+      new Request("https://links.cristianarando.dev/unique-promo", {
+        headers: crawlerHeaders,
+      }),
+      created.slug,
+      ctx.resolutionService,
+    );
+    expect(crawlerResponse.status).toBe(307);
+    expect(
+      await ctx.resolutionService.recordClickEvent({
+        linkId: created.id,
+        headers: crawlerHeaders,
+      }),
+    ).toBe(false);
+    const head = await handleSlugGet(
+      new Request("https://links.cristianarando.dev/unique-promo", {
+        method: "HEAD",
+      }),
+      created.slug,
+      ctx.resolutionService,
+    );
+    expect(head.status).toBe(307);
+    expect((await ctx.linkService.getLinkById(created.id))?.clicksCount).toBe(
+      0,
+    );
 
     // 2. Browser prefetches the link
     const prefetchRes = await handleSlugGet(
