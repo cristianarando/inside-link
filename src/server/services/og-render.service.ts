@@ -1,3 +1,4 @@
+import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
 import { getCanonicalHost } from "@/lib/env";
 import type { LinkDTO } from "@/lib/types/link-dto";
 import {
@@ -74,6 +75,7 @@ export function renderOpenGraphHtml(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  ${SEARCH_FAVICON_TAG}
   <meta name="robots" content="noindex, nofollow" />
   <title>${title}</title>
   <meta name="description" content="${description}" />

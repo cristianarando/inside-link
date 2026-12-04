@@ -1,3 +1,4 @@
+import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
 import type { LinkDTO } from "@/lib/types/link-dto";
 import { getCanonicalBaseUrl } from "@/server/og/presentation";
 import {
@@ -33,7 +34,7 @@ export function renderCloakedLinkHtml(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="/brand/logo-qr.svg" type="image/svg+xml" />
+  ${SEARCH_FAVICON_TAG}
   <meta name="robots" content="noindex, nofollow" />
   <title>${title} — ${canonicalHost}</title>
   <meta name="description" content="${description}" />

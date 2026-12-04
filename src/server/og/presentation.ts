@@ -1,5 +1,10 @@
 import { createHash } from "node:crypto";
 import { getCanonicalHost, getCanonicalUrl } from "@/lib/env";
+import {
+  DEFAULT_OG_PATH,
+  PROTECTED_OG_PATH,
+  PUBLISHED_OG_PREFIX,
+} from "@/lib/seo-assets";
 import type { LinkDTO } from "@/lib/types/link-dto";
 import {
   allowsRichPreview,
@@ -71,10 +76,6 @@ export function getPortfolioBaseUrl(): string {
     process.env.NEXT_PUBLIC_PORTFOLIO_URL || "https://cristianarando.dev"
   ).replace(/\/+$/, "");
 }
-
-export const PUBLISHED_OG_PREFIX = "/api/v1/og/published/";
-export const DEFAULT_OG_PATH = "/api/v1/og/default/image.png";
-export const PROTECTED_OG_PATH = "/api/v1/og/protected/image.png";
 
 export function resolvePublicOg(link: LinkDTO, categoryVisible: boolean) {
   const discoverable = isPubliclyDiscoverable(link, categoryVisible);

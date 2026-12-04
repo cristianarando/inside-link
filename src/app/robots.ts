@@ -1,4 +1,9 @@
 import type { MetadataRoute } from "next";
+import {
+  DEFAULT_OG_PATH,
+  PROTECTED_OG_PATH,
+  PUBLISHED_OG_PREFIX,
+} from "@/lib/seo-assets";
 import { getCanonicalBaseUrl } from "@/server/og/presentation";
 
 export default function robots(): MetadataRoute.Robots {
@@ -8,7 +13,12 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: [
+          "/",
+          `${DEFAULT_OG_PATH}$`,
+          `${PROTECTED_OG_PATH}$`,
+          `${PUBLISHED_OG_PREFIX}*/image.png$`,
+        ],
         disallow: ["/admin", "/admin/", "/login", "/api/"],
       },
     ],

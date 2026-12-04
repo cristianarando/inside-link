@@ -1,3 +1,4 @@
+import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
 import { after, type NextRequest } from "next/server";
 import { renderCloakedLinkHtml } from "@/components/hub/cloaked-link-html";
 import { renderExpiredLinkHtml } from "@/components/hub/expired-link-view";
@@ -38,7 +39,7 @@ function renderNotFoundHtml(slug: string, cssVars: string): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" href="/brand/logo-qr.svg" type="image/svg+xml" />
+  ${SEARCH_FAVICON_TAG}
   <title>Short link not found — ${canonicalHost}</title>
   <style>
     body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background-color:var(--il-canvas,#09090b);background-image:radial-gradient(ellipse 80% 45% at 50% -10%,rgba(var(--il-accent-rgb,16,185,129),var(--il-glow-alpha,.14)),transparent 70%);color:#fafafa;font-family:system-ui,-apple-system,sans-serif;padding:16px}

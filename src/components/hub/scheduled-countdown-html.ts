@@ -1,3 +1,4 @@
+import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
 import {
   resolveThemeTokens,
   themeTokensToInlineStyle,
@@ -57,7 +58,7 @@ export function renderScheduledCountdownHtml(
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" href="/brand/logo-qr.svg" type="image/svg+xml" />
+  ${SEARCH_FAVICON_TAG}
   <title>${title} (Launching Soon) — ${canonicalHost}</title>
   <meta name="description" content="${description}" />
   ${renderOgMetaTags(input.link)}

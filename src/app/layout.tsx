@@ -1,3 +1,4 @@
+import { DEFAULT_OG_PATH, SEARCH_FAVICON } from "@/lib/seo-assets";
 import type { Metadata } from "next";
 import { Geist, JetBrains_Mono } from "next/font/google";
 import { env, getCanonicalHost, getCanonicalUrl } from "@/lib/env";
@@ -49,11 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     applicationName: "InsideLink",
     icons: {
-      icon: [
-        { url: "/apple-icon.png", type: "image/png", sizes: "180x180" },
-        { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
-      ],
-      apple: "/apple-icon.png",
+      icon: SEARCH_FAVICON,
     },
     authors: [
       { name: settings.displayName || "Cristian Arando", url: portfolioUrl },
@@ -77,7 +74,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       images: [
         {
-          url: "/api/v1/og/default/image.png",
+          url: DEFAULT_OG_PATH,
           width: 1200,
           height: 630,
           alt: title,
@@ -88,7 +85,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title,
       description,
-      images: ["/api/v1/og/default/image.png"],
+      images: [DEFAULT_OG_PATH],
     },
     robots: {
       index: true,
