@@ -1,3 +1,4 @@
+import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
 import { hubBackground, heroOverlay } from "@/lib/hub-treatments";
 import { formatCategoryFallbackLabel } from "@/lib/categories";
 import {
@@ -43,6 +44,7 @@ export interface HubDocumentRenderOptions {
   categoryLabel?: string;
   previewMode?: boolean;
   extraHeadHtml?: string;
+  indexable?: boolean;
 }
 
 type HubDocumentLink = Pick<
@@ -91,8 +93,7 @@ export function renderHubDocumentHtml(
   const shortUrl = escapeHtml(
     link.shortUrl || `${getPublicCanonicalBaseUrl()}/${link.slug}`,
   );
-  const shouldNoindex =
-    !link.isPublic || link.hasPin || Boolean(link.isNoindex);
+  const shouldNoindex = options.previewMode || !options.indexable;
   const robotsMetaTag = shouldNoindex
     ? '<meta name="robots" content="noindex, nofollow" />'
     : '<meta name="robots" content="index, follow" />';
@@ -179,7 +180,7 @@ export function renderHubDocumentHtml(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="/brand/logo-qr.svg" type="image/svg+xml" />
+  ${SEARCH_FAVICON_TAG}
   <title>${title} — ${canonicalHost}</title>
   <meta name="description" content="${description}" />
   ${robotsMetaTag}

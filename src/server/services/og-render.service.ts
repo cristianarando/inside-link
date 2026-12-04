@@ -1,32 +1,32 @@
+import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
 import { getCanonicalHost } from "@/lib/env";
 import type { LinkDTO } from "@/lib/types/link-dto";
 import {
-  buildOgPresentation,
   getCanonicalBaseUrl,
   getPortfolioBaseUrl,
-  resolveOgImage,
+  resolvePublicOg,
 } from "@/server/og/presentation";
 
 export { getCanonicalBaseUrl, getPortfolioBaseUrl };
 
-export function renderOgMetaTags(link: LinkDTO): string {
-  const presentation = buildOgPresentation(link);
-  const image = resolveOgImage(link, presentation);
+export function renderOgMetaTags(
+  link: LinkDTO,
+  categoryVisible = false,
+): string {
+  const { presentation, image, discoverable } = resolvePublicOg(
+    link,
+    categoryVisible,
+  );
   const title = escapeHtml(presentation.title);
   const description = escapeHtml(presentation.description);
   const url = escapeHtml(image.url);
   const canonical = escapeHtml(link.shortUrl);
-  const isIndexable = link.isPublic && !link.hasPin && !link.isNoindex;
-  const canonicalTag = isIndexable
-    ? `<link rel="canonical" href="${canonical}" />\n  `
-    : "";
-  return `${canonicalTag}<meta property="og:type" content="website" />
-  <meta property="og:type" content="website" />
+  return `<meta property="og:type" content="website" />
   <meta property="og:site_name" content="${escapeHtml(getCanonicalHost())}" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:title" content="${title}" />
   <meta property="og:description" content="${description}" />
-  <meta property="og:url" content="${canonical}" />
+  ${discoverable ? `<meta property="og:url" content="${canonical}" />` : ""}
   <meta property="og:image" content="${url}" />
   <meta property="og:image:alt" content="${title}" />
   ${image.generated ? '<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />' : ""}
@@ -51,13 +51,16 @@ export function escapeHtml(value: string): string {
  * for social preview crawlers (WhatsApp, LinkedIn, X, Discord, Slack, Telegram).
  * Never exposes the private destination URL when the link is PIN-protected.
  */
-export function renderOpenGraphHtml(link: LinkDTO): string {
-  const presentation = buildOgPresentation(link);
+export function renderOpenGraphHtml(
+  link: LinkDTO,
+  categoryVisible: boolean,
+): string {
+  const { presentation, discoverable } = resolvePublicOg(link, categoryVisible);
   const title = escapeHtml(presentation.title);
   const description = escapeHtml(presentation.description);
 
   const canClientRedirect =
-    !link.hasPin && link.type === "DIRECT" && Boolean(link.destinationUrl);
+    discoverable && link.type === "DIRECT" && Boolean(link.destinationUrl);
   const safeDestination =
     canClientRedirect && link.destinationUrl
       ? escapeHtml(link.destinationUrl)
@@ -72,9 +75,11 @@ export function renderOpenGraphHtml(link: LinkDTO): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  ${SEARCH_FAVICON_TAG}
+  <meta name="robots" content="noindex, nofollow" />
   <title>${title}</title>
   <meta name="description" content="${description}" />
-  ${renderOgMetaTags(link)}
+  ${renderOgMetaTags(link, categoryVisible)}
   ${redirectScript}
   <style>
     body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#fafafa;font-family:system-ui,-apple-system,sans-serif;padding:16px}

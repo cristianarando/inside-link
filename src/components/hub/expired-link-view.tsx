@@ -1,3 +1,4 @@
+import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
 import {
   resolveThemeTokens,
   themeTokensToInlineStyle,
@@ -68,7 +69,7 @@ export function renderExpiredLinkHtml(params: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" href="/brand/logo-qr.svg" type="image/svg+xml" />
+  ${SEARCH_FAVICON_TAG}
   <title>${escapeHtml(copy.heading)} — ${canonicalHost}</title>
   <style>
     body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background-color:var(--il-canvas);background-image:radial-gradient(ellipse 80% 45% at 50% -10%,rgba(var(--il-accent-rgb),var(--il-glow-alpha)),transparent 70%);color:#fafafa;font-family:system-ui,-apple-system,sans-serif;padding:16px}

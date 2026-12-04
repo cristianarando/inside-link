@@ -26,6 +26,14 @@ export function isSocialPreviewBot(
   return SOCIAL_BOT_PATTERNS.some((pattern) => pattern.test(userAgent));
 }
 
+// This is for analytics only. User-Agent is not an authorization signal.
+const SEARCH_CRAWLER =
+  /\b(?:googlebot(?:-[a-z]+)?|bingbot|duckduckbot|yandexbot|baiduspider)\b/i;
+
+export function isSearchCrawler(userAgent: string | null): boolean {
+  return userAgent !== null && SEARCH_CRAWLER.test(userAgent);
+}
+
 /**
  * Detects speculative browser or router prefetch requests so they do not inflate click metrics.
  */

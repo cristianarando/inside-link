@@ -1,9 +1,11 @@
+import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
 import { after, type NextRequest } from "next/server";
 import { renderCloakedLinkHtml } from "@/components/hub/cloaked-link-html";
 import { renderExpiredLinkHtml } from "@/components/hub/expired-link-view";
 import { renderHubLandingHtml } from "@/components/hub/hub-landing-html";
 import { renderPinUnlockHtml } from "@/components/hub/pin-unlock-html";
 import { renderScheduledCountdownHtml } from "@/components/hub/scheduled-countdown-html";
+import { isPubliclyDiscoverable } from "@/lib/publication-policy";
 import { resolveThemeTokens, themeTokensToInlineStyle } from "@/lib/themes";
 import { getCanonicalBaseUrl } from "@/server/og/presentation";
 import {
@@ -37,7 +39,7 @@ function renderNotFoundHtml(slug: string, cssVars: string): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" href="/brand/logo-qr.svg" type="image/svg+xml" />
+  ${SEARCH_FAVICON_TAG}
   <title>Short link not found — ${canonicalHost}</title>
   <style>
     body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background-color:var(--il-canvas,#09090b);background-image:radial-gradient(ellipse 80% 45% at 50% -10%,rgba(var(--il-accent-rgb,16,185,129),var(--il-glow-alpha,.14)),transparent 70%);color:#fafafa;font-family:system-ui,-apple-system,sans-serif;padding:16px}
@@ -86,6 +88,8 @@ const NO_STORE_HEADERS = {
   Vary: "User-Agent, Accept-Language",
 };
 
+const NOINDEX_HEADERS = { "X-Robots-Tag": "noindex, nofollow" };
+
 export async function handleSlugGet(
   request: NextRequest | Request,
   slug: string,
@@ -101,7 +105,7 @@ export async function handleSlugGet(
 
   switch (result.kind) {
     case "REDIRECT": {
-      if (result.shouldTrackClick) {
+      if (request.method === "GET" && result.shouldTrackClick) {
         scheduleClickTracking(service, {
           linkId: result.linkId,
           headers: request.headers,
@@ -113,13 +117,14 @@ export async function handleSlugGet(
         status: result.status,
         headers: {
           Location: result.location,
+          ...(result.noindex ? NOINDEX_HEADERS : {}),
           ...NO_STORE_HEADERS,
         },
       });
     }
 
     case "CLOAKED_VIEW": {
-      if (result.shouldTrackClick) {
+      if (request.method === "GET" && result.shouldTrackClick) {
         scheduleClickTracking(service, {
           linkId: result.linkId,
           headers: request.headers,
@@ -133,6 +138,7 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -149,6 +155,7 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -167,17 +174,19 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
 
     case "SOCIAL_BOT_OG": {
-      const html = renderOpenGraphHtml(result.link);
+      const html = renderOpenGraphHtml(result.link, result.categoryVisible);
       return new Response(html, {
         status: 200,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -195,6 +204,7 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -213,12 +223,13 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
 
     case "HUB_VIEW": {
-      if (result.shouldTrackClick) {
+      if (request.method === "GET" && result.shouldTrackClick) {
         scheduleClickTracking(service, {
           linkId: result.linkId,
           headers: request.headers,
@@ -234,12 +245,16 @@ export async function handleSlugGet(
       const html = renderHubLandingHtml(result.link, {
         themeTokens,
         categoryLabel: categoryRow?.label,
+        categoryVisible: result.categoryVisible,
       });
       return new Response(html, {
         status: 200,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...(isPubliclyDiscoverable(result.link, result.categoryVisible)
+            ? {}
+            : NOINDEX_HEADERS),
         },
       });
     }
@@ -252,4 +267,16 @@ export async function GET(
 ): Promise<Response> {
   const { slug } = await context.params;
   return handleSlugGet(request, slug);
+}
+
+export async function HEAD(
+  request: NextRequest,
+  context: { params: Promise<{ slug: string }> },
+): Promise<Response> {
+  const { slug } = await context.params;
+  const response = await handleSlugGet(request, slug);
+  return new Response(null, {
+    status: response.status,
+    headers: response.headers,
+  });
 }

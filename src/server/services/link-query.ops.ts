@@ -192,7 +192,10 @@ export async function reorderLinksOp(
   return refreshed.map((r) => toLinkDTO(r, now));
 }
 
-/** Returns public, active, indexable, non-PIN HUB slugs in visible categories for sitemap. */
+// A sitemap may contain 50,000 URLs. Reserve one entry for the home page.
+const SITEMAP_HUB_LIMIT = 49_999;
+
+/** SQL counterpart of isPubliclyDiscoverable, restricted to canonical HUB pages. */
 export async function listSitemapHubLinksOp(
   db: AppDatabase,
   now: Date = new Date(),
@@ -218,7 +221,7 @@ export async function listSitemapHubLinksOp(
       ),
     )
     .orderBy(asc(links.sortOrder), desc(links.id))
-    .limit(200);
+    .limit(SITEMAP_HUB_LIMIT);
 }
 
 /** Keyset pagination query over `(sort_order ASC, id DESC)` shared by `/admin` and `/`. */

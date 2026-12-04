@@ -35,6 +35,7 @@ describe("Dynamic Open Graph Injection for Social Preview Crawlers", () => {
         description: "Live session on Next.js 16 and Turso",
         ogImageUrl: "https://cristianarando.dev/og/talk.png",
         maxClicks: 1,
+        isPublic: true,
       });
 
       // 1. WhatsApp Bot request
@@ -47,8 +48,14 @@ describe("Dynamic Open Graph Injection for Social Preview Crawlers", () => {
       );
 
       expect(whatsappRes.status).toBe(200);
+      expect(whatsappRes.headers.get("x-robots-tag")).toBe("noindex, nofollow");
       expect(whatsappRes.headers.get("content-type")).toContain("text/html");
       const html = await whatsappRes.text();
+      expect(html).toContain(
+        '<meta name="robots" content="noindex, nofollow" />',
+      );
+      expect(html).not.toContain('<link rel="canonical"');
+      expect(html.match(/property="og:type"/g)).toHaveLength(1);
       expect(html).toContain(
         'property="og:title" content="Edge Architecture Talk"',
       );

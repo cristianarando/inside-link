@@ -1,3 +1,4 @@
+import { allowsRichPreview } from "@/lib/publication-policy";
 import type { LinkService } from "@/server/services/link.service";
 import { renderOgImage } from "./card";
 import {
@@ -35,27 +36,24 @@ export async function handleOgGet(
   request: Request,
   id: string,
   revision: string,
-  service: Pick<LinkService, "getLinkById">,
+  service: Pick<LinkService, "getLinkForPublication">,
 ): Promise<Response> {
   const notFound = () => new Response(null, { status: 404, headers: noStore });
   if (!/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(id) || !/^[a-f0-9]{32}$/.test(revision))
     return notFound();
 
   try {
-    const link = await service.getLinkById(id);
+    const publication = await service.getLinkForPublication(id);
     if (
-      !link?.isActive ||
-      link.isExpired ||
-      link.hasPin ||
-      link.ogMode === "minimal"
+      !publication ||
+      !allowsRichPreview(publication.link, publication.categoryVisible)
     )
       return notFound();
-    const card = buildOgPresentation(link);
+    const card = buildOgPresentation(publication.link);
     if (ogRevision(card) !== revision) return notFound();
     const etag = `W/"${revision}"`;
     const headers = {
-      "Cache-Control": "public, max-age=0, must-revalidate",
-      "CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      ...noStore,
       ETag: etag,
       "X-Content-Type-Options": "nosniff",
     };
@@ -66,10 +64,9 @@ export async function handleOgGet(
     if (validators?.includes(etag.slice(2)) || validators?.includes("*")) {
       return new Response(null, { status: 304, headers });
     }
-    const response = await respondWithOg(card, headers);
-    if (response.ok) return response;
+    return await respondWithOg(card, headers);
   } catch {
     console.error("InsideLink OG lookup failed");
   }
-  return respondWithOg(buildOgPresentation());
+  return new Response(null, { status: 503, headers: noStore });
 }

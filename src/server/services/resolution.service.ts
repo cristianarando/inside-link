@@ -1,8 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { monotonicFactory } from "ulidx";
 
-import { isPrefetchRequest, isSocialPreviewBot } from "@/lib/bot-detector";
+import {
+  isPrefetchRequest,
+  isSearchCrawler,
+  isSocialPreviewBot,
+} from "@/lib/bot-detector";
 import { isReservedSlug } from "@/lib/constants/reserved-slugs";
+import { isPubliclyDiscoverable } from "@/lib/publication-policy";
 import { extractTrafficMetadata } from "@/lib/geo-headers";
 import {
   evaluateSmartRouting,
@@ -11,7 +16,7 @@ import {
 import type { LinkThemeOverride } from "@/lib/themes";
 import type { LinkDTO } from "@/lib/types/link-dto";
 import { hasValidPinUnlockCookie } from "../crypto/pin-token";
-import { clickEvents, links, type Link } from "../db/schema";
+import { categories, clickEvents, links, type Link } from "../db/schema";
 import { toLinkDTO, type AppDatabase } from "./link.service";
 
 const nextEventId = monotonicFactory();
@@ -38,6 +43,7 @@ export type SlugResolutionResult =
       kind: "SOCIAL_BOT_OG";
       status: 200;
       link: LinkDTO;
+      categoryVisible: boolean;
       shouldTrackClick: false;
     }
   | {
@@ -64,6 +70,7 @@ export type SlugResolutionResult =
       status: 200;
       linkId: string;
       link: LinkDTO;
+      categoryVisible: boolean;
       shouldTrackClick: boolean;
     }
   | {
@@ -79,6 +86,7 @@ export type SlugResolutionResult =
       status: 301 | 302 | 307 | 308;
       linkId: string;
       location: string;
+      noindex: boolean;
       shouldTrackClick: boolean;
     };
 
@@ -208,11 +216,13 @@ export function createResolutionService(db: AppDatabase) {
     }
 
     const rows = await db
-      .select()
+      .select({ link: links, categoryVisible: categories.isVisible })
       .from(links)
+      .leftJoin(categories, eq(categories.slug, links.category))
       .where(eq(links.slug, normalized))
       .limit(1);
-    const row = rows[0];
+    const row = rows[0]?.link;
+    const categoryVisible = rows[0]?.categoryVisible === true;
     if (!row) {
       return {
         kind: "NOT_FOUND",
@@ -244,6 +254,7 @@ export function createResolutionService(db: AppDatabase) {
             status: 307,
             linkId: row.id,
             location: fallbackLocation,
+            noindex: true,
             shouldTrackClick: false,
           };
         } catch {
@@ -268,6 +279,7 @@ export function createResolutionService(db: AppDatabase) {
         kind: "SOCIAL_BOT_OG",
         status: 200,
         link: dto,
+        categoryVisible,
         shouldTrackClick: false,
       };
     }
@@ -296,6 +308,7 @@ export function createResolutionService(db: AppDatabase) {
           status: 200,
           linkId: row.id,
           link: dto,
+          categoryVisible,
           shouldTrackClick: false,
         };
       }
@@ -331,9 +344,9 @@ export function createResolutionService(db: AppDatabase) {
       };
     }
 
-    const isPrefetch = options.headers
-      ? isPrefetchRequest(options.headers)
-      : false;
+    const shouldTrackClick =
+      !isSearchCrawler(userAgent) &&
+      !(options.headers && isPrefetchRequest(options.headers));
 
     if (row.type === "HUB") {
       return {
@@ -341,7 +354,8 @@ export function createResolutionService(db: AppDatabase) {
         status: 200,
         linkId: row.id,
         link: dto,
-        shouldTrackClick: !isPrefetch,
+        categoryVisible,
+        shouldTrackClick,
       };
     }
 
@@ -362,7 +376,7 @@ export function createResolutionService(db: AppDatabase) {
         linkId: row.id,
         link: dto,
         destinationUrl: location,
-        shouldTrackClick: !isPrefetch,
+        shouldTrackClick,
       };
     }
 
@@ -380,7 +394,8 @@ export function createResolutionService(db: AppDatabase) {
       status,
       linkId: row.id,
       location,
-      shouldTrackClick: !isPrefetch,
+      noindex: !isPubliclyDiscoverable(dto, categoryVisible),
+      shouldTrackClick,
     };
   }
 
@@ -393,7 +408,8 @@ export function createResolutionService(db: AppDatabase) {
   async function recordClickEvent(input: RecordClickInput): Promise<boolean> {
     try {
       const userAgent = readHeader(input.headers, "user-agent");
-      if (isSocialPreviewBot(userAgent)) return false;
+      if (isSocialPreviewBot(userAgent) || isSearchCrawler(userAgent))
+        return false;
       if (input.headers && isPrefetchRequest(input.headers)) return false;
 
       const now = input.now ?? new Date();
