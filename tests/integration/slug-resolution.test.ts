@@ -211,6 +211,7 @@ describe("Slug Resolution Service & GET /[slug] Route Integration", () => {
     const created = await ctx.linkService.createLink({
       slug: "unique-promo",
       title: "Unique Promo",
+      isPublic: true,
       description: "Description for Open Graph",
       type: "DIRECT",
       destinationUrl: "https://example.com/promo",

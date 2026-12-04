@@ -1,12 +1,11 @@
-import { handleOgGet } from "@/server/og/response";
-import { linkService } from "@/server/services";
-
-export const runtime = "nodejs";
-
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ id: string; revision: string }> },
-) {
-  const { id, revision } = await context.params;
-  return handleOgGet(request, id, revision, linkService);
+// Retire previously cacheable card URLs. Public metadata uses /published/ now.
+export function GET() {
+  return new Response(null, {
+    status: 404,
+    headers: {
+      "Cache-Control": "private, no-store",
+      "CDN-Cache-Control": "no-store",
+      "Vercel-CDN-Cache-Control": "no-store",
+    },
+  });
 }

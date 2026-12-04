@@ -35,6 +35,7 @@ describe("Dynamic Open Graph Injection for Social Preview Crawlers", () => {
         description: "Live session on Next.js 16 and Turso",
         ogImageUrl: "https://cristianarando.dev/og/talk.png",
         maxClicks: 1,
+        isPublic: true,
       });
 
       // 1. WhatsApp Bot request

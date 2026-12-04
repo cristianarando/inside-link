@@ -397,6 +397,7 @@ describe("Editorial Categories, Non-Destructive 0004 Migration & Ordering", () =
       // Check SEO robots & canonical output in HUB HTML
       const noindexDto = await linkService.getLinkById(l1.id);
       const noindexHtml = renderHubLandingHtml(noindexDto!, {
+        categoryVisible: true,
         categoryLabel: "Projects",
       });
       expect(noindexHtml).toContain(
@@ -407,6 +408,7 @@ describe("Editorial Categories, Non-Destructive 0004 Migration & Ordering", () =
 
       const indexableDto = await linkService.getLinkById(createdLink.id);
       const indexableHtml = renderHubLandingHtml(indexableDto!, {
+        categoryVisible: true,
         categoryLabel: "Writing",
       });
       expect(indexableHtml).toContain(

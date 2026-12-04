@@ -9,15 +9,19 @@ export { isSafeHttpUrl };
 export interface HubLandingRenderOptions {
   themeTokens?: ResolvedThemeTokens;
   categoryLabel?: string;
+  categoryVisible: boolean;
   previewMode?: boolean;
 }
 
 export function renderHubLandingHtml(
   link: LinkDTO,
-  options: HubLandingRenderOptions = {},
+  options: HubLandingRenderOptions,
 ): string {
   return renderHubDocumentHtml(link, {
     ...options,
-    extraHeadHtml: renderOgMetaTags(link),
+    extraHeadHtml: renderOgMetaTags(
+      link,
+      options.categoryVisible && !options.previewMode,
+    ),
   });
 }

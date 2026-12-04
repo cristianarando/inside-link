@@ -172,7 +172,7 @@ export async function handleSlugGet(
     }
 
     case "SOCIAL_BOT_OG": {
-      const html = renderOpenGraphHtml(result.link);
+      const html = renderOpenGraphHtml(result.link, result.categoryVisible);
       return new Response(html, {
         status: 200,
         headers: {
@@ -234,6 +234,7 @@ export async function handleSlugGet(
       const html = renderHubLandingHtml(result.link, {
         themeTokens,
         categoryLabel: categoryRow?.label,
+        categoryVisible: result.categoryVisible,
       });
       return new Response(html, {
         status: 200,

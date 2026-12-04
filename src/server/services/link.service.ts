@@ -20,7 +20,13 @@ import {
 } from "@/lib/validations/link.schema";
 import { classifySlug } from "@/lib/validations/slug.schema";
 import { hashPin } from "../crypto/pin";
-import { clickEvents, links, type Link, type NewLink } from "../db/schema";
+import {
+  categories,
+  clickEvents,
+  links,
+  type Link,
+  type NewLink,
+} from "../db/schema";
 import { exportLinksBackupOp, importLinksBackupOp } from "./link-backup.ops";
 import {
   asRecord,
@@ -176,6 +182,21 @@ export function createLinkService(db: AppDatabase) {
   async function getLinkById(id: string): Promise<LinkDTO | null> {
     const row = await findRowById(id);
     return row ? toLinkDTO(row) : null;
+  }
+
+  async function getLinkForPublication(id: string, now = new Date()) {
+    const [row] = await db
+      .select({ link: links, categoryVisible: categories.isVisible })
+      .from(links)
+      .leftJoin(categories, eq(categories.slug, links.category))
+      .where(eq(links.id, id))
+      .limit(1);
+    return row
+      ? {
+          link: toLinkDTO(row.link, now),
+          categoryVisible: row.categoryVisible === true,
+        }
+      : null;
   }
 
   async function getLinkBySlug(slug: string): Promise<LinkDTO | null> {
@@ -549,6 +570,7 @@ export function createLinkService(db: AppDatabase) {
     findRowById,
     findRowBySlug,
     getLinkById,
+    getLinkForPublication,
     getLinkBySlug,
     checkSlugAvailability,
     generateUniqueRandomSlug,

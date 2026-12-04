@@ -11,7 +11,7 @@ import {
 import type { LinkThemeOverride } from "@/lib/themes";
 import type { LinkDTO } from "@/lib/types/link-dto";
 import { hasValidPinUnlockCookie } from "../crypto/pin-token";
-import { clickEvents, links, type Link } from "../db/schema";
+import { categories, clickEvents, links, type Link } from "../db/schema";
 import { toLinkDTO, type AppDatabase } from "./link.service";
 
 const nextEventId = monotonicFactory();
@@ -38,6 +38,7 @@ export type SlugResolutionResult =
       kind: "SOCIAL_BOT_OG";
       status: 200;
       link: LinkDTO;
+      categoryVisible: boolean;
       shouldTrackClick: false;
     }
   | {
@@ -64,6 +65,7 @@ export type SlugResolutionResult =
       status: 200;
       linkId: string;
       link: LinkDTO;
+      categoryVisible: boolean;
       shouldTrackClick: boolean;
     }
   | {
@@ -208,11 +210,13 @@ export function createResolutionService(db: AppDatabase) {
     }
 
     const rows = await db
-      .select()
+      .select({ link: links, categoryVisible: categories.isVisible })
       .from(links)
+      .leftJoin(categories, eq(categories.slug, links.category))
       .where(eq(links.slug, normalized))
       .limit(1);
-    const row = rows[0];
+    const row = rows[0]?.link;
+    const categoryVisible = rows[0]?.categoryVisible === true;
     if (!row) {
       return {
         kind: "NOT_FOUND",
@@ -268,6 +272,7 @@ export function createResolutionService(db: AppDatabase) {
         kind: "SOCIAL_BOT_OG",
         status: 200,
         link: dto,
+        categoryVisible,
         shouldTrackClick: false,
       };
     }
@@ -296,6 +301,7 @@ export function createResolutionService(db: AppDatabase) {
           status: 200,
           linkId: row.id,
           link: dto,
+          categoryVisible,
           shouldTrackClick: false,
         };
       }
@@ -341,6 +347,7 @@ export function createResolutionService(db: AppDatabase) {
         status: 200,
         linkId: row.id,
         link: dto,
+        categoryVisible,
         shouldTrackClick: !isPrefetch,
       };
     }

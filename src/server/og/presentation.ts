@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
-import { getCanonicalHost } from "@/lib/env";
+import { getCanonicalHost, getCanonicalUrl } from "@/lib/env";
 import type { LinkDTO } from "@/lib/types/link-dto";
+import {
+  allowsRichPreview,
+  isPubliclyDiscoverable,
+} from "@/lib/publication-policy";
 
 type OgLink = Pick<
   LinkDTO,
@@ -53,15 +57,13 @@ export type OgPresentation = ReturnType<typeof buildOgPresentation>;
 
 export function ogRevision(presentation: OgPresentation): string {
   return createHash("sha256")
-    .update(JSON.stringify(["inside-link-card-v5", presentation]))
+    .update(JSON.stringify(["inside-link-card-v6", presentation]))
     .digest("hex")
     .slice(0, 32);
 }
 
 export function getCanonicalBaseUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_CANONICAL_URL || "https://links.cristianarando.dev"
-  ).replace(/\/+$/, "");
+  return getCanonicalUrl();
 }
 
 export function getPortfolioBaseUrl(): string {
@@ -70,24 +72,35 @@ export function getPortfolioBaseUrl(): string {
   ).replace(/\/+$/, "");
 }
 
-export function resolveOgImage(
-  link: LinkDTO,
-  presentation = buildOgPresentation(link),
-) {
+export const PUBLISHED_OG_PREFIX = "/api/v1/og/published/";
+export const DEFAULT_OG_PATH = "/api/v1/og/default/image.png";
+export const PROTECTED_OG_PATH = "/api/v1/og/protected/image.png";
+
+export function resolvePublicOg(link: LinkDTO, categoryVisible: boolean) {
+  const discoverable = isPubliclyDiscoverable(link, categoryVisible);
+  const rich = allowsRichPreview(link, categoryVisible);
+  const presentation = buildOgPresentation(
+    link.hasPin || rich ? link : undefined,
+  );
   const custom =
-    !link.hasPin &&
+    rich &&
     link.ogMode === "custom" &&
     /^https:\/\//i.test(link.ogImageUrl ?? "");
   if (custom && link.ogImageUrl)
-    return { url: link.ogImageUrl, generated: false };
+    return {
+      discoverable,
+      presentation,
+      image: { url: link.ogImageUrl, generated: false },
+    };
 
   const path = link.hasPin
-    ? "protected"
-    : link.ogMode === "minimal"
-      ? "default"
-      : `${link.id}/${ogRevision(presentation)}`;
+    ? PROTECTED_OG_PATH
+    : rich
+      ? `${PUBLISHED_OG_PREFIX}${link.id}/${ogRevision(presentation)}/image.png`
+      : DEFAULT_OG_PATH;
   return {
-    url: `${getCanonicalBaseUrl()}/api/v1/og/${path}/image.png`,
-    generated: true,
+    discoverable,
+    presentation,
+    image: { url: `${getCanonicalBaseUrl()}${path}`, generated: true },
   };
 }
