@@ -4,6 +4,7 @@ import { renderExpiredLinkHtml } from "@/components/hub/expired-link-view";
 import { renderHubLandingHtml } from "@/components/hub/hub-landing-html";
 import { renderPinUnlockHtml } from "@/components/hub/pin-unlock-html";
 import { renderScheduledCountdownHtml } from "@/components/hub/scheduled-countdown-html";
+import { isPubliclyDiscoverable } from "@/lib/publication-policy";
 import { resolveThemeTokens, themeTokensToInlineStyle } from "@/lib/themes";
 import { getCanonicalBaseUrl } from "@/server/og/presentation";
 import {
@@ -86,6 +87,8 @@ const NO_STORE_HEADERS = {
   Vary: "User-Agent, Accept-Language",
 };
 
+const NOINDEX_HEADERS = { "X-Robots-Tag": "noindex, nofollow" };
+
 export async function handleSlugGet(
   request: NextRequest | Request,
   slug: string,
@@ -113,6 +116,7 @@ export async function handleSlugGet(
         status: result.status,
         headers: {
           Location: result.location,
+          ...(result.noindex ? NOINDEX_HEADERS : {}),
           ...NO_STORE_HEADERS,
         },
       });
@@ -133,6 +137,7 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -149,6 +154,7 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -167,6 +173,7 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -178,6 +185,7 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -195,6 +203,7 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -213,6 +222,7 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...NOINDEX_HEADERS,
         },
       });
     }
@@ -241,6 +251,9 @@ export async function handleSlugGet(
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...NO_STORE_HEADERS,
+          ...(isPubliclyDiscoverable(result.link, result.categoryVisible)
+            ? {}
+            : NOINDEX_HEADERS),
         },
       });
     }

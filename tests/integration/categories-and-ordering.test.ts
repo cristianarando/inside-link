@@ -326,6 +326,14 @@ describe("Editorial Categories, Non-Destructive 0004 Migration & Ordering", () =
         catService,
       );
       expect(directHit.status).toBe(200);
+      expect(directHit.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+      const hiddenHtml = await directHit.text();
+      expect(hiddenHtml).toContain(
+        '<meta name="robots" content="noindex, nofollow" />',
+      );
+      expect(hiddenHtml).not.toContain('<link rel="canonical"');
+      expect(hiddenHtml).not.toContain("/api/v1/og/published/");
+      expect(hiddenHtml).toContain("/api/v1/og/default/image.png");
 
       // Delete custom category WITH explicit `reassignTo: "writing"` moves link safely
       const delReassign = await handleDeleteCategory(

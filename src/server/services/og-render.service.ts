@@ -20,12 +20,7 @@ export function renderOgMetaTags(
   const description = escapeHtml(presentation.description);
   const url = escapeHtml(image.url);
   const canonical = escapeHtml(link.shortUrl);
-  const canonicalTag =
-    discoverable && link.type === "HUB"
-      ? `<link rel="canonical" href="${canonical}" />\n  `
-      : "";
-  return `${canonicalTag}<meta property="og:type" content="website" />
-  <meta property="og:type" content="website" />
+  return `<meta property="og:type" content="website" />
   <meta property="og:site_name" content="${escapeHtml(getCanonicalHost())}" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:title" content="${title}" />
@@ -79,6 +74,7 @@ export function renderOpenGraphHtml(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>${title}</title>
   <meta name="description" content="${description}" />
   ${renderOgMetaTags(link, categoryVisible)}

@@ -43,6 +43,7 @@ export interface HubDocumentRenderOptions {
   categoryLabel?: string;
   previewMode?: boolean;
   extraHeadHtml?: string;
+  indexable?: boolean;
 }
 
 type HubDocumentLink = Pick<
@@ -91,8 +92,7 @@ export function renderHubDocumentHtml(
   const shortUrl = escapeHtml(
     link.shortUrl || `${getPublicCanonicalBaseUrl()}/${link.slug}`,
   );
-  const shouldNoindex =
-    !link.isPublic || link.hasPin || Boolean(link.isNoindex);
+  const shouldNoindex = options.previewMode || !options.indexable;
   const robotsMetaTag = shouldNoindex
     ? '<meta name="robots" content="noindex, nofollow" />'
     : '<meta name="robots" content="index, follow" />';

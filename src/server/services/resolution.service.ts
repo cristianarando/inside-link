@@ -3,6 +3,7 @@ import { monotonicFactory } from "ulidx";
 
 import { isPrefetchRequest, isSocialPreviewBot } from "@/lib/bot-detector";
 import { isReservedSlug } from "@/lib/constants/reserved-slugs";
+import { isPubliclyDiscoverable } from "@/lib/publication-policy";
 import { extractTrafficMetadata } from "@/lib/geo-headers";
 import {
   evaluateSmartRouting,
@@ -81,6 +82,7 @@ export type SlugResolutionResult =
       status: 301 | 302 | 307 | 308;
       linkId: string;
       location: string;
+      noindex: boolean;
       shouldTrackClick: boolean;
     };
 
@@ -248,6 +250,7 @@ export function createResolutionService(db: AppDatabase) {
             status: 307,
             linkId: row.id,
             location: fallbackLocation,
+            noindex: true,
             shouldTrackClick: false,
           };
         } catch {
@@ -387,6 +390,7 @@ export function createResolutionService(db: AppDatabase) {
       status,
       linkId: row.id,
       location,
+      noindex: !isPubliclyDiscoverable(dto, categoryVisible),
       shouldTrackClick: !isPrefetch,
     };
   }
