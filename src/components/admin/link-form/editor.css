@@ -253,6 +253,8 @@
 }
 .block-summary {
   display: flex;
+  flex: 1;
+  min-width: 0;
   gap: 9px;
   align-items: center;
   overflow: hidden;

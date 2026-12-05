@@ -131,8 +131,8 @@ export function HubLivePreviewPanel({
         <div style={{ width: width * scale, height: "100%" }}>
           <iframe
             title="Live HUB page preview"
-            sandbox="allow-scripts"
             srcDoc={previewHtml}
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
             style={{
               width,
               height: size.height / scale,

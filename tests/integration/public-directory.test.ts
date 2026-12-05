@@ -180,6 +180,72 @@ describe("Public Directory (/) & Private/Inactive Link Isolation", () => {
         showProjectThumbnails: false,
       });
       expect(updatedSettings.showProjectThumbnails).toBe(false);
+
+      await linkService.createLink({
+        slug: "framed-visual-proj",
+        type: "HUB",
+        title: "Framed Cover Project",
+        category: "project",
+        isPublic: true,
+        isActive: true,
+        hubAppearance: {
+          heroComposition: "framed",
+          heroArtwork: "kerr-black-hole",
+          coverImageUrl: "/covers/my-portfolio.webp",
+          coverAlt: "Framed portfolio preview",
+        },
+        hubLinks: [
+          {
+            id: "demo",
+            label: "Open",
+            url: "https://example.com",
+            icon: "external-link",
+            variant: "primary",
+          },
+        ],
+      });
+
+      await linkService.createLink({
+        slug: "minimal-text-proj",
+        type: "HUB",
+        title: "Minimal Text Project",
+        category: "project",
+        isPublic: true,
+        isActive: true,
+        hubAppearance: {
+          heroComposition: "minimal",
+          heroArtwork: "kerr-black-hole",
+          coverImageUrl: "/covers/my-portfolio.webp",
+          coverAlt: "Hidden in minimal",
+        },
+        hubLinks: [
+          {
+            id: "demo",
+            label: "Open",
+            url: "https://example.com",
+            icon: "external-link",
+            variant: "primary",
+          },
+        ],
+      });
+
+      const compRes = await handleListPublicLinksGet(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/links/public?category=project",
+        ),
+        linkService,
+      );
+      const compPage = (await compRes.json()) as PaginatedResult<PublicLinkDTO>;
+      const framedItem = compPage.items.find(
+        (i) => i.slug === "framed-visual-proj",
+      );
+      const minimalItem = compPage.items.find(
+        (i) => i.slug === "minimal-text-proj",
+      );
+      expect(framedItem?.coverImageUrl).toBe("/covers/my-portfolio.webp");
+      expect(framedItem?.heroArtwork).toBeNull();
+      expect(minimalItem?.coverImageUrl).toBeNull();
+      expect(minimalItem?.heroArtwork).toBeNull();
     } finally {
       client.close();
     }

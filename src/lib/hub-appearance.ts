@@ -396,7 +396,9 @@ export const HubAppearanceSchema = z.object({
   backgroundStyle: z.enum(HUB_BACKGROUND_STYLES).optional(),
   overlayGradient: z.enum(HUB_OVERLAY_GRADIENTS).optional(),
   heroAnimated: z.boolean().optional(),
+  techStackTitle: OptionalNullableTrimmedText(60),
   techStack: z.array(HubTechCardSchema).max(12).optional(),
+  galleryTitle: OptionalNullableTrimmedText(60),
   gallery: z.array(HubGalleryItemSchema).max(8).optional(),
   sectionVisibility: HubSectionVisibilitySchema.optional(),
 });
@@ -417,7 +419,9 @@ export interface HubAppearance {
   backgroundStyle?: HubBackgroundStyle;
   overlayGradient?: HubOverlayGradient;
   heroAnimated?: boolean;
+  techStackTitle?: string | null;
   techStack?: HubTechCard[];
+  galleryTitle?: string | null;
   gallery?: HubGalleryItem[];
   sectionVisibility?: HubSectionVisibility;
 }
@@ -508,6 +512,9 @@ export function normalizeHubAppearance(
     normalized.heroAnimated = true;
   }
 
+  const cleanTechTitle = input.techStackTitle?.trim().slice(0, 60);
+  if (cleanTechTitle) normalized.techStackTitle = cleanTechTitle;
+
   if (Array.isArray(input.techStack) && input.techStack.length > 0) {
     const cleanTech = input.techStack
       .map((item) => ({
@@ -521,6 +528,9 @@ export function normalizeHubAppearance(
       .slice(0, 12);
     if (cleanTech.length > 0) normalized.techStack = cleanTech;
   }
+
+  const cleanGalleryTitle = input.galleryTitle?.trim().slice(0, 60);
+  if (cleanGalleryTitle) normalized.galleryTitle = cleanGalleryTitle;
 
   if (Array.isArray(input.gallery) && input.gallery.length > 0) {
     const cleanGallery = input.gallery

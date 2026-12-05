@@ -47,11 +47,19 @@ export interface HubAppearanceSectionProps {
   appearance: HubAppearance;
   onChange: (next: HubAppearance) => void;
   customOgImageUrl: string;
+  tagsCount?: number;
   themePreset?: ThemePresetId | "custom" | "";
   onThemePresetChange: (value: ThemePresetId | "custom" | "") => void;
   themeAccentHex?: string;
   onThemeAccentHexChange: (value: string) => void;
 }
+
+const HERO_COMPOSITION_LABELS: Record<string, string> = {
+  conceptual: "Artwork (SVG)",
+  framed: "Cover Image",
+  split: "Split Layout",
+  minimal: "Text Only",
+};
 
 const VISIBILITY_TOGGLES: Array<{
   key: keyof HubSectionVisibility;
@@ -59,9 +67,9 @@ const VISIBILITY_TOGGLES: Array<{
 }> = [
   { key: "hero", label: "Hero Stage" },
   { key: "repo", label: "GitHub Repo" },
-  { key: "techStack", label: "Tech Cards" },
+  { key: "techStack", label: "Highlights" },
   { key: "gallery", label: "Gallery" },
-  { key: "tags", label: "Topic Tags" },
+  { key: "tags", label: "Tags" },
   { key: "footer", label: "Footer" },
 ];
 
@@ -74,6 +82,7 @@ export function HubAppearanceSection({
   appearance,
   onChange,
   customOgImageUrl,
+  tagsCount = 0,
   themePreset = "",
   onThemePresetChange,
   themeAccentHex = "#10b981",
@@ -132,7 +141,11 @@ export function HubAppearanceSection({
   const coverControls =
     heroEnabled &&
     requested !== "minimal" &&
-    (requested === "framed" || !appearance.heroArtwork);
+    (requested === "framed" ||
+      requested === "split" ||
+      !appearance.heroArtwork);
+  const techCount = appearance.techStack?.length ?? 0;
+  const galleryCount = appearance.gallery?.length ?? 0;
   const showCrop =
     coverControls &&
     isValidCover &&
@@ -277,18 +290,27 @@ export function HubAppearanceSection({
         </div>
       </div>
       {heroEnabled && (
-        <VisualChoices
-          label="Hero composition"
-          value={appearance.heroComposition ?? ""}
-          onChange={(value) =>
-            updateField("heroComposition", value || undefined)
-          }
-          options={["" as const, ...HUB_HERO_COMPOSITIONS].map((id) => ({
-            id,
-            label: id || "Preset · " + defaultHero,
-            sample: <CompositionSample variant={id || defaultHero} />,
-          }))}
-        />
+        <div>
+          <VisualChoices
+            label="Hero composition"
+            value={appearance.heroComposition ?? ""}
+            onChange={(value) =>
+              updateField("heroComposition", value || undefined)
+            }
+            options={["" as const, ...HUB_HERO_COMPOSITIONS].map((id) => ({
+              id,
+              label: id
+                ? (HERO_COMPOSITION_LABELS[id] ?? id)
+                : "Preset · " +
+                  (HERO_COMPOSITION_LABELS[defaultHero] ?? defaultHero),
+              sample: <CompositionSample variant={id || defaultHero} />,
+            }))}
+          />
+          <p className="mt-1.5 text-[11px] text-zinc-400">
+            Artwork (SVG) renders a generated vector visual; Cover Image
+            displays your custom image URL.
+          </p>
+        </div>
       )}
       {artworkControls && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -385,6 +407,12 @@ export function HubAppearanceSection({
               <p className="mt-1 text-[11px] text-amber-300">
                 Third-party image origin: loads with <code>no-referrer</code>.
                 Prefer local <code>/covers/...</code> assets.
+              </p>
+            )}
+            {requested === "split" && Boolean(appearance.heroArtwork) && (
+              <p className="mt-1 text-[11px] text-amber-300">
+                Currently showing SVG Artwork in Split layout — set Artwork to
+                None to display this Cover Image.
               </p>
             )}
           </div>
@@ -528,7 +556,7 @@ export function HubAppearanceSection({
       {/* Section Visibility Controls */}
       <div className="space-y-1.5">
         <span className="text-[11px] font-medium text-zinc-300">
-          Visible Card Sections (Tech Cards, Gallery &amp; Tags are opt-in)
+          Visible Card Sections (edit Highlights, Gallery &amp; Tags in Content)
         </span>
         <div className="flex flex-wrap gap-1.5">
           {VISIBILITY_TOGGLES.map((item) => {
@@ -536,6 +564,14 @@ export function HubAppearanceSection({
               appearance.sectionVisibility,
               item.key,
             );
+            const countSuffix =
+              item.key === "techStack"
+                ? ` (${techCount})`
+                : item.key === "gallery"
+                  ? ` (${galleryCount})`
+                  : item.key === "tags"
+                    ? ` (${tagsCount})`
+                    : "";
             return (
               <button
                 key={item.key}
@@ -549,6 +585,7 @@ export function HubAppearanceSection({
                 }`}
               >
                 {item.label}
+                {countSuffix}
               </button>
             );
           })}

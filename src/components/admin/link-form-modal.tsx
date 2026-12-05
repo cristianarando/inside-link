@@ -26,6 +26,7 @@ import { getCanonicalHost, getCanonicalUrl } from "@/lib/env";
 import {
   HubAppearanceSchema,
   HUB_LAYOUT_MODES,
+  isHubSectionVisible,
   type HubLayoutMode,
   normalizeHubAppearance,
   type HubAppearance,
@@ -861,9 +862,32 @@ export function LinkFormModal({
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-zinc-300">
-                        Tags (comma-separated)
-                      </label>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-medium text-zinc-300">
+                          Tags (comma-separated)
+                        </label>
+                        {type === "HUB" && (
+                          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-400">
+                            <span>Show on HUB</span>
+                            <Switch
+                              checked={isHubSectionVisible(
+                                hubAppearance.sectionVisibility,
+                                "tags",
+                              )}
+                              onCheckedChange={(checked) =>
+                                setHubAppearance((prev) => ({
+                                  ...prev,
+                                  sectionVisibility: {
+                                    ...(prev.sectionVisibility ?? {}),
+                                    tags: checked,
+                                  },
+                                }))
+                              }
+                              ariaLabel="Show tags on HUB page"
+                            />
+                          </label>
+                        )}
+                      </div>
                       <Input
                         aria-label="Tags"
                         value={tagsText}
@@ -901,6 +925,26 @@ export function LinkFormModal({
                         onToggle={() => setTechStackOpen((prev) => !prev)}
                         items={hubAppearance.techStack ?? []}
                         tags={parsedTagsList}
+                        visible={isHubSectionVisible(
+                          hubAppearance.sectionVisibility,
+                          "techStack",
+                        )}
+                        onVisibleChange={(checked) =>
+                          setHubAppearance((prev) => ({
+                            ...prev,
+                            sectionVisibility: {
+                              ...(prev.sectionVisibility ?? {}),
+                              techStack: checked,
+                            },
+                          }))
+                        }
+                        sectionTitle={hubAppearance.techStackTitle ?? ""}
+                        onSectionTitleChange={(titleVal) =>
+                          setHubAppearance((prev) => ({
+                            ...prev,
+                            techStackTitle: titleVal || null,
+                          }))
+                        }
                         onChange={(techStack) =>
                           setHubAppearance((prev) => ({ ...prev, techStack }))
                         }
@@ -909,6 +953,26 @@ export function LinkFormModal({
                         open={galleryOpen}
                         onToggle={() => setGalleryOpen((prev) => !prev)}
                         items={hubAppearance.gallery ?? []}
+                        visible={isHubSectionVisible(
+                          hubAppearance.sectionVisibility,
+                          "gallery",
+                        )}
+                        onVisibleChange={(checked) =>
+                          setHubAppearance((prev) => ({
+                            ...prev,
+                            sectionVisibility: {
+                              ...(prev.sectionVisibility ?? {}),
+                              gallery: checked,
+                            },
+                          }))
+                        }
+                        sectionTitle={hubAppearance.galleryTitle ?? ""}
+                        onSectionTitleChange={(titleVal) =>
+                          setHubAppearance((prev) => ({
+                            ...prev,
+                            galleryTitle: titleVal || null,
+                          }))
+                        }
                         onChange={(gallery) =>
                           setHubAppearance((prev) => ({ ...prev, gallery }))
                         }
@@ -928,6 +992,7 @@ export function LinkFormModal({
                     appearance={hubAppearance}
                     onChange={setHubAppearance}
                     customOgImageUrl={ogMode === "custom" ? ogImageUrl : ""}
+                    tagsCount={parsedTagsList.length}
                     themePreset={themePreset}
                     onThemePresetChange={setThemePreset}
                     themeAccentHex={themeAccentHex}

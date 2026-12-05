@@ -19,6 +19,7 @@ import {
   buildUnifiedGalleryItems,
   isSafeHttpUrl,
   renderActionClusterHtml,
+  renderInlineImageBlocksHtml,
   renderLightboxDialogHtml,
   renderRichExtraBlockHtml,
   renderScreenshotGallerySectionHtml,
@@ -109,31 +110,51 @@ export function renderHubDocumentHtml(
     : `${categoryLabel} · HUB`;
 
   const allBlocks = link.hubLinks ?? [];
-  const actionButtons: HubLinkItem[] = [];
+  const showRepo = isHubSectionVisible(vis, "repo");
+  const hubChunks: string[] = [];
+  let actionRun: HubLinkItem[] = [];
+  let imageRun: HubLinkItem[] = [];
+  let lightboxOffset = 0;
 
-  const extraBlocks: HubLinkItem[] = [];
-  const showTechStack = isHubSectionVisible(vis, "techStack");
+  const flushActions = () => {
+    if (actionRun.length === 0) return;
+    const html = renderActionClusterHtml(actionRun);
+    if (html) hubChunks.push(html);
+    actionRun = [];
+  };
+
+  const flushImages = () => {
+    if (imageRun.length === 0) return;
+    const rendered = renderInlineImageBlocksHtml(imageRun, lightboxOffset);
+    if (rendered.html) {
+      hubChunks.push(rendered.html);
+      lightboxOffset += rendered.count;
+    }
+    imageRun = [];
+  };
 
   for (const block of allBlocks) {
     const kind = block.kind ?? "button";
-    if (kind === "button") {
-      actionButtons.push(block);
-    } else if (kind === "github-repo") {
-      if (isHubSectionVisible(vis, "repo")) actionButtons.push(block);
+    if (kind === "button" || kind === "github-repo") {
+      if (kind === "github-repo" && !showRepo) continue;
+      flushImages();
+      actionRun.push(block);
     } else if (kind === "image") {
-      // Unified inside buildUnifiedGalleryItems when gallery visibility is enabled.
-    } else if (kind === "callout") {
-      if (
-        showTechStack &&
-        block.id !== "overview" &&
-        block.label.trim().toLowerCase() !== "engineering focus"
-      ) {
-        extraBlocks.push(block);
-      }
+      flushActions();
+      imageRun.push(block);
     } else {
-      extraBlocks.push(block);
+      flushActions();
+      flushImages();
+      const extraHtml = renderRichExtraBlockHtml(block);
+      if (extraHtml) hubChunks.push(extraHtml);
     }
   }
+  flushActions();
+  flushImages();
+
+  const blocksHtml = hubChunks.length
+    ? `<div class="hub-blocks">${hubChunks.join("\n")}</div>`
+    : "";
 
   const heroHtml = isHubSectionVisible(vis, "hero")
     ? renderHubHeroStageHtml({
@@ -144,14 +165,13 @@ export function renderHubDocumentHtml(
       })
     : "";
 
-  const actionClusterHtml = renderActionClusterHtml(actionButtons);
   const techStackHtml = renderTechStackSectionHtml(appearance);
-  const extraHtml = extraBlocks
-    .map((item) => renderRichExtraBlockHtml(item))
-    .filter(Boolean)
-    .join("\n");
-  const galleryItems = buildUnifiedGalleryItems(appearance, allBlocks);
-  const galleryHtml = renderScreenshotGallerySectionHtml(galleryItems);
+  const galleryItems = buildUnifiedGalleryItems(appearance);
+  const galleryHtml = renderScreenshotGallerySectionHtml(galleryItems, {
+    title: appearance?.galleryTitle,
+    startLightboxIndex: lightboxOffset,
+  });
+  const hasLightboxImages = lightboxOffset + galleryItems.length > 0;
 
   const showTags = isHubSectionVisible(vis, "tags") && link.tags.length > 0;
   const tagsHtml = showTags
@@ -195,14 +215,13 @@ export function renderHubDocumentHtml(
       <h1>${title}</h1>
       <p class="hub-lead">${description}</p>
     </div>
-    ${actionClusterHtml}
+    ${blocksHtml}
     ${techStackHtml}
-    ${extraHtml ? `<section class="extra-blocks" aria-label="Additional details">${extraHtml}</section>` : ""}
     ${galleryHtml}
     ${tagsHtml}
     ${footerHtml}
   </main>
-  ${galleryItems.length > 0 ? renderLightboxDialogHtml() : ""}
+  ${hasLightboxImages ? renderLightboxDialogHtml() : ""}
   ${renderHubClientScript({ previewMode: options.previewMode })}
 </body>
 </html>`;

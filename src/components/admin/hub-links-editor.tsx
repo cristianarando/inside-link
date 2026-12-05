@@ -10,13 +10,16 @@ import {
   FolderGit2,
   Image as ImageIcon,
   Link2,
-  Music,
   Plus,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { IconPicker } from "./icon-picker";
-import { BrandYouTubeSvg, LinkIcon } from "@/components/ui/icons";
+import {
+  BrandSpotifySvg,
+  BrandYouTubeSvg,
+  LinkIcon,
+} from "@/components/ui/icons";
 import {
   Badge,
   Button,
@@ -71,28 +74,28 @@ const KIND_META: Record<
     defaultIcon: "external-link",
   },
   "github-repo": {
-    label: "GitHub Repo Card",
+    label: "GitHub Repo",
     shortLabel: "GitHub",
     badgeVariant: "default",
     defaultIcon: "github",
   },
   image: {
-    label: "Image / Screenshot",
+    label: "Image Block",
     shortLabel: "Image",
     badgeVariant: "sky",
     defaultIcon: "image",
   },
   youtube: {
-    label: "YouTube Facade",
+    label: "YouTube Video",
     shortLabel: "YouTube",
     badgeVariant: "danger",
     defaultIcon: "youtube",
   },
   spotify: {
-    label: "Spotify Embed",
+    label: "Spotify Player",
     shortLabel: "Spotify",
     badgeVariant: "success",
-    defaultIcon: "music",
+    defaultIcon: "spotify",
   },
   code: {
     label: "Code Snippet",
@@ -101,12 +104,24 @@ const KIND_META: Record<
     defaultIcon: "terminal",
   },
   callout: {
-    label: "Callout Banner",
+    label: "Callout Note",
     shortLabel: "Callout",
     badgeVariant: "amber",
     defaultIcon: "sparkles",
   },
 };
+
+function extractSpotifyUrlFromInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("<")) {
+    const srcMatch = trimmed.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+    if (srcMatch?.[1]) return srcMatch[1].trim();
+  }
+  return raw;
+}
+
+const GENERIC_SPOTIFY_LABEL_REGEX =
+  /^spotify(?:\s+(?:track|album|playlist|episode|show|artist|player|embed))?$/i;
 
 function createEmptyBlock(kind: HubBlockKind): HubLinkItem {
   const meta = KIND_META[kind];
@@ -114,7 +129,7 @@ function createEmptyBlock(kind: HubBlockKind): HubLinkItem {
     return {
       id: makeHubBlockId("img"),
       kind,
-      label: "Screenshot Preview",
+      label: "Image",
       sublabel: null,
       imageUrl: "",
       imageAlt: "",
@@ -128,23 +143,34 @@ function createEmptyBlock(kind: HubBlockKind): HubLinkItem {
     return {
       id: makeHubBlockId("code"),
       kind,
-      label: "Quickstart Command",
+      label: "Code Snippet",
       sublabel: null,
       icon: meta.defaultIcon,
       variant: "secondary",
-      codeLanguage: "bash",
-      codeText: "npx create-next-app@latest",
+      codeLanguage: "",
+      codeText: "",
     };
   }
   if (kind === "callout") {
     return {
       id: makeHubBlockId("note"),
       kind,
-      label: "Heads up",
-      sublabel: "Important release note or announcement.",
+      label: "Note",
+      sublabel: "",
       icon: meta.defaultIcon,
       variant: "secondary",
       calloutTone: "info",
+    };
+  }
+  if (kind === "spotify") {
+    return {
+      id: makeHubBlockId("sp"),
+      kind,
+      label: "Spotify Track",
+      sublabel: null,
+      url: "",
+      icon: meta.defaultIcon,
+      variant: "secondary",
     };
   }
   return {
@@ -167,7 +193,7 @@ function renderKindIcon(kind: HubBlockKind) {
     case "youtube":
       return <BrandYouTubeSvg className="h-3 w-3" />;
     case "spotify":
-      return <Music className="h-3 w-3" />;
+      return <BrandSpotifySvg className="h-3 w-3" />;
     case "code":
       return <Code2 className="h-3 w-3" />;
     case "callout":
@@ -351,8 +377,21 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                     name={item.icon || meta.defaultIcon}
                     className="h-4 w-4 shrink-0"
                   />
-                  <span className="min-w-0">
-                    <strong>{item.label || meta.label}</strong>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="font-mono text-[10px] text-zinc-500">
+                        #{idx + 1}
+                      </span>
+                      <Badge
+                        variant={meta.badgeVariant}
+                        className="px-1.5 py-0 text-[10px]"
+                      >
+                        {meta.shortLabel}
+                      </Badge>
+                      <strong className="truncate">
+                        {item.label || meta.label}
+                      </strong>
+                    </span>
                     <small>
                       {item.url || item.imageUrl || item.sublabel || meta.label}
                     </small>
@@ -462,14 +501,34 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                               : kind === "youtube"
                                 ? "https://www.youtube.com/watch?v=..."
                                 : kind === "spotify"
-                                  ? "https://open.spotify.com/track/..."
+                                  ? "https://open.spotify.com/track/... (or paste iframe)"
                                   : "https://..."
                           }
                           aria-label={`Block ${idx + 1} URL`}
                           value={item.url ?? ""}
-                          onChange={(e) =>
-                            handleUpdate(idx, { url: e.target.value })
-                          }
+                          onChange={(e) => {
+                            if (kind === "spotify") {
+                              const nextUrl = extractSpotifyUrlFromInput(
+                                e.target.value,
+                              );
+                              const parsed = parseSpotifyEmbed(nextUrl);
+                              const patch: Partial<HubLinkItem> = {
+                                url: nextUrl,
+                              };
+                              if (
+                                parsed &&
+                                (!item.label.trim() ||
+                                  GENERIC_SPOTIFY_LABEL_REGEX.test(
+                                    item.label.trim(),
+                                  ))
+                              ) {
+                                patch.label = `Spotify ${parsed.entityType.charAt(0).toUpperCase()}${parsed.entityType.slice(1)}`;
+                              }
+                              handleUpdate(idx, patch);
+                            } else {
+                              handleUpdate(idx, { url: e.target.value });
+                            }
+                          }}
                           className="font-mono text-xs"
                         />
                       </div>
@@ -668,13 +727,15 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                         : "Enter a valid open.spotify.com track, album, playlist, episode, show, or artist URL."}
                     </p>
                   )}
-                  {kind === "button" && (
+                  {(kind === "button" || kind === "github-repo") && (
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      <IconPicker
-                        label={"Block " + (idx + 1) + " icon"}
-                        value={item.icon}
-                        onChange={(icon) => handleUpdate(idx, { icon })}
-                      />
+                      {kind === "button" && (
+                        <IconPicker
+                          label={"Block " + (idx + 1) + " icon"}
+                          value={item.icon}
+                          onChange={(icon) => handleUpdate(idx, { icon })}
+                        />
+                      )}
 
                       <select
                         value={item.variant}

@@ -1,13 +1,21 @@
 "use client";
 
 import React from "react";
-import { ArrowDown, ArrowUp, Cpu, Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Layers,
+  Plus,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { ICON_OPTIONS } from "@/components/ui/icons";
 import {
   Badge,
   Button,
   CollapsibleSection,
   Input,
+  Switch,
 } from "@/components/ui/primitives";
 import type { HubTechCard } from "@/lib/hub-appearance";
 
@@ -16,20 +24,29 @@ export interface HubTechStackEditorProps {
   onToggle: () => void;
   items: HubTechCard[];
   tags: string[];
+  visible: boolean;
+  onVisibleChange: (next: boolean) => void;
+  sectionTitle: string;
+  onSectionTitleChange: (next: string) => void;
   onChange: (next: HubTechCard[]) => void;
 }
 
-/** Modular editor for structured HUB Architecture & Technology Cards. */
+/** Modular editor for structured HUB Highlight Cards. */
 export function HubTechStackEditor({
   open,
   onToggle,
   items,
   tags,
+  visible,
+  onVisibleChange,
+  sectionTitle,
+  onSectionTitleChange,
   onChange,
 }: HubTechStackEditorProps) {
   const handleAdd = () => {
     if (items.length >= 12) return;
-    onChange([...items, { name: "", role: "", icon: "cpu" }]);
+    if (items.length === 0 && !visible) onVisibleChange(true);
+    onChange([...items, { name: "", role: "", icon: "sparkles" }]);
   };
 
   const handleSeedFromTags = () => {
@@ -42,10 +59,11 @@ export function HubTechStackEditor({
       .slice(0, Math.max(0, 12 - items.length))
       .map((tag) => ({
         name: tag.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-        role: "Core project technology",
-        icon: "cpu",
+        role: "Key topic or feature",
+        icon: "sparkles",
       }));
     if (additions.length > 0) {
+      if (!visible) onVisibleChange(true);
       onChange([...items, ...additions]);
     }
   };
@@ -74,21 +92,34 @@ export function HubTechStackEditor({
     <CollapsibleSection
       open={open}
       onToggle={onToggle}
-      icon={<Cpu className="h-3.5 w-3.5 text-cyan-400" />}
-      title="Architecture & Technology Cards"
+      icon={<Layers className="h-3.5 w-3.5 text-cyan-400" />}
+      title="Highlight Cards"
       badge={
         items.length > 0 ? (
-          <Badge variant="sky">{items.length} configured</Badge>
+          <Badge variant={visible ? "sky" : "default"}>
+            {items.length} {items.length === 1 ? "card" : "cards"} ·{" "}
+            {visible ? "Visible" : "Hidden"}
+          </Badge>
+        ) : visible ? (
+          <Badge variant="sky">Visible</Badge>
         ) : undefined
       }
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] text-zinc-400">
-            Replaces generic callout banners with structured stack cards (up to
-            12).
+            Optional structured highlight cards shown below your action blocks
+            (up to 12).
           </p>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-300">
+              <span>Show on HUB page</span>
+              <Switch
+                checked={visible}
+                onCheckedChange={onVisibleChange}
+                ariaLabel="Show highlight cards on HUB page"
+              />
+            </label>
             {tags.length > 0 && items.length < 12 && (
               <Button
                 type="button"
@@ -110,15 +141,29 @@ export function HubTechStackEditor({
               className="h-7 px-2.5 text-[11px]"
             >
               <Plus className="h-3 w-3 text-emerald-400" />
-              Add Technology
+              Add Card
             </Button>
           </div>
         </div>
 
+        <div>
+          <label className="text-[11px] font-medium text-zinc-300">
+            Section heading
+          </label>
+          <Input
+            maxLength={60}
+            placeholder="Highlights"
+            aria-label="Highlight cards section heading"
+            value={sectionTitle}
+            onChange={(e) => onSectionTitleChange(e.target.value)}
+            className="mt-1 h-8 text-xs"
+          />
+        </div>
+
         {items.length === 0 ? (
           <p className="rounded-lg border border-dashed border-zinc-800 px-3 py-2.5 text-[11px] text-zinc-500">
-            No technology cards added yet. Add stack items like &quot;Python —
-            Numerical computation&quot;.
+            No highlight cards added yet. Add key items like &quot;Astro Islands
+            — Fast static pages&quot; or &quot;Audio — Curated mix&quot;.
           </p>
         ) : (
           <div className="space-y-2">
@@ -133,8 +178,8 @@ export function HubTechStackEditor({
                     onChange={(e) =>
                       handleUpdate(idx, { icon: e.target.value })
                     }
-                    aria-label={`Technology ${idx + 1} icon`}
-                    className="h-8 w-full rounded-lg border border-zinc-800 bg-[#111114] px-2 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+                    aria-label={`Highlight ${idx + 1} icon`}
+                    className="h-8 w-full rounded-lg border border-zinc-800 bg-[#111114] px-2 text-xs text-zinc-200 focus:border-zinc-300/60 focus:outline-none"
                   >
                     {ICON_OPTIONS.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -148,8 +193,8 @@ export function HubTechStackEditor({
                   <Input
                     required
                     maxLength={48}
-                    placeholder="e.g. FastAPI"
-                    aria-label={`Technology ${idx + 1} name`}
+                    placeholder="Title (e.g. Astro Islands or Key Highlight)"
+                    aria-label={`Highlight ${idx + 1} title`}
                     value={item.name}
                     onChange={(e) =>
                       handleUpdate(idx, { name: e.target.value })
@@ -162,8 +207,8 @@ export function HubTechStackEditor({
                   <Input
                     required
                     maxLength={100}
-                    placeholder="Role (e.g. Backend architecture)"
-                    aria-label={`Technology ${idx + 1} role`}
+                    placeholder="Subtitle / detail"
+                    aria-label={`Highlight ${idx + 1} subtitle`}
                     value={item.role}
                     onChange={(e) =>
                       handleUpdate(idx, { role: e.target.value })
@@ -177,7 +222,7 @@ export function HubTechStackEditor({
                     type="button"
                     onClick={() => handleMove(idx, -1)}
                     disabled={idx === 0}
-                    aria-label={`Move technology ${idx + 1} up`}
+                    aria-label={`Move highlight ${idx + 1} up`}
                     className="cursor-pointer rounded-md p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-30"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
@@ -186,7 +231,7 @@ export function HubTechStackEditor({
                     type="button"
                     onClick={() => handleMove(idx, 1)}
                     disabled={idx === items.length - 1}
-                    aria-label={`Move technology ${idx + 1} down`}
+                    aria-label={`Move highlight ${idx + 1} down`}
                     className="cursor-pointer rounded-md p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-30"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
@@ -194,7 +239,7 @@ export function HubTechStackEditor({
                   <button
                     type="button"
                     onClick={() => handleRemove(idx)}
-                    aria-label={`Remove technology ${idx + 1}`}
+                    aria-label={`Remove highlight ${idx + 1}`}
                     className="cursor-pointer rounded-md p-1 text-zinc-500 hover:bg-red-950/50 hover:text-red-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />

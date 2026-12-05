@@ -23,37 +23,21 @@ function referrerAttrForUrl(url: string): string {
   return /^https:\/\//i.test(url.trim()) ? ' referrerpolicy="no-referrer"' : "";
 }
 
-function resolveCompactRepoLabel(
-  rawLabel: string,
-  parsedFullName: string | null,
-): string {
-  const trimmed = rawLabel.trim();
-  if (
-    !trimmed ||
-    /^(?:source(?:\s+code)?|github(?:\s+repo(?:sitory)?)?)$/i.test(trimmed) ||
-    (parsedFullName && trimmed.toLowerCase() === parsedFullName.toLowerCase())
-  ) {
-    return "GitHub";
-  }
-  return trimmed;
-}
-
-export function renderActionClusterHtml(items: readonly HubLinkItem[]): string {
-  const actions = items
-    .filter((item) => isSafeHttpUrl(item.url))
-    .map((item) => {
-      const repo =
-        item.kind === "github-repo" ? parseGitHubRepoUrl(item.url!) : null;
-      const label =
-        item.kind === "github-repo"
-          ? resolveCompactRepoLabel(item.label, repo?.fullName ?? null)
-          : item.label.trim();
-      const variant = item.kind === "github-repo" ? "secondary" : item.variant;
-      return `<a class="btn ${escapeHtml(variant)}" href="${escapeHtml(item.url!)}" data-sub-link-id="${escapeHtml(item.id)}" target="_blank" rel="noopener noreferrer"${repo ? ` aria-label="GitHub repository ${escapeHtml(repo.fullName)}"` : ""}>
+export function renderActionButtonHtml(item: HubLinkItem): string {
+  if (!isSafeHttpUrl(item.url)) return "";
+  const repo =
+    item.kind === "github-repo" ? parseGitHubRepoUrl(item.url) : null;
+  const trimmedLabel = item.label.trim();
+  const label = trimmedLabel || (repo ? "GitHub" : "Open link");
+  const variant = item.variant || "secondary";
+  return `<a class="btn ${escapeHtml(variant)}" href="${escapeHtml(item.url)}" data-sub-link-id="${escapeHtml(item.id)}" target="_blank" rel="noopener noreferrer"${repo ? ` aria-label="GitHub repository ${escapeHtml(repo.fullName)}"` : ""}>
       <span class="btn-label">${renderHubIconSvg(item.icon || (repo ? "github" : "link"), "hub-icon", 15)}
         <span class="btn-title">${escapeHtml(label)}${item.sublabel ? `<small>${escapeHtml(item.sublabel)}</small>` : ""}</span>
       </span><span class="arrow" aria-hidden="true">↗</span></a>`;
-    });
+}
+
+export function renderActionClusterHtml(items: readonly HubLinkItem[]): string {
+  const actions = items.map(renderActionButtonHtml).filter(Boolean);
   return actions.length
     ? `<div class="cta-cluster">${actions.join("\n")}</div>`
     : "";
@@ -70,6 +54,9 @@ export function renderTechStackSectionHtml(
     return "";
   }
 
+  const heading = escapeHtml(
+    appearance?.techStackTitle?.trim() || "Highlights",
+  );
   const cards = items
     .map(
       (tech) => `<div class="tech-card">
@@ -86,7 +73,7 @@ export function renderTechStackSectionHtml(
 
   return `<section class="hub-section" aria-labelledby="hub-stack-heading">
     <div class="section-kicker-row">
-      <span id="hub-stack-heading" class="section-kicker">Architecture &amp; Stack</span>
+      <span id="hub-stack-heading" class="section-kicker">${heading}</span>
     </div>
     <div class="tech-grid">
       ${cards}
@@ -108,7 +95,6 @@ export interface UnifiedGalleryCard {
 
 export function buildUnifiedGalleryItems(
   appearance: HubAppearance | null | undefined,
-  hubLinks: readonly HubLinkItem[],
 ): UnifiedGalleryCard[] {
   if (!isHubSectionVisible(appearance?.sectionVisibility, "gallery")) {
     return [];
@@ -126,7 +112,7 @@ export function buildUnifiedGalleryItems(
       id: item.id,
       imageUrl: cleanUrl,
       imageAlt: item.imageAlt.trim(),
-      label: item.label?.trim() || "Software capture",
+      label: item.label?.trim() || "",
       caption: item.caption?.trim() || null,
       fit: item.fit === "contain" ? "contain" : "cover",
       aspectRatio: getCoverAspectCssValue(item.aspectRatio),
@@ -135,17 +121,75 @@ export function buildUnifiedGalleryItems(
     });
   }
 
-  for (const block of hubLinks) {
+  return result;
+}
+
+function renderGalleryFigureHtml(
+  item: UnifiedGalleryCard,
+  lightboxIndex: number,
+): string {
+  const fitClass = item.fit === "contain" ? "fit-contain" : "fit-cover";
+  const safeTitle = item.label ? escapeHtml(item.label) : "";
+  const safeCaption = item.caption ? escapeHtml(item.caption) : "";
+  const safeUrl = escapeHtml(item.imageUrl);
+  const safeAlt = escapeHtml(item.imageAlt);
+  const zoomLabel = safeTitle
+    ? `Inspect full image: ${safeTitle}`
+    : "Inspect full image";
+  const hasFooter = Boolean(
+    safeTitle || safeCaption || (item.externalUrl && item.subLinkId),
+  );
+
+  return `<figure class="gallery-card">
+        <button
+          type="button"
+          class="gallery-zoom-btn"
+          data-lightbox-open="${lightboxIndex}"
+          data-lightbox-src="${safeUrl}"
+          data-lightbox-alt="${safeAlt}"
+          data-lightbox-title="${safeTitle || safeAlt}"
+          data-lightbox-caption="${safeCaption}"
+          aria-label="${zoomLabel}"
+        >
+          <div class="gallery-frame ${fitClass}" style="aspect-ratio:${escapeHtml(item.aspectRatio)}">
+            <img class="gallery-media" src="${safeUrl}" alt="${safeAlt}" loading="lazy" decoding="async"${referrerAttrForUrl(item.imageUrl)} data-fallback-img />
+            <div class="cover-fallback" data-img-fallback hidden>
+              ${renderHubIconSvg("image", "fallback-icon", 20)}
+              <span>Image unavailable</span>
+            </div>
+          </div>
+        </button>
+        ${
+          hasFooter
+            ? `<figcaption class="gallery-footer">
+          <div class="gallery-caption-wrap">
+            ${safeTitle ? `<span class="gallery-label">${safeTitle}</span>` : ""}
+            ${safeCaption ? `<span class="gallery-caption">${safeCaption}</span>` : ""}
+          </div>
+          ${
+            item.externalUrl && item.subLinkId
+              ? `<a class="gallery-ext-link" href="${escapeHtml(item.externalUrl)}" data-sub-link-id="${escapeHtml(item.subLinkId)}" target="_blank" rel="noopener noreferrer">Open ↗</a>`
+              : ""
+          }
+        </figcaption>`
+            : ""
+        }
+      </figure>`;
+}
+
+export function renderInlineImageBlocksHtml(
+  items: readonly HubLinkItem[],
+  startLightboxIndex: number,
+): { html: string; count: number } {
+  const cards: UnifiedGalleryCard[] = [];
+  for (const block of items) {
     if ((block.kind ?? "button") !== "image") continue;
     if (!isSafeEditorialImageUrl(block.imageUrl)) continue;
-    const cleanUrl = block.imageUrl.trim();
-    if (seenUrls.has(cleanUrl)) continue;
-    seenUrls.add(cleanUrl);
-    result.push({
+    cards.push({
       id: block.id,
-      imageUrl: cleanUrl,
+      imageUrl: block.imageUrl.trim(),
       imageAlt: block.imageAlt?.trim() || block.label,
-      label: block.label,
+      label: block.label.trim(),
       caption: block.caption?.trim() || null,
       fit: block.imageFit === "contain" ? "contain" : "cover",
       aspectRatio: "16 / 9",
@@ -154,59 +198,36 @@ export function buildUnifiedGalleryItems(
     });
   }
 
-  return result;
+  if (cards.length === 0) return { html: "", count: 0 };
+
+  const figuresHtml = cards
+    .map((card, idx) => renderGalleryFigureHtml(card, startLightboxIndex + idx))
+    .join("\n");
+
+  return {
+    html:
+      cards.length >= 2
+        ? `<div class="img-gallery-grid">${figuresHtml}</div>`
+        : figuresHtml,
+    count: cards.length,
+  };
 }
 
 export function renderScreenshotGallerySectionHtml(
   items: readonly UnifiedGalleryCard[],
+  options: { title?: string | null; startLightboxIndex?: number } = {},
 ): string {
   if (items.length === 0) return "";
 
+  const startIdx = options.startLightboxIndex ?? 0;
+  const heading = escapeHtml(options.title?.trim() || "Gallery");
   const cardsHtml = items
-    .map((item, idx) => {
-      const fitClass = item.fit === "contain" ? "fit-contain" : "fit-cover";
-      const safeTitle = escapeHtml(item.label);
-      const safeCaption = item.caption ? escapeHtml(item.caption) : "";
-      const safeUrl = escapeHtml(item.imageUrl);
-      const safeAlt = escapeHtml(item.imageAlt);
-
-      return `<figure class="gallery-card">
-        <button
-          type="button"
-          class="gallery-zoom-btn"
-          data-lightbox-open="${idx}"
-          data-lightbox-src="${safeUrl}"
-          data-lightbox-alt="${safeAlt}"
-          data-lightbox-title="${safeTitle}"
-          data-lightbox-caption="${safeCaption}"
-          aria-label="Inspect full screenshot: ${safeTitle}"
-        >
-          <div class="gallery-frame ${fitClass}" style="aspect-ratio:${escapeHtml(item.aspectRatio)}">
-            <img class="gallery-media" src="${safeUrl}" alt="${safeAlt}" loading="lazy" decoding="async"${referrerAttrForUrl(item.imageUrl)} data-fallback-img />
-            <div class="cover-fallback" data-img-fallback hidden>
-              ${renderHubIconSvg("image", "fallback-icon", 20)}
-              <span>Screenshot unavailable</span>
-            </div>
-          </div>
-        </button>
-        <figcaption class="gallery-footer">
-          <div class="gallery-caption-wrap">
-            <span class="gallery-label">${safeTitle}</span>
-            ${safeCaption ? `<span class="gallery-caption">${safeCaption}</span>` : ""}
-          </div>
-          ${
-            item.externalUrl && item.subLinkId
-              ? `<a class="gallery-ext-link" href="${escapeHtml(item.externalUrl)}" data-sub-link-id="${escapeHtml(item.subLinkId)}" target="_blank" rel="noopener noreferrer">Open ↗</a>`
-              : ""
-          }
-        </figcaption>
-      </figure>`;
-    })
+    .map((item, idx) => renderGalleryFigureHtml(item, startIdx + idx))
     .join("\n");
 
   return `<section class="hub-section" aria-labelledby="hub-gallery-heading">
     <div class="section-kicker-row">
-      <span id="hub-gallery-heading" class="section-kicker">Captures</span>
+      <span id="hub-gallery-heading" class="section-kicker">${heading}</span>
     </div>
     <div class="img-gallery-grid">
       ${cardsHtml}
@@ -256,28 +277,20 @@ export function renderRichExtraBlockHtml(item: HubLinkItem): string {
     if (!sp) return "";
     const compact =
       sp.entityType === "track" || sp.entityType === "episode" ? "152" : "352";
+    const iframeTitle = item.label.trim()
+      ? escapeHtml(item.label.trim())
+      : `Spotify ${escapeHtml(sp.entityType)}`;
 
-    return `<div class="embed-slot" data-embed-slot>
-      <button
-        type="button"
-        class="embed-facade embed-spotify"
-        data-embed-facade
-        data-sub-link-id="${subId}"
-        data-embed-kind="spotify"
-        data-embed-height="${compact}"
-        data-embed-src="${escapeHtml(sp.embedUrl)}"
-        data-embed-title="${label}"
-        aria-label="Play on Spotify: ${label}"
-      >
-        <span class="embed-badge">${renderHubIconSvg("spotify")}<span>Spotify ${escapeHtml(sp.entityType.toUpperCase())} · Click to Play</span></span>
-        <div class="embed-bottom">
-          <div class="embed-copy">
-            <span class="embed-title">${label}</span>
-            ${sublabel ? `<span class="embed-sub">${sublabel}</span>` : ""}
-          </div>
-          <span class="play-pill" aria-hidden="true">${renderHubIconSvg("play")}<span>Listen</span></span>
-        </div>
-      </button>
+    return `<div class="embed-slot embed-slot-spotify" data-sub-link-id="${subId}">
+      <iframe
+        class="embed-iframe-sp"
+        src="${escapeHtml(sp.embedUrl)}"
+        title="${iframeTitle}"
+        height="${compact}"
+        loading="lazy"
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>${sublabel ? `\n      <p class="embed-caption">${sublabel}</p>` : ""}
     </div>`;
   }
 
@@ -304,8 +317,18 @@ export function renderRichExtraBlockHtml(item: HubLinkItem): string {
   if (kind === "callout") {
     const bodyText = item.sublabel ?? "";
     if (!bodyText.trim()) return "";
-    const tone = item.calloutTone === "warning" ? "warning" : "info";
-    const toneIcon = tone === "warning" ? "alert-triangle" : "info";
+    const tone =
+      item.calloutTone === "warning"
+        ? "warning"
+        : item.calloutTone === "tip"
+          ? "tip"
+          : "info";
+    const toneIcon =
+      tone === "warning"
+        ? "alert-triangle"
+        : tone === "tip"
+          ? "sparkles"
+          : "info";
 
     return `<div class="callout-card callout-${tone}" data-callout-id="${subId}">
       <div class="callout-head">${renderHubIconSvg(toneIcon)}<span>${label}</span></div>
@@ -317,13 +340,13 @@ export function renderRichExtraBlockHtml(item: HubLinkItem): string {
 }
 
 export function renderLightboxDialogHtml(): string {
-  return `<dialog class="hub-lightbox" data-hub-lightbox aria-label="Full-resolution screenshot viewer">
+  return `<dialog class="hub-lightbox" data-hub-lightbox aria-label="Full-resolution image viewer">
     <div class="lb-header">
-      <span class="lb-title" data-lb-title>Screenshot preview</span>
+      <span class="lb-title" data-lb-title>Image preview</span>
       <div class="lb-controls">
         <span class="lb-counter" data-lb-counter>1 / 1</span>
-        <button type="button" class="lb-btn" data-lb-prev aria-label="Previous screenshot">←</button>
-        <button type="button" class="lb-btn" data-lb-next aria-label="Next screenshot">→</button>
+        <button type="button" class="lb-btn" data-lb-prev aria-label="Previous image">←</button>
+        <button type="button" class="lb-btn" data-lb-next aria-label="Next image">→</button>
         <button type="button" class="lb-btn" data-lb-close aria-label="Close viewer">Esc</button>
       </div>
     </div>

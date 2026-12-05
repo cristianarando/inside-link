@@ -246,4 +246,77 @@ describe("Admin Links API Route Handlers (/api/v1/links/*)", () => {
     );
     expect(delAgain.status).toBe(404);
   });
+
+  it("filters admin links by type, visibility, tag, and tag search query", async () => {
+    await ctx.service.createLink({
+      slug: "public-hub-music",
+      title: "Music Showcase",
+      type: "HUB",
+      category: "personal",
+      isPublic: true,
+      tags: ["spotify", "indie"],
+      hubLinks: [
+        {
+          id: "sp",
+          kind: "spotify",
+          label: "Track",
+          url: "https://open.spotify.com/track/15KjgKM4Vq02gBUud4fbXW",
+          icon: "spotify",
+          variant: "secondary",
+        },
+      ],
+    });
+
+    await ctx.service.createLink({
+      slug: "unlisted-direct-docs",
+      title: "Hidden Docs",
+      type: "DIRECT",
+      destinationUrl: "https://example.com/docs",
+      category: "resource",
+      isPublic: false,
+      tags: ["docs", "indie-rock"],
+    });
+
+    const hubOnlyRes = await handleListLinksGet(
+      new Request("https://cristianarando.dev/api/v1/links?type=HUB"),
+      ctx.authorizedDeps,
+    );
+    expect(hubOnlyRes.status).toBe(200);
+    const hubOnlyBody = await hubOnlyRes.json();
+    expect(hubOnlyBody.items.map((i: { slug: string }) => i.slug)).toEqual([
+      "public-hub-music",
+    ]);
+
+    const unlistedRes = await handleListLinksGet(
+      new Request(
+        "https://cristianarando.dev/api/v1/links?visibility=unlisted",
+      ),
+      ctx.authorizedDeps,
+    );
+    expect(unlistedRes.status).toBe(200);
+    const unlistedBody = await unlistedRes.json();
+    expect(unlistedBody.items.map((i: { slug: string }) => i.slug)).toEqual([
+      "unlisted-direct-docs",
+    ]);
+
+    const exactTagRes = await handleListLinksGet(
+      new Request("https://cristianarando.dev/api/v1/links?tag=indie"),
+      ctx.authorizedDeps,
+    );
+    expect(exactTagRes.status).toBe(200);
+    const exactTagBody = await exactTagRes.json();
+    expect(exactTagBody.items.map((i: { slug: string }) => i.slug)).toEqual([
+      "public-hub-music",
+    ]);
+
+    const qTagRes = await handleListLinksGet(
+      new Request("https://cristianarando.dev/api/v1/links?q=spotify"),
+      ctx.authorizedDeps,
+    );
+    expect(qTagRes.status).toBe(200);
+    const qTagBody = await qTagRes.json();
+    expect(qTagBody.items.map((i: { slug: string }) => i.slug)).toEqual([
+      "public-hub-music",
+    ]);
+  });
 });

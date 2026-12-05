@@ -14,6 +14,7 @@ import type {
   BulkActionResult,
   LinkDTO,
   LinkStatusFilter,
+  LinkVisibilityFilter,
 } from "@/lib/types/link-dto";
 import { LinkCategorySchema } from "@/lib/validations/link.schema";
 import { categories, links, type NewLink } from "../db/schema";
@@ -42,6 +43,8 @@ const LinkStatusFilterSchema = z.enum([
   "expired",
   "pinned",
 ]);
+
+const LinkVisibilityFilterSchema = z.enum(["all", "public", "unlisted"]);
 
 export const BulkLinkActionSchema = z
   .object({
@@ -75,6 +78,9 @@ export interface ListLinksParams {
   q?: string | null;
   category?: string | null;
   status?: string | null;
+  type?: string | null;
+  visibility?: string | null;
+  tag?: string | null;
   now?: Date;
 }
 
@@ -283,6 +289,30 @@ export async function queryLinksPageOp(
   const term = params.q?.trim().slice(0, MAX_SEARCH_LENGTH);
   if (term) conditions.push(searchSql(term));
 
+  if (params.type && params.type.trim().toLowerCase() !== "all") {
+    const upperType = params.type.trim().toUpperCase();
+    if (upperType !== "DIRECT" && upperType !== "HUB") {
+      throw new LinkServiceError(
+        "VALIDATION_ERROR",
+        "Invalid link type filter",
+        {
+          type: ["Allowed values: all, DIRECT, HUB"],
+        },
+      );
+    }
+    conditions.push(eq(links.type, upperType));
+  }
+
+  const cleanTag = params.tag?.trim().toLowerCase().slice(0, 30);
+  if (cleanTag) {
+    const escapedTag = JSON.stringify(cleanTag).replace(
+      /[\\%_]/g,
+      (ch) => `\\${ch}`,
+    );
+    const tagPattern = `%${escapedTag}%`;
+    conditions.push(sql`${links.tagsJson} LIKE ${tagPattern} ESCAPE '\\'`);
+  }
+
   if (scope === "public") {
     conditions.push(
       eq(links.isPublic, true),
@@ -305,6 +335,22 @@ export async function queryLinksPageOp(
     if (status === "inactive") conditions.push(eq(links.isActive, false));
     if (status === "expired") conditions.push(expiredSql(nowMs));
     if (status === "pinned") conditions.push(eq(links.isPinned, true));
+
+    const visResult = LinkVisibilityFilterSchema.safeParse(
+      (params.visibility || "all").toLowerCase(),
+    );
+    if (!visResult.success) {
+      throw new LinkServiceError(
+        "VALIDATION_ERROR",
+        "Invalid visibility filter",
+        {
+          visibility: ["Allowed values: all, public, unlisted"],
+        },
+      );
+    }
+    const visibility: LinkVisibilityFilter = visResult.data;
+    if (visibility === "public") conditions.push(eq(links.isPublic, true));
+    if (visibility === "unlisted") conditions.push(eq(links.isPublic, false));
   }
 
   const rows = await db

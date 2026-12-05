@@ -74,8 +74,7 @@ export function renderHubClientScript(options: {
           var subLinkId = btn.getAttribute('data-sub-link-id') || '';
           var embedTitle = btn.getAttribute('data-embed-title') || 'Embedded media';
           var isAllowedYoutube = kind === 'youtube' && src.indexOf('https://www.youtube-nocookie.com/embed/') === 0;
-          var isAllowedSpotify = kind === 'spotify' && src.indexOf('https://open.spotify.com/embed/') === 0;
-          if (!isAllowedYoutube && !isAllowedSpotify) return;
+          if (!isAllowedYoutube) return;
 
           sendHubBeacon(subLinkId);
 
@@ -84,15 +83,9 @@ export function renderHubClientScript(options: {
           iframe.title = embedTitle;
           iframe.loading = 'lazy';
           iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-          if (isAllowedYoutube) {
-            iframe.className = 'embed-iframe-yt';
-            iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
-            iframe.allowFullscreen = true;
-          } else {
-            iframe.className = 'embed-iframe-sp';
-            iframe.style.height = (btn.getAttribute('data-embed-height') || '152') + 'px';
-            iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-          }
+          iframe.className = 'embed-iframe-yt';
+          iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+          iframe.allowFullscreen = true;
 
           var slot = btn.closest('[data-embed-slot]');
           if (slot) {

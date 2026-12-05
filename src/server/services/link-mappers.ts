@@ -3,6 +3,8 @@ import { z } from "zod";
 import { normalizeCategorySlug } from "@/lib/categories";
 import {
   isSafeEditorialImageUrl,
+  resolveEffectiveHeroComposition,
+  resolveHubPreset,
   resolveHubPresetId,
   safeParseHubAppearance,
   type HubAppearance,
@@ -294,6 +296,13 @@ export function toPublicLinkDTO(
       isSafeEditorialImageUrl(appearance.coverImageUrl),
     );
   const categorySlug = toCategory(row.category);
+  const preset = resolveHubPreset(appearance, categorySlug);
+  const effectiveHero = resolveEffectiveHeroComposition(appearance, preset);
+  const canExposeHeroArtwork =
+    canExposePublicVisuals &&
+    Boolean(appearance?.heroArtwork) &&
+    (effectiveHero === "conceptual" || effectiveHero === "split");
+  const canExposeCoverMedia = canExposeCover && effectiveHero !== "minimal";
 
   return {
     slug: row.slug,
@@ -310,10 +319,10 @@ export function toPublicLinkDTO(
     isScheduled: scheduled,
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
     theme: safeParseTheme(row.themeJson),
-    coverImageUrl: canExposeCover ? appearance!.coverImageUrl! : null,
-    coverAlt: canExposeCover ? (appearance?.coverAlt ?? null) : null,
-    coverFit: canExposeCover ? (appearance?.coverFit ?? "cover") : null,
-    heroArtwork: canExposePublicVisuals
+    coverImageUrl: canExposeCoverMedia ? appearance!.coverImageUrl! : null,
+    coverAlt: canExposeCoverMedia ? (appearance?.coverAlt ?? null) : null,
+    coverFit: canExposeCoverMedia ? (appearance?.coverFit ?? "cover") : null,
+    heroArtwork: canExposeHeroArtwork
       ? (appearance?.heroArtwork ?? null)
       : null,
     eyebrow: canExposePublicVisuals ? (appearance?.eyebrow ?? null) : null,
@@ -374,5 +383,5 @@ export function searchSql(term: string): SQL {
   // Escape SQLite LIKE wildcards so searches match literal characters safely.
   const escaped = term.replace(/[\\%_]/g, (ch) => `\\${ch}`);
   const pattern = `%${escaped}%`;
-  return sql`(${links.slug} LIKE ${pattern} ESCAPE '\\' OR ${links.title} LIKE ${pattern} ESCAPE '\\' OR ${links.description} LIKE ${pattern} ESCAPE '\\' OR ${links.destinationUrl} LIKE ${pattern} ESCAPE '\\')`;
+  return sql`(${links.slug} LIKE ${pattern} ESCAPE '\\' OR ${links.title} LIKE ${pattern} ESCAPE '\\' OR ${links.description} LIKE ${pattern} ESCAPE '\\' OR ${links.destinationUrl} LIKE ${pattern} ESCAPE '\\' OR ${links.tagsJson} LIKE ${pattern} ESCAPE '\\')`;
 }

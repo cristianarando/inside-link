@@ -6,6 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { renderHubDocumentHtml } from "../../src/components/hub/hub-document-renderer";
+import { renderHubIconSvg } from "../../src/components/hub/hub-icon-svg";
 import { resolveThemeTokens } from "../../src/lib/themes";
 import { handleSlugGet } from "../../src/app/(public)/[slug]/route";
 import { handleHubSubLinkClickPost } from "../../src/app/api/v1/slug/[slug]/hub-click/route";
@@ -248,8 +249,9 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
         "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;",
       );
       expect(html).not.toContain('onerror="alert(1)"');
-      // Gallery is omitted in compact default presentation unless explicitly opted in
-      expect(html).not.toContain('class="img-gallery-grid"');
+      // Inline image blocks render in place directly; opt-in Gallery section is omitted unless enabled
+      expect(html).toContain('class="img-gallery-grid"');
+      expect(html).not.toContain('id="hub-gallery-heading"');
       expect(html).toContain("Launch Interactive Simulation");
       expect(html).toContain("kerr-spacetime-workstation");
       expect(html).toContain("max-width:400px");
@@ -259,6 +261,14 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
           coverImageUrl: "/covers/kerr-spacetime-workstation.webp",
           coverTargetUrl:
             "https://cristianarando.github.io/kerr-spacetime-workstation/",
+          gallery: [
+            {
+              id: "opt-shot",
+              imageUrl: "/covers/inside-link.webp",
+              imageAlt: "Directory preview",
+              label: "Directory Shot",
+            },
+          ],
           sectionVisibility: { gallery: true },
         },
       });
@@ -269,9 +279,10 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
         "kerr",
         resolutionService,
       );
-      expect(await galleryOptInRes.text()).toContain(
-        'class="img-gallery-grid"',
-      );
+      const galleryOptInHtml = await galleryOptInRes.text();
+      expect(galleryOptInHtml).toContain('class="img-gallery-grid"');
+      expect(galleryOptInHtml).toContain('id="hub-gallery-heading"');
+      expect(galleryOptInHtml).toContain(">Gallery<");
 
       // Image view did NOT generate a __cover__ sub-link event
       const initialEvents = await db
@@ -469,12 +480,11 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
       expect(compactHtml).toContain("--il-btn-primary:#f4f4f5");
       expect(compactHtml).toContain("MULTI-TENANT SAAS");
       expect(compactHtml).toContain("Explore Live Platform");
-      expect(compactHtml).toContain("GitHub");
-      expect(compactHtml).not.toContain(">Source code<");
+      expect(compactHtml).toContain(">Source code<");
       expect(compactHtml).not.toContain('class="tech-grid"');
       expect(compactHtml).not.toContain('<dialog class="hub-lightbox"');
       expect(compactHtml).not.toContain("#hidden-tag");
-      expect(compactHtml).not.toContain("Hidden in default compact card mode");
+      expect(compactHtml).toContain("Hidden in default compact card mode");
 
       // Opting into optional sections + custom theme renders them on demand
       await linkService.updateLink(hub.id, {
@@ -527,7 +537,157 @@ describe("Project Micro-Landing Mode (type = 'HUB')", () => {
       expect(optedInHtml).toContain("Time-series click telemetry");
       expect(optedInHtml).toContain("data-hub-lightbox");
       expect(optedInHtml).toContain("#hidden-tag");
-      expect(optedInHtml).not.toContain("Hidden in default compact card mode");
+      expect(optedInHtml).toContain("Hidden in default compact card mode");
+    } finally {
+      client.close();
+    }
+  });
+
+  it("preserves exact mixed block order, renders direct Spotify iframes, real Spotify SVG icon, callout tones, and custom section headings", async () => {
+    const { client, linkService } = await setupEnv();
+    try {
+      const spotifySvg = renderHubIconSvg("spotify");
+      const headphonesSvg = renderHubIconSvg("headphones");
+      expect(spotifySvg).not.toBe(headphonesSvg);
+      expect(spotifySvg).toContain("M12 0C5.4 0");
+
+      const hub = await linkService.createLink({
+        slug: "ordered-music-hub",
+        type: "HUB",
+        title: "Ordered Music & Links",
+        hubAppearance: {
+          techStackTitle: "Key Credits <script>x</script>",
+          galleryTitle: "Photo Highlights & More",
+          techStack: [
+            { name: "Producer", role: "Mixing & mastering", icon: "spotify" },
+          ],
+          gallery: [
+            {
+              id: "g-cover",
+              imageUrl: "/covers/my-portfolio.webp",
+              imageAlt: "Cover artwork",
+              label: "Session photo",
+            },
+          ],
+          sectionVisibility: {
+            techStack: true,
+            gallery: true,
+          },
+        },
+        hubLinks: [
+          {
+            id: "sp-track",
+            kind: "spotify",
+            label: "Featured Track",
+            sublabel: "Play directly without double-clicking",
+            url: "https://open.spotify.com/embed/track/15KjgKM4Vq02gBUud4fbXW?utm_source=generator&theme=0&si=3e1e0cd610fe46da",
+            icon: "spotify",
+            variant: "secondary",
+          },
+          {
+            id: "btn-main",
+            kind: "button",
+            label: "Visit Site",
+            url: "https://cristianarando.dev/en/",
+            icon: "external-link",
+            variant: "primary",
+          },
+          {
+            id: "note-tip",
+            kind: "callout",
+            label: "Release Note",
+            sublabel: "Available on all streaming platforms.",
+            icon: "sparkles",
+            variant: "secondary",
+            calloutTone: "tip",
+          },
+          {
+            id: "gh-repo",
+            kind: "github-repo",
+            label: "Audio Tools Repo",
+            url: "https://github.com/cristianarando/inside-link",
+            icon: "github",
+            variant: "outline",
+          },
+          {
+            id: "inline-img",
+            kind: "image",
+            label: "Studio Desk",
+            imageUrl: "/covers/inside-link.webp",
+            imageAlt: "Studio desk preview",
+          },
+          {
+            id: "code-cli",
+            kind: "code",
+            label: "Install",
+            codeLanguage: "bash",
+            codeText: "pnpm dev",
+            icon: "terminal",
+            variant: "secondary",
+          },
+          {
+            id: "sp-playlist",
+            kind: "spotify",
+            label: "Curated Playlist",
+            url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+            icon: "spotify",
+            variant: "secondary",
+          },
+          {
+            id: "note-warn",
+            kind: "callout",
+            label: "Notice",
+            sublabel: "Explicit lyrics warning.",
+            icon: "alert-triangle",
+            variant: "secondary",
+            calloutTone: "warning",
+          },
+        ],
+      });
+
+      for (const previewMode of [true, false]) {
+        const html = renderHubDocumentHtml(hub, { previewMode });
+
+        // Direct Spotify iframe (no facade button) with exact heights
+        expect(html).not.toContain('data-embed-kind="spotify"');
+        expect(html).toContain(
+          'src="https://open.spotify.com/embed/track/15KjgKM4Vq02gBUud4fbXW?utm_source=generator&amp;theme=0"',
+        );
+        expect(html).toContain('height="152"');
+        expect(html).toContain('height="352"');
+        expect(html).toContain("Play directly without double-clicking");
+
+        // Respects custom github-repo label & variant + callout tones
+        expect(html).toContain(">Audio Tools Repo<");
+        expect(html).toContain('class="btn outline"');
+        expect(html).toContain("callout-tip");
+        expect(html).toContain("callout-warning");
+
+        // Custom section headings escaped safely
+        expect(html).toContain("Key Credits &lt;script&gt;x&lt;/script&gt;");
+        expect(html).toContain("Photo Highlights &amp; More");
+
+        // Exact block order preserved sequentially
+        const idxSpotifyTrack = html.indexOf('data-sub-link-id="sp-track"');
+        const idxButton = html.indexOf('data-sub-link-id="btn-main"');
+        const idxCallout = html.indexOf('data-callout-id="note-tip"');
+        const idxRepo = html.indexOf('data-sub-link-id="gh-repo"');
+        const idxImage = html.indexOf("Studio Desk");
+        const idxCode = html.indexOf('data-sub-link-id="code-cli"');
+        const idxSpotifyPlaylist = html.indexOf(
+          'data-sub-link-id="sp-playlist"',
+        );
+        const idxWarn = html.indexOf('data-callout-id="note-warn"');
+
+        expect(idxSpotifyTrack).toBeGreaterThan(-1);
+        expect(idxSpotifyTrack).toBeLessThan(idxButton);
+        expect(idxButton).toBeLessThan(idxCallout);
+        expect(idxCallout).toBeLessThan(idxRepo);
+        expect(idxRepo).toBeLessThan(idxImage);
+        expect(idxImage).toBeLessThan(idxCode);
+        expect(idxCode).toBeLessThan(idxSpotifyPlaylist);
+        expect(idxSpotifyPlaylist).toBeLessThan(idxWarn);
+      }
     } finally {
       client.close();
     }

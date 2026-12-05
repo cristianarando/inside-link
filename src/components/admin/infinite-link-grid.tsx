@@ -1,21 +1,35 @@
 "use client";
 
 import type { SiteSettingsDTO } from "@/lib/types/link-dto";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import dynamic from "next/dynamic";
 import { Link2Off } from "lucide-react";
+import { LinkIcon } from "@/components/ui/icons";
 import { Button, ConfirmDialog, Skeleton } from "@/components/ui/primitives";
 import { useAdminGridListeners } from "@/hooks/use-admin-grid-listeners";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
-import { formatCategoryFallbackLabel } from "@/lib/categories";
+import {
+  formatCategoryFallbackLabel,
+  SEEDED_CATEGORY_MAP,
+  type DefaultCategorySlug,
+} from "@/lib/categories";
 import { getCanonicalHost } from "@/lib/env";
 import type {
+  AdminViewMode,
   BulkLinkAction,
   CategoryDTO,
   LinkCategory,
   LinkDTO,
   LinkStatusFilter,
+  LinkType,
+  LinkVisibilityFilter,
   PaginatedResult,
 } from "@/lib/types/link-dto";
 import { AdminToolbar } from "./admin-toolbar";
@@ -81,6 +95,19 @@ export function InfiniteLinkGrid({
     LinkCategory | "all"
   >("all");
   const [selectedStatus, setSelectedStatus] = useState<LinkStatusFilter>("all");
+  const [selectedType, setSelectedType] = useState<LinkType | "all">("all");
+  const [selectedVisibility, setSelectedVisibility] =
+    useState<LinkVisibilityFilter>("all");
+  const [activeTag, setActiveTag] = useState("");
+  const [viewMode, setViewMode] = useState<AdminViewMode>(() => {
+    const dirLayout = studioSettings?.directoryLayout;
+    if (dirLayout === "list") return "list";
+    if (dirLayout === "grid") return "grid";
+    return "grouped";
+  });
+  const [showThumbnails, setShowThumbnails] = useState<boolean>(
+    studioSettings?.showProjectThumbnails ?? true,
+  );
 
   const [isInitialLoading, setIsInitialLoading] = useState(false);
   const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
@@ -118,14 +145,28 @@ export function InfiniteLinkGrid({
 
   const buildQueryUrl = useCallback(
     (cursor?: string | null) => {
-      const params = new URLSearchParams({ limit: "12" });
+      const params = new URLSearchParams({
+        limit: viewMode === "grouped" ? "50" : "12",
+      });
       if (cursor) params.set("cursor", cursor);
       if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
       if (selectedCategory !== "all") params.set("category", selectedCategory);
       if (selectedStatus !== "all") params.set("status", selectedStatus);
+      if (selectedType !== "all") params.set("type", selectedType);
+      if (selectedVisibility !== "all")
+        params.set("visibility", selectedVisibility);
+      if (activeTag.trim()) params.set("tag", activeTag.trim());
       return `/api/v1/links?${params.toString()}`;
     },
-    [debouncedQuery, selectedCategory, selectedStatus],
+    [
+      debouncedQuery,
+      selectedCategory,
+      selectedStatus,
+      selectedType,
+      selectedVisibility,
+      activeTag,
+      viewMode,
+    ],
   );
 
   const refreshFirstPage = useCallback(async () => {
@@ -550,7 +591,113 @@ export function InfiniteLinkGrid({
     }
   };
 
-  const categoryLabelMap = new Map(categories.map((c) => [c.slug, c.label]));
+  const categoryLabelMap = useMemo(
+    () => new Map(categories.map((c) => [c.slug, c.label])),
+    [categories],
+  );
+
+  const categoryMetaMap = useMemo(() => {
+    const map = new Map<string, CategoryDTO>();
+    for (const c of categories) {
+      map.set(c.slug, c);
+    }
+    return map;
+  }, [categories]);
+
+  const globalIndexById = useMemo(() => {
+    const map = new Map<string, number>();
+    items.forEach((item, index) => {
+      map.set(item.id, index);
+    });
+    return map;
+  }, [items]);
+
+  const groupedSections = useMemo(() => {
+    if (viewMode !== "grouped") return [];
+    const byCategory = new Map<string, LinkDTO[]>();
+    for (const link of items) {
+      const list = byCategory.get(link.category);
+      if (list) list.push(link);
+      else byCategory.set(link.category, [link]);
+    }
+    return Array.from(byCategory.entries())
+      .map(([catSlug, groupItems]) => {
+        const meta = categoryMetaMap.get(catSlug);
+        const seeded = SEEDED_CATEGORY_MAP[catSlug as DefaultCategorySlug];
+        return {
+          slug: catSlug,
+          label:
+            meta?.label ??
+            seeded?.label ??
+            formatCategoryFallbackLabel(catSlug),
+          description: meta?.description ?? seeded?.description ?? null,
+          icon: meta?.icon ?? seeded?.icon ?? "folder-git-2",
+          sortOrder: meta?.sortOrder ?? seeded?.sortOrder ?? 999,
+          items: groupItems,
+        };
+      })
+      .sort(
+        (a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug),
+      );
+  }, [viewMode, items, categoryMetaMap]);
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+    selectedCategory !== "all" ||
+    selectedStatus !== "all" ||
+    selectedType !== "all" ||
+    selectedVisibility !== "all" ||
+    activeTag.trim(),
+  );
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setSelectedCategory("all");
+    setSelectedStatus("all");
+    setSelectedType("all");
+    setSelectedVisibility("all");
+    setActiveTag("");
+  };
+
+  const handleTagClick = (tag: string) => {
+    setActiveTag((prev) =>
+      prev.toLowerCase() === tag.toLowerCase() ? "" : tag,
+    );
+  };
+
+  const renderLinkCard = (link: LinkDTO, index: number) => (
+    <LinkCard
+      key={link.id}
+      link={link}
+      categoryLabel={categoryLabelMap.get(link.category)}
+      viewMode={viewMode}
+      showThumbnails={showThumbnails}
+      activeTag={activeTag}
+      onTagClick={handleTagClick}
+      selected={selectedIds.has(link.id)}
+      canMoveUp={index > 0}
+      canMoveDown={index < items.length - 1}
+      onMoveOrder={(target, dir) => void handleMoveLinkOrder(target, dir)}
+      onToggleSelect={handleToggleSelect}
+      onEdit={handleOpenEditLink}
+      onDuplicate={(target) => {
+        setEditingLink(null);
+        setDuplicatingLink(target);
+        setModalOpen(true);
+      }}
+      onDelete={(target) => setLinkToDelete(target)}
+      onResetClicks={(target) => setLinkToResetClicks(target)}
+      onToggleFlags={handleToggleFlags}
+      onOpenQr={(target) => {
+        setQrLink(target);
+        onOpenQr?.(target);
+      }}
+      onOpenAnalytics={(target) => {
+        setAnalyticsLink(target);
+        onOpenAnalytics?.(target);
+      }}
+    />
+  );
 
   return (
     <div className="space-y-5 pb-20">
@@ -558,7 +705,7 @@ export function InfiniteLinkGrid({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-40 rounded-xl border border-emerald-500/30 bg-[#111114]/95 px-4 py-2.5 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md"
+          className="il-accent-pill fixed bottom-5 right-5 z-40 rounded-xl border px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md"
         >
           {toastMessage}
         </div>
@@ -571,6 +718,18 @@ export function InfiniteLinkGrid({
         onCategoryChange={setSelectedCategory}
         selectedStatus={selectedStatus}
         onStatusChange={setSelectedStatus}
+        selectedType={selectedType}
+        onTypeChange={setSelectedType}
+        selectedVisibility={selectedVisibility}
+        onVisibilityChange={setSelectedVisibility}
+        activeTag={activeTag}
+        onClearTag={() => setActiveTag("")}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        showThumbnails={showThumbnails}
+        onToggleThumbnails={() => setShowThumbnails((prev) => !prev)}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={handleResetFilters}
         categories={categories}
         onManageCategoriesClick={() => setCategoryModalOpen(true)}
         searchInputRef={searchInputRef}
@@ -583,13 +742,22 @@ export function InfiniteLinkGrid({
       />
 
       {isInitialLoading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={
+            viewMode === "list"
+              ? "flex flex-col gap-3"
+              : "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+          }
+        >
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-48 w-full" />
+            <Skeleton
+              key={i}
+              className={viewMode === "list" ? "h-20 w-full" : "h-48 w-full"}
+            />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="obsidian-surface flex flex-col items-center justify-center rounded-2xl border border-zinc-800/80 p-12 text-center">
+        <div className="il-themed-card flex flex-col items-center justify-center rounded-2xl border p-12 text-center">
           <Link2Off className="h-8 w-8 text-zinc-500" />
           <h3 className="mt-3 text-base font-medium text-white">
             No links found
@@ -597,48 +765,88 @@ export function InfiniteLinkGrid({
           <p className="mt-1 text-xs text-zinc-400">
             Try adjusting your filters or create a new short link.
           </p>
-          <Button className="mt-4" onClick={handleOpenNewLink}>
-            Create first link
-          </Button>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {hasActiveFilters && (
+              <Button variant="secondary" onClick={handleResetFilters}>
+                Reset filters
+              </Button>
+            )}
+            <Button className="il-accent-btn" onClick={handleOpenNewLink}>
+              Create link
+            </Button>
+          </div>
         </div>
-      ) : (
+      ) : viewMode === "grouped" ? (
         <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((link, index) => (
-              <LinkCard
-                key={link.id}
-                link={link}
-                categoryLabel={categoryLabelMap.get(link.category)}
-                selected={selectedIds.has(link.id)}
-                canMoveUp={index > 0}
-                canMoveDown={index < items.length - 1}
-                onMoveOrder={(target, dir) =>
-                  void handleMoveLinkOrder(target, dir)
-                }
-                onToggleSelect={handleToggleSelect}
-                onEdit={handleOpenEditLink}
-                onDuplicate={(target) => {
-                  setEditingLink(null);
-                  setDuplicatingLink(target);
-                  setModalOpen(true);
-                }}
-                onDelete={(target) => setLinkToDelete(target)}
-                onResetClicks={(target) => setLinkToResetClicks(target)}
-                onToggleFlags={handleToggleFlags}
-                onOpenQr={(target) => {
-                  setQrLink(target);
-                  onOpenQr?.(target);
-                }}
-                onOpenAnalytics={(target) => {
-                  setAnalyticsLink(target);
-                  onOpenAnalytics?.(target);
-                }}
-              />
+          <div className="space-y-8">
+            {groupedSections.map((section) => (
+              <section
+                key={section.slug}
+                aria-labelledby={`admin-section-${section.slug}`}
+                className="space-y-4"
+              >
+                <div className="flex items-start justify-between gap-2 border-b border-white/[0.07] pb-2 sm:items-center">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-[var(--il-accent)]">
+                      <LinkIcon name={section.icon} className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h2
+                        id={`admin-section-${section.slug}`}
+                        className="text-base font-semibold tracking-tight text-white"
+                      >
+                        {section.label}
+                      </h2>
+                      {section.description ? (
+                        <p className="text-xs text-zinc-400">
+                          {section.description}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <span className="self-start rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 font-mono text-[11px] text-zinc-400 sm:self-center">
+                    {section.items.length}{" "}
+                    {section.items.length === 1 ? "item" : "items"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {section.items.map((link) =>
+                    renderLinkCard(link, globalIndexById.get(link.id) ?? 0),
+                  )}
+                </div>
+              </section>
             ))}
 
             {isFetchingNextPage &&
               Array.from({ length: 3 }).map((_, i) => (
                 <Skeleton key={`sk-${i}`} className="h-48 w-full" />
+              ))}
+          </div>
+
+          {hasNextPage && (
+            <div ref={sentinelRef} aria-hidden="true" className="h-6 w-full" />
+          )}
+        </>
+      ) : (
+        <>
+          <div
+            className={
+              viewMode === "list"
+                ? "flex flex-col gap-2.5"
+                : "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+            }
+          >
+            {items.map((link, index) => renderLinkCard(link, index))}
+
+            {isFetchingNextPage &&
+              Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton
+                  key={`sk-${i}`}
+                  className={
+                    viewMode === "list" ? "h-20 w-full" : "h-48 w-full"
+                  }
+                />
               ))}
           </div>
 

@@ -10,10 +10,15 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const [initialPage, initialCategories, studioSettings] = await Promise.all([
-    linkService.listLinksPaginated({ limit: 12 }),
+  const studioSettings = await settingsService.getSiteSettings();
+  const initialLimit =
+    studioSettings.directoryLayout === "grid" ||
+    studioSettings.directoryLayout === "list"
+      ? 12
+      : 50;
+  const [initialPage, initialCategories] = await Promise.all([
+    linkService.listLinksPaginated({ limit: initialLimit }),
     categoryService.listCategories().catch(() => []),
-    settingsService.getSiteSettings(),
   ]);
   const canonicalHost = getCanonicalHost();
 

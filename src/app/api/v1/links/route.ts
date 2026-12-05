@@ -57,6 +57,9 @@ export async function handleListLinksGet(
       q: url.searchParams.get("q"),
       category: url.searchParams.get("category"),
       status: url.searchParams.get("status"),
+      type: url.searchParams.get("type"),
+      visibility: url.searchParams.get("visibility"),
+      tag: url.searchParams.get("tag"),
     });
     return Response.json(page, { status: 200 });
   } catch (err) {

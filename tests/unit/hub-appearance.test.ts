@@ -207,4 +207,19 @@ describe("HubAppearance & Editorial Image Validation", () => {
       HubAppearanceSchema.safeParse({ heroArtwork: "<svg>xss</svg>" }).success,
     ).toBe(false);
   });
+
+  it("normalizes optional custom techStackTitle and galleryTitle", () => {
+    const parsed = HubAppearanceSchema.safeParse({
+      techStackTitle: "  Tracklist & Credits  ",
+      galleryTitle: "   ",
+    });
+    expect(parsed.success).toBe(true);
+    const normalized = normalizeHubAppearance(parsed.data!);
+    expect(normalized?.techStackTitle).toBe("Tracklist & Credits");
+    expect(normalized?.galleryTitle).toBeUndefined();
+
+    expect(
+      HubAppearanceSchema.safeParse({ techStackTitle: "x".repeat(61) }).success,
+    ).toBe(false);
+  });
 });

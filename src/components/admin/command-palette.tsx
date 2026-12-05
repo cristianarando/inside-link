@@ -206,7 +206,7 @@ export function CommandPalette({
         label: "New Shortlink",
         description: "Create a new direct redirect or Rich HUB micro-landing",
         shortcut: "N",
-        icon: <Plus className="h-4 w-4 text-emerald-400" />,
+        icon: <Plus className="h-4 w-4 text-[var(--il-accent)]" />,
         onSelect: handleNewShortlink,
       },
       {
@@ -216,9 +216,9 @@ export function CommandPalette({
         description:
           "Probe up to 25 active direct links for HTTP status & latency",
         icon: isScanningHealth ? (
-          <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--il-accent)]" />
         ) : (
-          <Activity className="h-4 w-4 text-emerald-400" />
+          <Activity className="h-4 w-4 text-[var(--il-accent)]" />
         ),
         onSelect: handleRunHealthCheck,
       },
@@ -365,7 +365,7 @@ export function CommandPalette({
     >
       <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-zinc-800/90 bg-[#0d0d10]/95 text-zinc-100 shadow-[0_24px_70px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]">
         <div className="flex items-center gap-2.5 border-b border-zinc-800/80 px-4 py-3">
-          <Search className="h-4 w-4 shrink-0 text-emerald-400" />
+          <Search className="h-4 w-4 shrink-0 text-[var(--il-accent)]" />
           <input
             ref={inputRef}
             type="text"
@@ -396,10 +396,10 @@ export function CommandPalette({
         {healthSummary && (
           <div
             role="status"
-            className="flex items-center justify-between gap-2 border-b border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-200"
+            className="il-accent-pill flex items-center justify-between gap-2 border-b px-4 py-2 text-xs"
           >
             <span className="flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+              <Sparkles className="h-3.5 w-3.5 text-[var(--il-accent)]" />
               {healthSummary}
             </span>
             <button
@@ -432,7 +432,7 @@ export function CommandPalette({
                       className={cn(
                         "flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition",
                         active
-                          ? "bg-emerald-500/15 text-white ring-1 ring-emerald-500/35"
+                          ? "bg-[rgba(var(--il-accent-rgb),0.14)] text-white ring-1 ring-[rgba(var(--il-accent-rgb),0.4)]"
                           : "text-zinc-300 hover:bg-zinc-900/90",
                       )}
                     >
@@ -470,7 +470,7 @@ export function CommandPalette({
             <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
               <span>Matching Links</span>
               {loadingLinks && (
-                <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+                <Loader2 className="h-3 w-3 animate-spin text-[var(--il-accent)]" />
               )}
             </div>
 
@@ -493,7 +493,7 @@ export function CommandPalette({
                       className={cn(
                         "flex items-center justify-between gap-2 rounded-xl px-3 py-2 transition",
                         active
-                          ? "bg-emerald-500/15 ring-1 ring-emerald-500/35"
+                          ? "bg-[rgba(var(--il-accent-rgb),0.14)] ring-1 ring-[rgba(var(--il-accent-rgb),0.4)]"
                           : "hover:bg-zinc-900/90",
                       )}
                     >
@@ -510,7 +510,7 @@ export function CommandPalette({
                             <span className="truncate text-xs font-medium text-zinc-100">
                               {link.title}
                             </span>
-                            <code className="shrink-0 font-mono text-[11px] text-emerald-400">
+                            <code className="shrink-0 font-mono text-[11px] text-[var(--il-accent-muted)]">
                               /{link.slug}
                             </code>
                           </div>
@@ -543,7 +543,7 @@ export function CommandPalette({
                           onClick={(e) => e.stopPropagation()}
                           title={`Open /${link.slug}`}
                           aria-label={`Open /${link.slug} in new tab`}
-                          className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-emerald-300"
+                          className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-[var(--il-accent-muted)]"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>

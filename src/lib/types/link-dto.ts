@@ -55,6 +55,9 @@ export type LinkStatusFilter =
   | "expired"
   | "pinned";
 
+export type LinkVisibilityFilter = "all" | "public" | "unlisted";
+export type AdminViewMode = "grouped" | "grid" | "list";
+
 export type LinkHealthStatus = "healthy" | "redirect" | "broken" | "timeout";
 
 /** Complete link representation for the `/admin` dashboard. */
