@@ -36,7 +36,7 @@ async function run() {
       title: "Public Links Directory (/)",
     },
     {
-      url: `${baseUrl}/travel-guide-app`,
+      url: `${baseUrl}/kerr`,
       output: path.join(screenshotsDir, "hub-preview.png"),
       title: "Project Micro-Landing (Rich HUB)",
     },
@@ -62,6 +62,9 @@ async function run() {
     try {
       await page.goto(item.url, { waitUntil: "networkidle2", timeout: 30000 });
       await new Promise((resolve) => setTimeout(resolve, 1000));
+      await page.addStyleTag({
+        content: "nextjs-portal { display: none !important; }",
+      });
       await page.screenshot({ path: item.output, fullPage: false });
       console.log(`Saved screenshot: ${item.output}`);
     } catch (err) {
