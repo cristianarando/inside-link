@@ -2,6 +2,34 @@
   "name": "inside-link",
   "version": "0.1.0",
   "private": true,
+  "description": "Self-hosted single-owner URL shortener, rich project HUB micro-landings, smart routing, theme studio, and zero-PII analytics built with Next.js 16, Turso, Drizzle ORM, and Better-Auth.",
+  "homepage": "https://links.cristianarando.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cristianarando/inside-link.git"
+  },
+  "author": {
+    "name": "Cristian Arando",
+    "url": "https://cristianarando.dev"
+  },
+  "keywords": [
+    "nextjs",
+    "react",
+    "typescript",
+    "tailwindcss",
+    "turso",
+    "libsql",
+    "sqlite",
+    "drizzle-orm",
+    "better-auth",
+    "url-shortener",
+    "link-in-bio",
+    "micro-landing",
+    "analytics",
+    "self-hosted",
+    "qr-code",
+    "system-design"
+  ],
   "type": "module",
   "scripts": {
     "dev": "next dev",
