@@ -76,15 +76,17 @@ When `links.routing_rules_json` contains one or more `RoutingRule` entries, `eva
 - **Matching Semantics:** Case-insensitive **OR** within each specified array (e.g., `countries: ["BO", "AR"]`) and **AND** across all non-empty dimensions on the rule (e.g., `devices: ["mobile"]` AND `os: ["iOS"]`). Language rules iterate the visitor's ordered `Accept-Language` list first (preferring higher-priority matching tags).
 - **Fallback & Loop Guard:** The first rule where all non-empty criteria match supplies its `destinationUrl`; if no rule matches, resolution falls back to `link.destinationUrl`. `createLink` / `updateLink` enforce `assertNoSelfRedirectLoop` to prevent canonical self-redirects on the same slug, and `forward_query_params` defaults to `false`. Both direct hits and post-PIN `unlock` responses run identical Smart Routing evaluation.
 
-### 2.3. Rich HUB Block Rendering & Zero-Tracker Facades
+### 2.3. Rich HUB Block Rendering & Privacy-First Embeds
 
-`renderHubLandingHtml` (and the post-unlock DOM builder in `pin-unlock-html.ts`) renders 6 polymorphic block kinds styled by `resolveThemeTokens(siteSettings, link.theme)`:
+`renderHubDocumentHtml` / `renderHubLandingHtml` (and the post-unlock DOM builder in `pin-unlock-html.ts`) renders 7 polymorphic block kinds in exact author-defined order styled by `resolveThemeTokens(siteSettings, link.theme)`:
 
 1. **`button`:** Branded icon, primary label, optional muted `sublabel`, and outbound arrow (`rel="noopener noreferrer"`).
 2. **`github-repo`:** Compact single-line GitHub repository button linking directly to the target repository without runtime API prefetches.
-3. **`youtube` & `spotify` (Click-to-Play Facades):** Renders a zero-cookie dark cover card with platform badge, title, thumbnail/accent, and themed Play trigger. Clicking mounts a sandboxed `https://www.youtube-nocookie.com/embed/<id>?autoplay=1&rel=0` or `https://open.spotify.com/embed/<type>/<id>` iframe via `document.createElement("iframe")` (never unsafe `innerHTML`) while dispatching a `hub-click` beacon.
-4. **`code`:** Monospace terminal snippet with language header (`shell`, `bash`, `ts`, etc.) and one-click Copy button that triggers a `hub-click` beacon.
-5. **`callout`:** Contextual `info`, `tip`, or `warning` card ideal for demo credentials, version notes, or event instructions.
+3. **`image`:** Validated local (`/covers|brand|screenshots/*`) or credential-free HTTPS raster image block (remote `.svg`/`.svgz` rejected) with accessible `imageAlt`, optional caption/fit/outbound link, and full-resolution keyboard Lightbox (`Escape`, `←`, `→`).
+4. **`youtube` (Click-to-Play Facade):** Renders a zero-cookie dark cover card with platform badge, title, thumbnail/accent, and themed Play trigger. Clicking mounts a sandboxed `https://www.youtube-nocookie.com/embed/<id>?autoplay=1&rel=0` iframe via `document.createElement("iframe")` (never unsafe `innerHTML`) while dispatching a `hub-click` beacon.
+5. **`spotify` (Direct Lazy Embed):** Renders a responsive lazy-loaded `https://open.spotify.com/embed/<type>/<id>` player (`152px` for tracks/episodes, `352px` for albums/playlists/shows/artists) with optional caption.
+6. **`code`:** Monospace terminal snippet with language header (`shell`, `bash`, `ts`, etc.) and one-click Copy button that triggers a `hub-click` beacon.
+7. **`callout`:** Contextual `info`, `tip`, or `warning` card ideal for demo credentials, version notes, or event instructions.
 
 ---
 

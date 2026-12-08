@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary
 
-**InsideLink v2** is a standalone, high-precision shortlink and micro-landing platform built with **Next.js 16.4.3 (App Router + `src/proxy.ts`)**, **React 19.3**, **Turso (`@libsql/client` SQLite)**, **Drizzle ORM**, **Better-Auth (GitHub OAuth)**, and **Tailwind CSS v4**.
+**InsideLink v2** is a standalone, high-precision shortlink and micro-landing platform built with **Next.js 16.4.6 (App Router + `src/proxy.ts`)**, **React 19.3**, **Turso (`@libsql/client` SQLite)**, **Drizzle ORM**, **Better-Auth (GitHub OAuth)**, and **Tailwind CSS v4**.
 
 Operating on **`https://links.cristianarando.dev`**, `/` serves the public Bento Mosaic directory (`/links` permanently redirects `308` → `/`), `/[slug]` powers sub-50ms smart redirects and themed SSR project micro-landings, and `/admin` provides a keyboard-first owner console (`Cmd+K`) with real-time telemetry and visual customization.
 
@@ -36,7 +36,7 @@ flowchart LR
 1. **Standalone Subdomain & Next.js 16 Proxy (`src/proxy.ts`):** Direct deployment on `links.cristianarando.dev` eliminates cross-project reverse-proxy rewrites and asset collisions while applying `nosniff`, `strict-origin-when-cross-origin`, and preview-host `noindex` headers.
 2. **Single-Owner GitHub OAuth (Zero External API Keys):** Locked fail-closed via Better-Auth `databaseHooks` to `ALLOWED_GITHUB_ID` / `ALLOWED_GITHUB_EMAIL`. External Bearer tokens are intentionally omitted.
 3. **Theme & Customization Studio (`/admin/settings` & `theme_json`):** 6 curated dark presets (`obsidian-emerald`, `midnight-cyan`, `cosmic-violet`, `solar-amber`, `crimson-oxide`, `arctic-mono`), custom `#RRGGBB` accents, surface tones (`obsidian`, `graphite`, `midnight`), card styles (`glass`, `bordered`, `minimal`), Grouped Sections / Bento / Grid / List public layouts, live status badges, and per-link theme overrides.
-4. **Rich HUB Micro-Landings (`type = 'HUB'`) & Presets:** Polymorphic blocks supporting `button`, compact `github-repo` links, zero-tracker Click-to-Play `youtube` (`youtube-nocookie.com`) and `spotify` facades, copyable `code` snippets, and opt-in `callout` / `techStack` / `gallery` sections—with reusable editor presets and stable block ID preservation for per-block CTR attribution.
+4. **Rich HUB Micro-Landings (`type = 'HUB'`) & Presets:** Compact `400px` neutral cards rendered in preserved author block order across `7` polymorphic block kinds (`button`, compact `github-repo`, `image` with keyboard lightbox, click-to-play `youtube` `youtube-nocookie.com` facade, lazy-loaded direct `spotify` embed, copyable `code` snippets, and `callout`) alongside `HubAppearance` (`7` layout presets, `11` bespoke SVG hero artworks or validated covers), opt-in `techStack` / `gallery` / `tags` sections, 1:1 `<iframe srcDoc>` live editor previews, reusable presets, and stable block ID preservation for per-block CTR attribution.
 5. **Dynamic Categories & Editorial Ordering:** `categories` catalog (`11` seeded categories, `5` protected `is_system` historical slugs, owner-only CRUD, mandatory reassignment on delete, and non-destructive public visibility toggles) paired with `(sort_order ASC, id DESC)` ordering decoupled from `is_pinned` via `v: 2` cursors.
 6. **Smart Conditional Routing, Scheduling & Cloaking:**
    - **Smart Routing (`routing_rules_json`):** Routes visitors dynamically by `Country`, RFC 9110 q-weighted `Accept-Language` fallback tags, `Device`, and `OS`.
@@ -55,6 +55,7 @@ flowchart LR
 | [`03-data-model-and-invariants.md`](03-data-model-and-invariants.md)                     | SQLite/libSQL conventions, ERD (`site_settings`, `links`, `click_events`, `pin_attempts`, Better-Auth tables), JSON contracts, index registry, and keyset cursor SQL.         |
 | [`04-api-and-redirect-engine.md`](04-api-and-redirect-engine.md)                         | Slug normalization & blacklist pipeline, `GET /[slug]` resolution sequence diagram, Smart Routing & Rich HUB rendering rules, and `/api/v1/*` REST contract matrix.           |
 | [`05-security-and-operations.md`](05-security-and-operations.md)                         | Single-owner GitHub lock, zero-API-key policy, SSRF outbound guards, `scrypt` + HMAC PIN cookies, zero-PII telemetry, environment variables, Turso seed safety, and QA gates. |
+| [`seo-publication-verification.md`](seo-publication-verification.md)                     | Privacy-aware SEO publication policy, canonical/sitemap alignment, Open Graph revocation rules, and rollout verification guide.                                               |
 | [`decisions/0001-premium-visual-redesign.md`](decisions/0001-premium-visual-redesign.md) | Compact `400px` neutral HUB shortlink card design system and opt-in section visibility ADR.                                                                                   |
 | [`decisions/stack-versions.md`](decisions/stack-versions.md)                             | Architecture Decision Record (ADR) documenting exact pinned runtime and package versions in `package.json` and `pnpm-lock.yaml`.                                              |
 

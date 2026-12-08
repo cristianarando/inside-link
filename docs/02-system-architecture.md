@@ -8,7 +8,7 @@
 
 ## 1. Architectural Overview
 
-**InsideLink v2** is a modular full-stack monolith built on **Next.js 16.4.3 (App Router)** and **React 19.3**, backed by **Turso (`@libsql/client` distributed SQLite)** and **Drizzle ORM**, deployed as an independent application on **`https://links.cristianarando.dev`**.
+**InsideLink v2** is a modular full-stack monolith built on **Next.js 16.4.6 (App Router)** and **React 19.3**, backed by **Turso (`@libsql/client` distributed SQLite)** and **Drizzle ORM**, deployed as an independent application on **`https://links.cristianarando.dev`**.
 
 ### Key Architectural Decisions
 
@@ -27,9 +27,9 @@ See [`decisions/stack-versions.md`](decisions/stack-versions.md) for the exact v
 | Layer                 | Technology                                  | Role & Architectural Boundary                                                                                           |
 | :-------------------- | :------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------- |
 | **Runtime & Tooling** | Node.js `v24.11.1` LTS + `pnpm 12.x`        | Native ESM, `node:crypto` (`scrypt`, `HMAC-SHA256`, `timingSafeEqual`), and deterministic lockfile builds.              |
-| **Web Framework**     | Next.js `16.4.3` + React `19.3.0`           | App Router, async `params`/`searchParams`, `src/proxy.ts`, Server Components, Route Handlers, and `after()`.            |
+| **Web Framework**     | Next.js `16.4.6` + React `19.3.0`           | App Router, async `params`/`searchParams`, `src/proxy.ts`, Server Components, Route Handlers, and `after()`.            |
 | **Edge Database**     | Turso (`@libsql/client`)                    | Local `file:local.db` / `:memory:` in dev & tests; HTTPS/WebSocket replica connection in production (`aws-sa-east-1`).  |
-| **ORM & Migrations**  | Drizzle ORM + `drizzle-kit`                 | Zero-binary SQL builder, strict TypeScript inference, `db.batch([...])` roundtrips, and SQL migrations (`0000`–`0003`). |
+| **ORM & Migrations**  | Drizzle ORM + `drizzle-kit`                 | Zero-binary SQL builder, strict TypeScript inference, `db.batch([...])` roundtrips, and SQL migrations (`0000`–`0005`). |
 | **Authentication**    | Better-Auth (`better-auth`)                 | GitHub OAuth 2.0 provider with fail-closed `ALLOWED_GITHUB_ID` / `ALLOWED_GITHUB_EMAIL` database hooks.                 |
 | **Validation & IDs**  | Zod + `ulidx`                               | Shared client/server schema contracts and 26-char monotonic ULIDs enabling keyset pagination.                           |
 | **UI & Styling**      | Tailwind CSS v4 + Lucide React              | Dark-only _Obsidian & Emerald_ design system + 6 presets, custom HEX theming, and Bento Mosaic layouts.                 |
