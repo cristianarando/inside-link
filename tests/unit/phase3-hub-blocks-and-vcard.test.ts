@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderRichExtraBlockHtml } from "@/components/hub/hub-blocks-renderer";
 import { renderHubDocumentHtml } from "@/components/hub/hub-document-renderer";
+import { DEFAULT_PRO_WIDGETS_CONFIG } from "@/lib/pro-widgets";
 import { resolveThemeTokens } from "@/lib/themes";
 import type { SiteSettingsDTO } from "@/lib/types/link-dto";
 import { HubLinkItemSchema } from "@/lib/validations/link.schema";
@@ -146,6 +147,7 @@ describe("Phase 3 HUB note & donation blocks and RFC 6350 vCard builder", () => 
       scrollAutoActivate: false,
       stickyMobileBar: false,
       vcardEnabled: true,
+      proWidgets: DEFAULT_PRO_WIDGETS_CONFIG,
       socialLinks: [
         {
           id: "s1",

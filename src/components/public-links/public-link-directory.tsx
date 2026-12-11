@@ -25,6 +25,7 @@ import {
   type DefaultCategorySlug,
 } from "@/lib/categories";
 import { getCanonicalHost } from "@/lib/env";
+import { DEFAULT_PRO_WIDGETS_CONFIG } from "@/lib/pro-widgets";
 import { resolveThemeTokens, type DirectoryLayout } from "@/lib/themes";
 import type {
   LinkType,
@@ -70,6 +71,7 @@ const CLIENT_FALLBACK_SETTINGS: SiteSettingsDTO = {
   scrollAutoActivate: false,
   stickyMobileBar: false,
   vcardEnabled: true,
+  proWidgets: DEFAULT_PRO_WIDGETS_CONFIG,
   socialLinks: [],
   resolvedTheme: resolveThemeTokens(),
   updatedAt: "2026-01-01T00:00:00.000Z",

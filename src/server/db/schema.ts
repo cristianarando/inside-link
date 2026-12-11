@@ -150,6 +150,7 @@ export const siteSettings = sqliteTable("site_settings", {
   })
     .notNull()
     .default(true),
+  proWidgetsJson: text("pro_widgets_json"),
   socialLinksJson: text("social_links_json").notNull().default("[]"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });

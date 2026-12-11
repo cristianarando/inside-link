@@ -3,6 +3,11 @@ import { z } from "zod";
 
 import { isSafeWallpaperUrl } from "@/lib/hub-treatments";
 import {
+  DEFAULT_PRO_WIDGETS_CONFIG,
+  ProWidgetsConfigSchema,
+  sanitizeProWidgets,
+} from "@/lib/pro-widgets";
+import {
   AmbientParticleModeSchema,
   BackgroundStyleSchema,
   CardStyleSchema,
@@ -140,6 +145,7 @@ export const UpdateSiteSettingsSchema = z.object({
   scrollAutoActivate: z.boolean().default(false),
   stickyMobileBar: z.boolean().default(false),
   vcardEnabled: z.boolean().default(true),
+  proWidgets: ProWidgetsConfigSchema.default(DEFAULT_PRO_WIDGETS_CONFIG),
   socialLinks: z.array(SocialLinkItemSchema).max(12),
 });
 
@@ -206,6 +212,7 @@ export function buildDefaultSiteSettings(
     scrollAutoActivate: false,
     stickyMobileBar: false,
     vcardEnabled: true,
+    proWidgets: DEFAULT_PRO_WIDGETS_CONFIG,
     socialLinks: [] as SocialLinkItem[],
     updatedAt: now.toISOString(),
   };
@@ -327,6 +334,7 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
     scrollAutoActivate,
     stickyMobileBar,
     vcardEnabled: Boolean(row.vcardEnabled ?? true),
+    proWidgets: sanitizeProWidgets(row.proWidgetsJson),
     socialLinks: parseSocialLinks(row.socialLinksJson),
     resolvedTheme,
     updatedAt: row.updatedAt.toISOString(),
@@ -447,6 +455,9 @@ export function createSettingsService(db: AppDatabase) {
         patch.vcardEnabled !== undefined
           ? patch.vcardEnabled
           : current.vcardEnabled,
+      proWidgetsJson: JSON.stringify(
+        patch.proWidgets !== undefined ? patch.proWidgets : current.proWidgets,
+      ),
       socialLinksJson: JSON.stringify(
         patch.socialLinks !== undefined
           ? patch.socialLinks
@@ -488,6 +499,7 @@ export function createSettingsService(db: AppDatabase) {
           scrollAutoActivate: nextValues.scrollAutoActivate,
           stickyMobileBar: nextValues.stickyMobileBar,
           vcardEnabled: nextValues.vcardEnabled,
+          proWidgetsJson: nextValues.proWidgetsJson,
           socialLinksJson: nextValues.socialLinksJson,
           updatedAt: nextValues.updatedAt,
         },

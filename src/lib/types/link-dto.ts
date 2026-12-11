@@ -8,6 +8,7 @@ import type {
   HubHeroArtworkId,
   HubLayoutPresetId,
 } from "../hub-appearance";
+import type { ProWidgetsConfig } from "../pro-widgets";
 import type { RoutingRule } from "../smart-routing";
 import type {
   AmbientParticleMode,
@@ -171,6 +172,7 @@ export interface SiteSettingsDTO {
   scrollAutoActivate: boolean;
   stickyMobileBar: boolean;
   vcardEnabled: boolean;
+  proWidgets: ProWidgetsConfig;
   socialLinks: SocialLinkItem[];
   resolvedTheme: ResolvedThemeTokens;
   updatedAt: string;
