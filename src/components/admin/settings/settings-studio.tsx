@@ -12,11 +12,16 @@ import {
 import { BackupStudioSection } from "@/components/admin/settings/backup-studio-section";
 import { LiveMiniPreview } from "@/components/admin/settings/live-mini-preview";
 import { ProfileEditorSection } from "@/components/admin/settings/profile-editor-section";
+import { ProWidgetsSection } from "@/components/admin/settings/pro-widgets-section";
 import {
   QUICK_WALLPAPER_PRESETS,
   ThemeStudioSection,
 } from "@/components/admin/settings/theme-studio-section";
 import { Button } from "@/components/ui/primitives";
+import {
+  DEFAULT_PRO_WIDGETS_CONFIG,
+  type ProWidgetsConfig,
+} from "@/lib/pro-widgets";
 import {
   HEX_COLOR_REGEX,
   SURFACE_PALETTES,
@@ -67,6 +72,7 @@ interface SettingsDraft {
   scrollAutoActivate: boolean;
   stickyMobileBar: boolean;
   vcardEnabled: boolean;
+  proWidgets: ProWidgetsConfig;
   socialLinks: SocialLinkItem[];
 }
 
@@ -99,6 +105,7 @@ function dtoToDraft(dto: SiteSettingsDTO): SettingsDraft {
     scrollAutoActivate: Boolean(dto.scrollAutoActivate),
     stickyMobileBar: Boolean(dto.stickyMobileBar),
     vcardEnabled: dto.vcardEnabled ?? true,
+    proWidgets: dto.proWidgets ?? DEFAULT_PRO_WIDGETS_CONFIG,
     socialLinks: dto.socialLinks ?? [],
   };
 }
@@ -241,6 +248,7 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
         scrollAutoActivate: draft.scrollAutoActivate,
         stickyMobileBar: draft.stickyMobileBar,
         vcardEnabled: draft.vcardEnabled,
+        proWidgets: draft.proWidgets,
         socialLinks: draft.socialLinks.map((item) => ({
           ...item,
           label: item.label.trim(),
@@ -552,6 +560,14 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             }
           />
 
+          <ProWidgetsSection
+            proWidgets={draft.proWidgets}
+            fieldErrors={fieldErrors}
+            onChange={(proWidgets) =>
+              setDraft((prev) => ({ ...prev, proWidgets }))
+            }
+          />
+
           <BackupStudioSection />
         </div>
 
@@ -565,6 +581,7 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             statusColor={draft.statusColor}
             directoryLayout={draft.directoryLayout}
             socialLinks={draft.socialLinks}
+            proWidgets={draft.proWidgets}
             tokens={previewTokens}
           />
         </aside>

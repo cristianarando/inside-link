@@ -14,6 +14,10 @@ import {
   PublicLinkCard,
   type PublicCategoryGroup,
 } from "@/components/public-links/public-link-cards";
+import {
+  ProWidgetsBottomDock,
+  ProWidgetsTopRow,
+} from "@/components/widgets/pro-widgets-dock";
 import { Input, Skeleton } from "@/components/ui/primitives";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
@@ -25,7 +29,10 @@ import {
   type DefaultCategorySlug,
 } from "@/lib/categories";
 import { getCanonicalHost } from "@/lib/env";
-import { DEFAULT_PRO_WIDGETS_CONFIG } from "@/lib/pro-widgets";
+import {
+  DEFAULT_PRO_WIDGETS_CONFIG,
+  type PublicSiteMetrics,
+} from "@/lib/pro-widgets";
 import { resolveThemeTokens, type DirectoryLayout } from "@/lib/themes";
 import type {
   LinkType,
@@ -104,6 +111,7 @@ export interface PublicLinkDirectoryProps {
   initialPage: PaginatedResult<PublicLinkDTO>;
   publicCategories?: PublicCategoryDTO[];
   siteSettings?: SiteSettingsDTO;
+  publicMetrics?: PublicSiteMetrics;
   initialQuery?: string;
   initialCategory?: string;
   initialKind?: string;
@@ -114,6 +122,7 @@ export function PublicLinkDirectory({
   initialPage,
   publicCategories,
   siteSettings,
+  publicMetrics,
   initialQuery = "",
   initialCategory,
   initialKind,
@@ -448,6 +457,8 @@ export function PublicLinkDirectory({
     <div className="min-w-0">
       <HeroHeader siteSettings={settings} />
 
+      <ProWidgetsTopRow settings={settings} publicMetrics={publicMetrics} />
+
       <div className="space-y-3 sm:space-y-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
@@ -703,6 +714,8 @@ export function PublicLinkDirectory({
           </>
         )}
       </div>
+
+      <ProWidgetsBottomDock settings={settings} />
     </div>
   );
 }

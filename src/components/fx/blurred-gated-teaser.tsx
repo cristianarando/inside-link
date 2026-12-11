@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { LinkIcon } from "@/components/ui/icons";
+import { TEASER_TINT_PALETTES, type TeaserTint } from "@/lib/pro-widgets";
 import type { PublicLinkDTO } from "@/lib/types/link-dto";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ export interface BlurredGatedTeaserProps {
   item: PublicLinkDTO;
   isCopied: boolean;
   isKinetic?: boolean;
+  tint?: TeaserTint;
   cardAccentStyle?: React.CSSProperties;
   onCopy: (e: React.MouseEvent<HTMLButtonElement>, item: PublicLinkDTO) => void;
   className?: string;
@@ -27,6 +29,7 @@ export function BlurredGatedTeaser({
   item,
   isCopied,
   isKinetic = false,
+  tint = "accent",
   cardAccentStyle,
   onCopy,
   className = "",
@@ -34,6 +37,8 @@ export function BlurredGatedTeaser({
   const [showModal, setShowModal] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const isAgeOnly = item.isAgeRestricted && !item.hasPin;
+  const palette = TEASER_TINT_PALETTES[tint] ?? TEASER_TINT_PALETTES.accent;
+  const hasCustomTint = tint !== "accent";
 
   return (
     <>
@@ -69,16 +74,14 @@ export function BlurredGatedTeaser({
             <div
               className="h-full w-full scale-110 blur-[14px]"
               style={{
-                backgroundImage:
-                  "radial-gradient(ellipse 75% 75% at 25% 25%, rgba(var(--il-accent-rgb), 0.42), transparent 65%), radial-gradient(ellipse 70% 70% at 80% 80%, rgba(var(--il-ambient-rgb), 0.35), transparent 65%)",
+                backgroundImage: `radial-gradient(ellipse 75% 75% at 25% 25%, ${palette.radialPrimary}, transparent 65%), radial-gradient(ellipse 70% 70% at 80% 80%, ${palette.radialSecondary}, transparent 65%)`,
               }}
             />
           )}
           <div
             className="absolute inset-0"
             style={{
-              backgroundImage:
-                "linear-gradient(135deg, rgba(var(--il-accent-rgb), 0.16), rgba(9, 9, 11, 0.72))",
+              backgroundImage: palette.linearOverlay,
             }}
           />
         </div>
@@ -91,7 +94,17 @@ export function BlurredGatedTeaser({
 
         <div className="relative z-2 flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="il-icon-box flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[rgba(var(--il-accent-rgb),0.45)] text-[var(--il-accent)]">
+            <span
+              style={
+                hasCustomTint
+                  ? {
+                      borderColor: palette.swatchHex,
+                      color: palette.swatchHex,
+                    }
+                  : undefined
+              }
+              className="il-icon-box flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[rgba(var(--il-accent-rgb),0.45)] text-[var(--il-accent)]"
+            >
               <LinkIcon name={item.icon} className="h-4 w-4" />
             </span>
             <div className="min-w-0">

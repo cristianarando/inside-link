@@ -400,18 +400,27 @@ export function PublicLinkCard({
   const useKineticCards =
     layout !== "list" &&
     (effectiveCardStyle === "kinetic-slash" || layout === "kinetic");
+  const useUniversalTeaser = Boolean(
+    settings.proWidgets?.teaser?.enabledEverywhere,
+  );
+  const teaserTint = settings.proWidgets?.teaser?.tint ?? "accent";
 
-  if (useKineticCards && (item.hasPin || item.isAgeRestricted)) {
+  if (
+    (useKineticCards || useUniversalTeaser) &&
+    (item.hasPin || item.isAgeRestricted)
+  ) {
     return (
       <BlurredGatedTeaser
         item={item}
         isCopied={isCopied}
-        isKinetic
+        isKinetic={useKineticCards}
+        tint={teaserTint}
         cardAccentStyle={cardAccentStyle}
         onCopy={onCopy}
-        className={
-          layout === "kinetic" && index % 2 === 1 ? "sm:ml-5" : undefined
-        }
+        className={cn(
+          layout === "kinetic" && index % 2 === 1 && "sm:ml-5",
+          layout === "bento" && "lg:row-span-1",
+        )}
       />
     );
   }
@@ -777,15 +786,28 @@ export function GroupedCategorySections({
                     : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
                 )}
               >
-                {directItems.map((item) => (
-                  <CompactDirectLinkCard
-                    key={item.slug}
-                    item={item}
-                    isCopied={copiedSlug === item.slug}
-                    fullRow={singleDirectOnly}
-                    onCopy={onCopy}
-                  />
-                ))}
+                {directItems.map((item) =>
+                  settings.proWidgets?.teaser?.enabledEverywhere &&
+                  (item.hasPin || item.isAgeRestricted) ? (
+                    <BlurredGatedTeaser
+                      key={item.slug}
+                      item={item}
+                      isCopied={copiedSlug === item.slug}
+                      isKinetic={false}
+                      tint={settings.proWidgets.teaser.tint}
+                      onCopy={onCopy}
+                      className={singleDirectOnly ? "col-span-full" : undefined}
+                    />
+                  ) : (
+                    <CompactDirectLinkCard
+                      key={item.slug}
+                      item={item}
+                      isCopied={copiedSlug === item.slug}
+                      fullRow={singleDirectOnly}
+                      onCopy={onCopy}
+                    />
+                  ),
+                )}
               </div>
             ) : null}
           </section>

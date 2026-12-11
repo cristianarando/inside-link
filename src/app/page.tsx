@@ -6,6 +6,7 @@ import { AmbientParticlesCanvas } from "@/components/fx/ambient-particles-canvas
 import { CategorySlugSchema } from "@/lib/categories";
 import { env, getCanonicalHost, getCanonicalUrl } from "@/lib/env";
 import { buildDirectoryBackgroundLayers } from "@/lib/hub-treatments";
+import type { PublicSiteMetrics } from "@/lib/pro-widgets";
 import { resolveThemeTokens, themeTokensToCssVars } from "@/lib/themes";
 import type {
   PaginatedResult,
@@ -14,6 +15,7 @@ import type {
   SiteSettingsDTO,
 } from "@/lib/types/link-dto";
 import {
+  analyticsService,
   buildDefaultSiteSettings,
   categoryService,
   linkService,
@@ -131,21 +133,45 @@ export default async function PublicLinksPage({
 
   const initialLimit = siteSettings.directoryLayout === "grouped" ? 50 : 12;
 
-  const initialPage = await linkService
-    .listPublicLinks({
-      limit: initialLimit,
-      q: initialQuery || undefined,
-      category: resolvedCategory !== "all" ? resolvedCategory : undefined,
-      type: normalizedKind || undefined,
-      tag: initialTag || undefined,
-    })
-    .catch(
-      (): PaginatedResult<PublicLinkDTO> => ({
-        items: [],
-        nextCursor: null,
-        hasNextPage: false,
-      }),
-    );
+  const shouldComputeMetrics =
+    siteSettings.proWidgets.metricTile.enabled &&
+    siteSettings.proWidgets.metricTile.showLiveStats;
+
+  const [initialPage, publicMetrics] = await Promise.all([
+    linkService
+      .listPublicLinks({
+        limit: initialLimit,
+        q: initialQuery || undefined,
+        category: resolvedCategory !== "all" ? resolvedCategory : undefined,
+        type: normalizedKind || undefined,
+        tag: initialTag || undefined,
+      })
+      .catch(
+        (): PaginatedResult<PublicLinkDTO> => ({
+          items: [],
+          nextCursor: null,
+          hasNextPage: false,
+        }),
+      ),
+    shouldComputeMetrics
+      ? Promise.all([
+          analyticsService.getAnalyticsSummary({
+            linkId: "overview",
+            range: "7d",
+          }),
+          linkService.listPublicLinks({ limit: 200 }),
+        ])
+          .then(([summary, allPublic]): PublicSiteMetrics | undefined => ({
+            publicLinksCount: allPublic.items.length,
+            hubCount: allPublic.items.filter((i) => i.type === "HUB").length,
+            clicks7d: summary?.totalClicksInRange ?? 0,
+            dailySeries7d: (summary?.dailySeries ?? [])
+              .slice(-7)
+              .map((d) => d.clicks),
+          }))
+          .catch(() => undefined)
+      : Promise.resolve(undefined),
+  ]);
 
   const portfolioUrl = env.NEXT_PUBLIC_PORTFOLIO_URL.replace(/\/+$/, "");
   const canonicalUrl = getCanonicalUrl();
@@ -221,6 +247,7 @@ export default async function PublicLinksPage({
           initialPage={initialPage}
           publicCategories={publicCategories}
           siteSettings={siteSettings}
+          publicMetrics={publicMetrics}
           initialQuery={initialQuery}
           initialCategory={resolvedCategory}
           initialKind={normalizedKind || rawKind}

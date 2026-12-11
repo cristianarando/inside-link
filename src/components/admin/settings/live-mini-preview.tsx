@@ -2,11 +2,14 @@
 
 import React, { useState } from "react";
 import {
+  Activity,
   ArrowUpRight,
   Clock,
   Layers,
   Lock,
+  MessageCircle,
   Monitor,
+  Music,
   Pin,
   Smartphone,
   Sparkles,
@@ -19,6 +22,7 @@ import { HeroArtworkThumb } from "@/components/hub/hero-artwork-thumb";
 import { STATUS_COLOR_STYLES } from "@/components/public-links/hero-header";
 import { LinkIcon } from "@/components/ui/icons";
 import { buildDirectoryBackgroundLayers } from "@/lib/hub-treatments";
+import type { ProWidgetsConfig } from "@/lib/pro-widgets";
 import {
   themeTokensToCssVars,
   type DirectoryLayout,
@@ -37,6 +41,7 @@ export interface LiveMiniPreviewProps {
   statusColor: StatusColor;
   directoryLayout: DirectoryLayout;
   socialLinks: SocialLinkItem[];
+  proWidgets?: ProWidgetsConfig;
   tokens: ResolvedThemeTokens;
 }
 
@@ -49,6 +54,7 @@ export function LiveMiniPreview({
   statusColor,
   directoryLayout,
   socialLinks,
+  proWidgets,
   tokens,
 }: LiveMiniPreviewProps) {
   const [viewport, setViewport] = useState<"mobile" | "desktop" | "hub">(
@@ -677,6 +683,54 @@ export function LiveMiniPreview({
                     Launching soon
                   </span>
                 </div>
+
+                {/* Mini Pro Widgets Summary */}
+                {proWidgets &&
+                (proWidgets.audio.enabled ||
+                  proWidgets.metricTile.enabled ||
+                  proWidgets.contactCta.enabled) ? (
+                  <div
+                    className="sm:col-span-2 flex flex-wrap items-center gap-1.5 rounded-lg border px-2.5 py-2"
+                    style={cardSurfaceStyle}
+                  >
+                    {proWidgets.audio.enabled ? (
+                      <span
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium"
+                        style={{
+                          backgroundColor: `rgba(${tokens.accentRgb}, 0.14)`,
+                          color: tokens.accentMutedHex,
+                        }}
+                      >
+                        <Music className="h-2.5 w-2.5" />
+                        {proWidgets.audio.title || "Audio"}
+                      </span>
+                    ) : null}
+                    {proWidgets.metricTile.enabled ? (
+                      <span
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium"
+                        style={{
+                          backgroundColor: `rgba(${tokens.accentRgb}, 0.14)`,
+                          color: tokens.accentMutedHex,
+                        }}
+                      >
+                        <Activity className="h-2.5 w-2.5" />
+                        {proWidgets.metricTile.customValue || "Live KPI"}
+                      </span>
+                    ) : null}
+                    {proWidgets.contactCta.enabled ? (
+                      <span
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-semibold"
+                        style={{
+                          backgroundColor: tokens.accentHex,
+                          color: tokens.accentTextHex,
+                        }}
+                      >
+                        <MessageCircle className="h-2.5 w-2.5" />
+                        {proWidgets.contactCta.buttonLabel || "Contact"}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
