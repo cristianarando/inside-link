@@ -250,4 +250,64 @@ describe("Public Directory (/) & Private/Inactive Link Isolation", () => {
       client.close();
     }
   });
+
+  it("filters public directory queries in SQL by type and tag", async () => {
+    const { client, linkService } = await setupEnv();
+    try {
+      await linkService.createLink({
+        slug: "hub-edge-router",
+        type: "HUB",
+        title: "Edge Router HUB",
+        category: "project",
+        tags: ["edge", "nextjs"],
+        isPublic: true,
+        isActive: true,
+        hubLinks: [
+          {
+            id: "demo",
+            label: "Open",
+            url: "https://example.com",
+            icon: "globe",
+            variant: "primary",
+          },
+        ],
+      });
+      await linkService.createLink({
+        slug: "direct-edge-guide",
+        type: "DIRECT",
+        destinationUrl: "https://example.com/edge",
+        title: "Edge Guide",
+        category: "project",
+        tags: ["edge"],
+        isPublic: true,
+        isActive: true,
+      });
+
+      const hubOnlyRes = await handleListPublicLinksGet(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/links/public?type=HUB&tag=edge",
+        ),
+        linkService,
+      );
+      expect(hubOnlyRes.status).toBe(200);
+      const hubOnlyPage =
+        (await hubOnlyRes.json()) as PaginatedResult<PublicLinkDTO>;
+      expect(hubOnlyPage.items.map((i) => i.slug)).toEqual(["hub-edge-router"]);
+
+      const directOnlyRes = await handleListPublicLinksGet(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/links/public?kind=DIRECT&tag=edge",
+        ),
+        linkService,
+      );
+      expect(directOnlyRes.status).toBe(200);
+      const directOnlyPage =
+        (await directOnlyRes.json()) as PaginatedResult<PublicLinkDTO>;
+      expect(directOnlyPage.items.map((i) => i.slug)).toEqual([
+        "direct-edge-guide",
+      ]);
+    } finally {
+      client.close();
+    }
+  });
 });

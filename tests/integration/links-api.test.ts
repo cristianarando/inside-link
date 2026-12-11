@@ -12,6 +12,7 @@ import {
 import { handleCheckSlugGet } from "@/app/api/v1/links/check-slug/route";
 import {
   handleDeleteLinkDelete,
+  handleGetLinkByIdGet,
   handleUpdateLinkPatch,
 } from "@/app/api/v1/links/[id]/route";
 
@@ -85,6 +86,15 @@ describe("Admin Links API Route Handlers (/api/v1/links/*)", () => {
       unauthDeps,
     );
     expect(checkRes.status).toBe(401);
+
+    const getOneUnauthRes = await handleGetLinkByIdGet(
+      new Request(
+        "https://cristianarando.dev/api/v1/links/01J00000000000000000000000",
+      ),
+      "01J00000000000000000000000",
+      unauthDeps,
+    );
+    expect(getOneUnauthRes.status).toBe(401);
 
     const patchRes = await handleUpdateLinkPatch(
       new Request(
@@ -205,6 +215,24 @@ describe("Admin Links API Route Handlers (/api/v1/links/*)", () => {
     const listBody = await listRes.json();
     expect(listBody.items).toHaveLength(1);
     expect(listBody.items[0].id).toBe(created.id);
+
+    // 5b. GET single link by id (200 + 404 for unknown id)
+    const getOneRes = await handleGetLinkByIdGet(
+      new Request(`https://cristianarando.dev/api/v1/links/${created.id}`),
+      created.id,
+      ctx.authorizedDeps,
+    );
+    expect(getOneRes.status).toBe(200);
+    expect((await getOneRes.json()).id).toBe(created.id);
+
+    const getMissingRes = await handleGetLinkByIdGet(
+      new Request(
+        "https://cristianarando.dev/api/v1/links/01J00000000000000000000000",
+      ),
+      "01J00000000000000000000000",
+      ctx.authorizedDeps,
+    );
+    expect(getMissingRes.status).toBe(404);
 
     // 6. PATCH pin to top and update title
     const patchRes = await handleUpdateLinkPatch(

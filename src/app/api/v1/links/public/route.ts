@@ -17,6 +17,8 @@ export async function handleListPublicLinksGet(
       limit: url.searchParams.get("limit"),
       q: url.searchParams.get("q"),
       category: url.searchParams.get("category"),
+      type: url.searchParams.get("type") ?? url.searchParams.get("kind"),
+      tag: url.searchParams.get("tag"),
     });
     return NextResponse.json(page, {
       headers: {

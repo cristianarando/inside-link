@@ -126,18 +126,15 @@ export default async function PublicLinksPage({
     getSafePublicCategories(),
   ]);
 
-  const initialLimit =
-    siteSettings.directoryLayout === "grouped" ||
-    Boolean(initialTag) ||
-    Boolean(normalizedKind)
-      ? 50
-      : 12;
+  const initialLimit = siteSettings.directoryLayout === "grouped" ? 50 : 12;
 
   const initialPage = await linkService
     .listPublicLinks({
       limit: initialLimit,
       q: initialQuery || undefined,
       category: resolvedCategory !== "all" ? resolvedCategory : undefined,
+      type: normalizedKind || undefined,
+      tag: initialTag || undefined,
     })
     .catch(
       (): PaginatedResult<PublicLinkDTO> => ({

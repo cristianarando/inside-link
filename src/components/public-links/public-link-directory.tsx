@@ -180,13 +180,14 @@ export function PublicLinkDirectory({
 
   const buildPublicQueryUrl = useCallback(
     (cursor?: string | null) => {
-      const needsExpandedPage =
-        layout === "grouped" || kindFilter !== "all" || Boolean(activeTag);
+      const needsExpandedPage = layout === "grouped";
       const params = new URLSearchParams({
         limit: needsExpandedPage ? "50" : "12",
       });
       if (cursor) params.set("cursor", cursor);
       if (category !== "all") params.set("category", category);
+      if (kindFilter !== "all") params.set("type", kindFilter);
+      if (activeTag.trim()) params.set("tag", activeTag.trim());
       if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
       return `/api/v1/links/public?${params.toString()}`;
     },
@@ -597,6 +598,13 @@ export function PublicLinkDirectory({
                 Show all public links
               </button>
             ) : null}
+            {hasNextPage && (
+              <div
+                ref={sentinelRef}
+                aria-hidden="true"
+                className="h-6 w-full"
+              />
+            )}
           </div>
         ) : layout === "grouped" ? (
           groupedSections.length > 0 ? (
