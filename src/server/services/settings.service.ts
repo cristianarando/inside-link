@@ -3,25 +3,33 @@ import { z } from "zod";
 
 import { isSafeWallpaperUrl } from "@/lib/hub-treatments";
 import {
+  AmbientParticleModeSchema,
   BackgroundStyleSchema,
   CardStyleSchema,
   DirectoryLayoutSchema,
   FontPairSchema,
   GlowIntensitySchema,
+  HeroStyleSchema,
   HexColorSchema,
+  isAmbientParticleMode,
   isBackgroundStyle,
   isCardStyle,
   isDirectoryLayout,
   isFontPairId,
   isGlowIntensity,
+  isHeroStyle,
+  isSocialChipsStyle,
   isSurfaceTone,
   isThemePresetId,
+  isTitleEffect,
   isValidHexColor,
   resolveThemeTokens,
+  SocialChipsStyleSchema,
   STATUS_COLORS,
   StatusColorSchema,
   SurfaceToneSchema,
   ThemePresetSelectionSchema,
+  TitleEffectSchema,
   type StatusColor,
   type ThemePresetId,
 } from "@/lib/themes";
@@ -121,6 +129,16 @@ export const UpdateSiteSettingsSchema = z.object({
   backgroundScrimOpacity: z.number().int().min(0).max(95).default(62),
   backgroundBlur: z.number().int().min(0).max(24).default(0),
   fontPair: FontPairSchema.default("geist-jetbrains"),
+  ambientParticles: AmbientParticleModeSchema.default("none"),
+  titleEffect: TitleEffectSchema.default("static"),
+  heroStyle: HeroStyleSchema.default("compact"),
+  heroBannerUrl: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    SafeWallpaperUrlSchema.nullable(),
+  ),
+  socialChipsStyle: SocialChipsStyleSchema.default("default"),
+  scrollAutoActivate: z.boolean().default(false),
+  stickyMobileBar: z.boolean().default(false),
   socialLinks: z.array(SocialLinkItemSchema).max(12),
 });
 
@@ -179,6 +197,13 @@ export function buildDefaultSiteSettings(
     backgroundScrimOpacity: 62,
     backgroundBlur: 0,
     fontPair: "geist-jetbrains" as const,
+    ambientParticles: "none" as const,
+    titleEffect: "static" as const,
+    heroStyle: "compact" as const,
+    heroBannerUrl: null,
+    socialChipsStyle: "default" as const,
+    scrollAutoActivate: false,
+    stickyMobileBar: false,
     socialLinks: [] as SocialLinkItem[],
     updatedAt: now.toISOString(),
   };
@@ -233,6 +258,23 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
   const fontPair = isFontPairId(row.fontPair)
     ? row.fontPair
     : "geist-jetbrains";
+  const ambientParticles = isAmbientParticleMode(row.ambientParticles)
+    ? row.ambientParticles
+    : "none";
+  const titleEffect = isTitleEffect(row.titleEffect)
+    ? row.titleEffect
+    : "static";
+  const heroStyle = isHeroStyle(row.heroStyle) ? row.heroStyle : "compact";
+  const heroBannerUrl =
+    typeof row.heroBannerUrl === "string" &&
+    isSafeWallpaperUrl(row.heroBannerUrl)
+      ? row.heroBannerUrl.trim()
+      : null;
+  const socialChipsStyle = isSocialChipsStyle(row.socialChipsStyle)
+    ? row.socialChipsStyle
+    : "default";
+  const scrollAutoActivate = Boolean(row.scrollAutoActivate ?? false);
+  const stickyMobileBar = Boolean(row.stickyMobileBar ?? false);
 
   const resolvedTheme = resolveThemeTokens({
     themePreset,
@@ -245,6 +287,13 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
     backgroundScrimOpacity,
     backgroundBlur,
     fontPair,
+    ambientParticles,
+    titleEffect,
+    heroStyle,
+    heroBannerUrl,
+    socialChipsStyle,
+    scrollAutoActivate,
+    stickyMobileBar,
   });
 
   return {
@@ -268,6 +317,13 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
     backgroundScrimOpacity,
     backgroundBlur,
     fontPair,
+    ambientParticles,
+    titleEffect,
+    heroStyle,
+    heroBannerUrl,
+    socialChipsStyle,
+    scrollAutoActivate,
+    stickyMobileBar,
     socialLinks: parseSocialLinks(row.socialLinksJson),
     resolvedTheme,
     updatedAt: row.updatedAt.toISOString(),
@@ -368,6 +424,22 @@ export function createSettingsService(db: AppDatabase) {
         patch.backgroundScrimOpacity ?? current.backgroundScrimOpacity,
       backgroundBlur: patch.backgroundBlur ?? current.backgroundBlur,
       fontPair: patch.fontPair ?? current.fontPair,
+      ambientParticles: patch.ambientParticles ?? current.ambientParticles,
+      titleEffect: patch.titleEffect ?? current.titleEffect,
+      heroStyle: patch.heroStyle ?? current.heroStyle,
+      heroBannerUrl:
+        patch.heroBannerUrl !== undefined
+          ? patch.heroBannerUrl
+          : current.heroBannerUrl,
+      socialChipsStyle: patch.socialChipsStyle ?? current.socialChipsStyle,
+      scrollAutoActivate:
+        patch.scrollAutoActivate !== undefined
+          ? patch.scrollAutoActivate
+          : current.scrollAutoActivate,
+      stickyMobileBar:
+        patch.stickyMobileBar !== undefined
+          ? patch.stickyMobileBar
+          : current.stickyMobileBar,
       socialLinksJson: JSON.stringify(
         patch.socialLinks !== undefined
           ? patch.socialLinks
@@ -401,6 +473,13 @@ export function createSettingsService(db: AppDatabase) {
           backgroundScrimOpacity: nextValues.backgroundScrimOpacity,
           backgroundBlur: nextValues.backgroundBlur,
           fontPair: nextValues.fontPair,
+          ambientParticles: nextValues.ambientParticles,
+          titleEffect: nextValues.titleEffect,
+          heroStyle: nextValues.heroStyle,
+          heroBannerUrl: nextValues.heroBannerUrl,
+          socialChipsStyle: nextValues.socialChipsStyle,
+          scrollAutoActivate: nextValues.scrollAutoActivate,
+          stickyMobileBar: nextValues.stickyMobileBar,
           socialLinksJson: nextValues.socialLinksJson,
           updatedAt: nextValues.updatedAt,
         },

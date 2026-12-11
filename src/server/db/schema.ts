@@ -127,6 +127,21 @@ export const siteSettings = sqliteTable("site_settings", {
     .default(62),
   backgroundBlur: integer("background_blur").notNull().default(0),
   fontPair: text("font_pair").notNull().default("geist-jetbrains"),
+  ambientParticles: text("ambient_particles").notNull().default("none"),
+  titleEffect: text("title_effect").notNull().default("static"),
+  heroStyle: text("hero_style").notNull().default("compact"),
+  heroBannerUrl: text("hero_banner_url"),
+  socialChipsStyle: text("social_chips_style").notNull().default("default"),
+  scrollAutoActivate: integer("scroll_auto_activate", {
+    mode: "boolean",
+  })
+    .notNull()
+    .default(false),
+  stickyMobileBar: integer("sticky_mobile_bar", {
+    mode: "boolean",
+  })
+    .notNull()
+    .default(false),
   socialLinksJson: text("social_links_json").notNull().default("[]"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });

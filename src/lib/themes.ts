@@ -245,11 +245,45 @@ export const CARD_STYLES = [
   "bordered",
   "minimal",
   "neo-brutalist",
+  "kinetic-slash",
 ] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
 
-export const DIRECTORY_LAYOUTS = ["grouped", "bento", "grid", "list"] as const;
+export const DIRECTORY_LAYOUTS = [
+  "grouped",
+  "bento",
+  "grid",
+  "list",
+  "kinetic",
+] as const;
 export type DirectoryLayout = (typeof DIRECTORY_LAYOUTS)[number];
+
+export const AMBIENT_PARTICLE_MODES = [
+  "none",
+  "embers",
+  "starfield",
+  "snow",
+  "matrix",
+] as const;
+export type AmbientParticleMode = (typeof AMBIENT_PARTICLE_MODES)[number];
+
+export const TITLE_EFFECTS = [
+  "static",
+  "typewriter",
+  "glow",
+  "shimmer",
+] as const;
+export type TitleEffect = (typeof TITLE_EFFECTS)[number];
+
+export const HERO_STYLES = ["compact", "full-bleed"] as const;
+export type HeroStyle = (typeof HERO_STYLES)[number];
+
+export const SOCIAL_CHIPS_STYLES = [
+  "default",
+  "kinetic-static",
+  "kinetic-wave",
+] as const;
+export type SocialChipsStyle = (typeof SOCIAL_CHIPS_STYLES)[number];
 
 export const BACKGROUND_STYLES = [
   "minimal",
@@ -327,6 +361,101 @@ export const FONT_PAIR_LIST: FontPairDefinition[] = FONT_PAIR_IDS.map(
   (id) => FONT_PAIRS[id],
 );
 
+export interface KineticPresetDefinition {
+  id: string;
+  label: string;
+  description: string;
+  previewHex: string;
+  patch: {
+    themePreset: ThemePresetId | "custom";
+    customAccentHex: string | null;
+    surfaceTone: SurfaceTone;
+    glowIntensity: GlowIntensity;
+    cardStyle: CardStyle;
+    directoryLayout: DirectoryLayout;
+    backgroundStyle: BackgroundStyle;
+    fontPair: FontPairId;
+    ambientParticles: AmbientParticleMode;
+    titleEffect: TitleEffect;
+    heroStyle: HeroStyle;
+    socialChipsStyle: SocialChipsStyle;
+    scrollAutoActivate: boolean;
+    stickyMobileBar: boolean;
+  };
+}
+
+export const KINETIC_ONE_CLICK_PRESETS: KineticPresetDefinition[] = [
+  {
+    id: "kinetic-ember",
+    label: "Kinetic Ember",
+    description:
+      "Warm copper ember accents with typewriter serif headline & rising embers.",
+    previewHex: "#e8763a",
+    patch: {
+      themePreset: "custom",
+      customAccentHex: "#e8763a",
+      surfaceTone: "obsidian",
+      glowIntensity: "vibrant",
+      cardStyle: "kinetic-slash",
+      directoryLayout: "kinetic",
+      backgroundStyle: "minimal",
+      fontPair: "cinzel-inter",
+      ambientParticles: "embers",
+      titleEffect: "typewriter",
+      heroStyle: "full-bleed",
+      socialChipsStyle: "kinetic-wave",
+      scrollAutoActivate: true,
+      stickyMobileBar: true,
+    },
+  },
+  {
+    id: "kinetic-emerald",
+    label: "Kinetic Emerald",
+    description:
+      "InsideLink emerald accents paired with blueprint grid & matrix drift.",
+    previewHex: "#10b981",
+    patch: {
+      themePreset: "obsidian-emerald",
+      customAccentHex: null,
+      surfaceTone: "obsidian",
+      glowIntensity: "vibrant",
+      cardStyle: "kinetic-slash",
+      directoryLayout: "bento",
+      backgroundStyle: "grid",
+      fontPair: "space-inter",
+      ambientParticles: "matrix",
+      titleEffect: "glow",
+      heroStyle: "full-bleed",
+      socialChipsStyle: "kinetic-wave",
+      scrollAutoActivate: true,
+      stickyMobileBar: true,
+    },
+  },
+  {
+    id: "kinetic-violet",
+    label: "Kinetic Violet",
+    description:
+      "Ultraviolet shimmer headlines with deep midnight aurora & starfield.",
+    previewHex: "#8b5cf6",
+    patch: {
+      themePreset: "cosmic-violet",
+      customAccentHex: null,
+      surfaceTone: "midnight",
+      glowIntensity: "vibrant",
+      cardStyle: "kinetic-slash",
+      directoryLayout: "kinetic",
+      backgroundStyle: "aurora",
+      fontPair: "outfit-inter",
+      ambientParticles: "starfield",
+      titleEffect: "shimmer",
+      heroStyle: "full-bleed",
+      socialChipsStyle: "kinetic-static",
+      scrollAutoActivate: true,
+      stickyMobileBar: true,
+    },
+  },
+];
+
 export const STATUS_COLORS = [
   "emerald",
   "cyan",
@@ -358,6 +487,10 @@ export const DirectoryLayoutSchema = z.enum(DIRECTORY_LAYOUTS);
 export const BackgroundStyleSchema = z.enum(BACKGROUND_STYLES);
 export const FontPairSchema = z.enum(FONT_PAIR_IDS);
 export const StatusColorSchema = z.enum(STATUS_COLORS);
+export const AmbientParticleModeSchema = z.enum(AMBIENT_PARTICLE_MODES);
+export const TitleEffectSchema = z.enum(TITLE_EFFECTS);
+export const HeroStyleSchema = z.enum(HERO_STYLES);
+export const SocialChipsStyleSchema = z.enum(SOCIAL_CHIPS_STYLES);
 
 export const LinkThemeOverrideSchema = z.object({
   preset: ThemePresetSelectionSchema.optional(),
@@ -384,6 +517,13 @@ export interface ThemeSettingsInput {
   backgroundScrimOpacity?: number | null;
   backgroundBlur?: number | null;
   fontPair?: string | null;
+  ambientParticles?: string | null;
+  titleEffect?: string | null;
+  heroStyle?: string | null;
+  heroBannerUrl?: string | null;
+  socialChipsStyle?: string | null;
+  scrollAutoActivate?: boolean | null;
+  stickyMobileBar?: boolean | null;
 }
 
 export interface ResolvedThemeTokens {
@@ -411,6 +551,13 @@ export interface ResolvedThemeTokens {
   displayFontStack: string;
   bodyFontStack: string;
   monoFontStack: string;
+  ambientParticles: AmbientParticleMode;
+  titleEffect: TitleEffect;
+  heroStyle: HeroStyle;
+  heroBannerUrl: string | null;
+  socialChipsStyle: SocialChipsStyle;
+  scrollAutoActivate: boolean;
+  stickyMobileBar: boolean;
 }
 
 export function isValidHexColor(value: unknown): value is string {
@@ -463,6 +610,36 @@ export function isFontPairId(value: unknown): value is FontPairId {
   return (
     typeof value === "string" &&
     (FONT_PAIR_IDS as readonly string[]).includes(value)
+  );
+}
+
+export function isAmbientParticleMode(
+  value: unknown,
+): value is AmbientParticleMode {
+  return (
+    typeof value === "string" &&
+    (AMBIENT_PARTICLE_MODES as readonly string[]).includes(value)
+  );
+}
+
+export function isTitleEffect(value: unknown): value is TitleEffect {
+  return (
+    typeof value === "string" &&
+    (TITLE_EFFECTS as readonly string[]).includes(value)
+  );
+}
+
+export function isHeroStyle(value: unknown): value is HeroStyle {
+  return (
+    typeof value === "string" &&
+    (HERO_STYLES as readonly string[]).includes(value)
+  );
+}
+
+export function isSocialChipsStyle(value: unknown): value is SocialChipsStyle {
+  return (
+    typeof value === "string" &&
+    (SOCIAL_CHIPS_STYLES as readonly string[]).includes(value)
   );
 }
 
@@ -704,6 +881,37 @@ export function resolveThemeTokens(
     : "geist-jetbrains";
   const fontDef = FONT_PAIRS[fontPair];
 
+  const ambientParticles: AmbientParticleMode = isAmbientParticleMode(
+    globalSettings?.ambientParticles,
+  )
+    ? globalSettings.ambientParticles
+    : "none";
+
+  const titleEffect: TitleEffect = isTitleEffect(globalSettings?.titleEffect)
+    ? globalSettings.titleEffect
+    : "static";
+
+  const heroStyle: HeroStyle = isHeroStyle(globalSettings?.heroStyle)
+    ? globalSettings.heroStyle
+    : "compact";
+
+  const heroBannerUrl =
+    typeof globalSettings?.heroBannerUrl === "string" &&
+    globalSettings.heroBannerUrl.trim().length > 0
+      ? globalSettings.heroBannerUrl.trim()
+      : null;
+
+  const socialChipsStyle: SocialChipsStyle = isSocialChipsStyle(
+    globalSettings?.socialChipsStyle,
+  )
+    ? globalSettings.socialChipsStyle
+    : "default";
+
+  const scrollAutoActivate = Boolean(
+    globalSettings?.scrollAutoActivate ?? false,
+  );
+  const stickyMobileBar = Boolean(globalSettings?.stickyMobileBar ?? false);
+
   const surface = SURFACE_PALETTES[surfaceTone];
   const accentTextHex = computePrimaryButtonTextHex(accentHex);
   const accentHoverHex = surface.isLight
@@ -739,6 +947,13 @@ export function resolveThemeTokens(
     displayFontStack: fontDef.displayStack,
     bodyFontStack: fontDef.bodyStack,
     monoFontStack: fontDef.monoStack,
+    ambientParticles,
+    titleEffect,
+    heroStyle,
+    heroBannerUrl,
+    socialChipsStyle,
+    scrollAutoActivate,
+    stickyMobileBar,
   };
 }
 

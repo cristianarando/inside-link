@@ -64,6 +64,10 @@ const CARD_STYLE_LABELS: Record<CardStyle, { label: string; note: string }> = {
     label: "Neo-Brutalist",
     note: "Bold 2px frame & hard offset shadow",
   },
+  "kinetic-slash": {
+    label: "Kinetic Slash",
+    note: "-6deg slanted editorial frame & accent wipe",
+  },
 };
 
 const BACKGROUND_LABELS: Record<
@@ -124,6 +128,11 @@ const LAYOUT_LABELS: Record<
     label: "Compact List",
     note: "Single-column horizontal rows",
     icon: <List className="h-4 w-4" />,
+  },
+  kinetic: {
+    label: "Kinetic Stream",
+    note: "Editorial staggered stack with scroll activation",
+    icon: <Sparkles className="h-4 w-4" />,
   },
 };
 

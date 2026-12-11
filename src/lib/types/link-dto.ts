@@ -10,16 +10,20 @@ import type {
 } from "../hub-appearance";
 import type { RoutingRule } from "../smart-routing";
 import type {
+  AmbientParticleMode,
   BackgroundStyle,
   CardStyle,
   DirectoryLayout,
   FontPairId,
   GlowIntensity,
+  HeroStyle,
   LinkThemeOverride,
   ResolvedThemeTokens,
+  SocialChipsStyle,
   StatusColor,
   SurfaceTone,
   ThemePresetId,
+  TitleEffect,
 } from "../themes";
 import type { HubLinkItem } from "../validations/link.schema";
 
@@ -157,6 +161,13 @@ export interface SiteSettingsDTO {
   backgroundScrimOpacity: number;
   backgroundBlur: number;
   fontPair: FontPairId;
+  ambientParticles: AmbientParticleMode;
+  titleEffect: TitleEffect;
+  heroStyle: HeroStyle;
+  heroBannerUrl: string | null;
+  socialChipsStyle: SocialChipsStyle;
+  scrollAutoActivate: boolean;
+  stickyMobileBar: boolean;
   socialLinks: SocialLinkItem[];
   resolvedTheme: ResolvedThemeTokens;
   updatedAt: string;
