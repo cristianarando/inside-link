@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowUpRight, Check, Clock, Copy, Lock, Pin } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Clock,
+  Copy,
+  Lock,
+  Pin,
+  ShieldAlert,
+} from "lucide-react";
 import { BlurredGatedTeaser } from "@/components/fx/blurred-gated-teaser";
 import { KineticSlashCard } from "@/components/fx/kinetic-slash-cards";
 import { HeroArtworkThumb } from "@/components/hub/hero-artwork-thumb";
@@ -51,6 +59,12 @@ function PublicCardActions({
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1.5">
+      {item.isAgeRestricted ? (
+        <Badge variant="danger">
+          <ShieldAlert className="h-3 w-3" />
+          18+
+        </Badge>
+      ) : null}
       {item.hasPin ? (
         <Badge variant="amber">
           <Lock className="h-3 w-3" />
@@ -232,6 +246,7 @@ function HorizontalSpotlightHubCard({
   const hasVisual = Boolean(
     showThumbnails &&
     !item.hasPin &&
+    !item.isAgeRestricted &&
     !item.isScheduled &&
     (item.heroArtwork || (item.coverImageUrl && !imgFailed)),
   );
@@ -386,7 +401,7 @@ export function PublicLinkCard({
     layout !== "list" &&
     (effectiveCardStyle === "kinetic-slash" || layout === "kinetic");
 
-  if (useKineticCards && item.hasPin) {
+  if (useKineticCards && (item.hasPin || item.isAgeRestricted)) {
     return (
       <BlurredGatedTeaser
         item={item}
@@ -493,6 +508,7 @@ export function PublicLinkCard({
     showThumbnails &&
     Boolean(item.heroArtwork || (item.coverImageUrl && !imgFailed)) &&
     !item.hasPin &&
+    !item.isAgeRestricted &&
     !item.isScheduled &&
     item.isPinned &&
     item.type === "HUB";
@@ -500,6 +516,7 @@ export function PublicLinkCard({
     showThumbnails &&
     item.type === "HUB" &&
     !item.hasPin &&
+    !item.isAgeRestricted &&
     !item.isScheduled &&
     (item.heroArtwork || (item.coverImageUrl && !imgFailed)),
   );
@@ -676,6 +693,7 @@ export function GroupedCategorySections({
         const featuredSpotlight =
           showThumbnails &&
           !featuredCandidate?.hasPin &&
+          !featuredCandidate?.isAgeRestricted &&
           !featuredCandidate?.isScheduled &&
           (featuredCandidate?.heroArtwork || featuredCandidate?.coverImageUrl)
             ? featuredCandidate

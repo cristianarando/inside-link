@@ -170,6 +170,7 @@ export function LinkFormModal({
   const [hubAppearance, setHubAppearance] = useState<HubAppearance>({});
   const [pinInput, setPinInput] = useState("");
   const [clearExistingPin, setClearExistingPin] = useState(false);
+  const [isAgeRestricted, setIsAgeRestricted] = useState(false);
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [startsAtInput, setStartsAtInput] = useState("");
@@ -255,6 +256,7 @@ export function LinkFormModal({
       setIsPinned(isDuplicate ? false : sourceLink.isPinned);
       setSortOrderInput(isDuplicate ? "0" : String(sourceLink.sortOrder ?? 0));
       setIsNoindex(Boolean(sourceLink.isNoindex));
+      setIsAgeRestricted(Boolean(sourceLink.isAgeRestricted));
       setScheduleOpen(
         Boolean(
           sourceLink.startsAt ||
@@ -313,6 +315,7 @@ export function LinkFormModal({
       setIsPinned(false);
       setSortOrderInput("0");
       setIsNoindex(false);
+      setIsAgeRestricted(false);
       setTechStackOpen(false);
       setGalleryOpen(false);
       setHubAppearance({});
@@ -601,6 +604,7 @@ export function LinkFormModal({
         isPinned,
         sortOrder: Number.isFinite(parsedSortOrder) ? parsedSortOrder : 0,
         isNoindex: type === "HUB" ? isNoindex : false,
+        isAgeRestricted,
         ogMode,
         ogImageUrl: ogMode === "custom" ? ogImageUrl.trim() || null : null,
         startsAt: serializeDateInput(startsAtInput, sourceLink?.startsAt),
@@ -1125,6 +1129,22 @@ export function LinkFormModal({
                       />
                     </div>
                   </div>
+                  <label className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[#111114]/60 px-3 py-2.5 text-xs text-zinc-300">
+                    <div>
+                      <span className="block font-medium">
+                        18+ Content Age Gate
+                      </span>
+                      <span className="text-[10px] text-zinc-500">
+                        Require visitors to confirm minimum age before
+                        continuing
+                      </span>
+                    </div>
+                    <Switch
+                      checked={isAgeRestricted}
+                      onCheckedChange={setIsAgeRestricted}
+                      ariaLabel="Require 18+ age verification before accessing link"
+                    />
+                  </label>
                   <ScheduleExpirationSection
                     open={scheduleOpen}
                     onToggle={() => setScheduleOpen((prev) => !prev)}
@@ -1255,7 +1275,7 @@ export function LinkFormModal({
                   isPinned,
                   sortOrder: 0,
                   hasPin: hasDraftPin,
-                  isAgeRestricted: false,
+                  isAgeRestricted,
                   isScheduled: Boolean(
                     startsAtInput && new Date(startsAtInput) > new Date(),
                   ),

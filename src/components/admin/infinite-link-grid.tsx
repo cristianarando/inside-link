@@ -111,6 +111,9 @@ export function InfiniteLinkGrid({
 
   const [isInitialLoading, setIsInitialLoading] = useState(false);
   const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
+  const [draggedLinkId, setDraggedLinkId] = useState<string | null>(null);
+  const [dropTargetLinkId, setDropTargetLinkId] = useState<string | null>(null);
+  const [dragScopeKey, setDragScopeKey] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingLink, setEditingLink] = useState<LinkDTO | null>(null);
@@ -534,6 +537,67 @@ export function InfiniteLinkGrid({
     }
   };
 
+  const handleDropLinkOrder = async (
+    sourceId: string,
+    targetId: string,
+    scopeList?: LinkDTO[],
+  ) => {
+    setDraggedLinkId(null);
+    setDropTargetLinkId(null);
+    setDragScopeKey(null);
+    if (!sourceId || !targetId || sourceId === targetId) return;
+
+    const activeScope = scopeList ?? items;
+    if (
+      !activeScope.some((i) => i.id === sourceId) ||
+      !activeScope.some((i) => i.id === targetId)
+    ) {
+      return;
+    }
+
+    const globalSrcIdx = items.findIndex((i) => i.id === sourceId);
+    const globalDstIdx = items.findIndex((i) => i.id === targetId);
+    if (globalSrcIdx === -1 || globalDstIdx === -1) return;
+
+    const previous = items;
+    const reordered = [...items];
+    const [moved] = reordered.splice(globalSrcIdx, 1);
+    if (!moved) return;
+    const insertIdx = reordered.findIndex((i) => i.id === targetId);
+    if (insertIdx === -1) return;
+    reordered.splice(
+      globalSrcIdx < globalDstIdx ? insertIdx + 1 : insertIdx,
+      0,
+      moved,
+    );
+    setItems(reordered);
+
+    try {
+      const res = await fetch("/api/v1/links/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderedIds: reordered.map((l) => l.id) }),
+      });
+      const json = (await res.json()) as {
+        data?: LinkDTO[];
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setItems(previous);
+        showToast(json.error?.message || "Could not reorder links.");
+        return;
+      }
+      const updatedMap = new Map(json.data.map((l) => [l.id, l]));
+      setItems((curr) =>
+        sortLinksByKeyset(curr.map((item) => updatedMap.get(item.id) ?? item)),
+      );
+      showToast(`Updated editorial order for /${moved.slug}`);
+    } catch {
+      setItems(previous);
+      showToast("Network error while reordering links.");
+    }
+  };
+
   const handleBulkAction = async (
     action: BulkLinkAction,
     extraCategory?: string,
@@ -694,8 +758,10 @@ export function InfiniteLinkGrid({
     link: LinkDTO,
     index: number,
     scopeList?: LinkDTO[],
+    scopeKey = "all",
   ) => {
     const activeList = scopeList ?? items;
+    const draggableEnabled = activeList.length > 1 && !hasActiveFilters;
     return (
       <LinkCard
         key={link.id}
@@ -711,6 +777,43 @@ export function InfiniteLinkGrid({
         onMoveOrder={(target, dir) =>
           void handleMoveLinkOrder(target, dir, scopeList)
         }
+        draggableEnabled={draggableEnabled}
+        isDragging={draggedLinkId === link.id}
+        isDropTarget={dropTargetLinkId === link.id && dragScopeKey === scopeKey}
+        onDragStartLink={(target) => {
+          setDraggedLinkId(target.id);
+          setDragScopeKey(scopeKey);
+        }}
+        onDragOverLink={(e, target) => {
+          if (
+            !draggableEnabled ||
+            dragScopeKey !== scopeKey ||
+            draggedLinkId === target.id
+          ) {
+            return;
+          }
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          if (dropTargetLinkId !== target.id) {
+            setDropTargetLinkId(target.id);
+          }
+        }}
+        onDragLeaveLink={(target) => {
+          if (dropTargetLinkId === target.id) {
+            setDropTargetLinkId(null);
+          }
+        }}
+        onDropLink={(e, target) => {
+          e.preventDefault();
+          const sourceId =
+            draggedLinkId || e.dataTransfer.getData("text/plain");
+          void handleDropLinkOrder(sourceId, target.id, scopeList);
+        }}
+        onDragEndLink={() => {
+          setDraggedLinkId(null);
+          setDropTargetLinkId(null);
+          setDragScopeKey(null);
+        }}
         onToggleSelect={handleToggleSelect}
         onEdit={handleOpenEditLink}
         onDuplicate={(target) => {
@@ -846,7 +949,7 @@ export function InfiniteLinkGrid({
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {section.items.map((link, secIndex) =>
-                    renderLinkCard(link, secIndex, section.items),
+                    renderLinkCard(link, secIndex, section.items, section.slug),
                   )}
                 </div>
               </section>

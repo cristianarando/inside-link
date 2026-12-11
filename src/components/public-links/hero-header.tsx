@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowUpRight, Globe } from "lucide-react";
+import { ArrowUpRight, Contact, Globe } from "lucide-react";
 import { KineticHeroBanner } from "@/components/fx/kinetic-hero-banner";
 import { KineticSocialChips } from "@/components/fx/kinetic-social-chips";
 import { MobileStickyBar } from "@/components/fx/mobile-sticky-bar";
@@ -10,6 +10,7 @@ import { LinkIcon } from "@/components/ui/icons";
 import { env, getCanonicalHost } from "@/lib/env";
 import type { StatusColor } from "@/lib/themes";
 import type { SiteSettingsDTO } from "@/lib/types/link-dto";
+import { downloadVCard } from "@/lib/vcard";
 
 export const STATUS_COLOR_STYLES: Record<
   StatusColor,
@@ -208,6 +209,28 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
       <ArrowUpRight className="il-text-muted h-3.5 w-3.5" />
     </a>
   );
+  const vcardButton = siteSettings.vcardEnabled ? (
+    <button
+      type="button"
+      onClick={() =>
+        downloadVCard(
+          siteSettings,
+          typeof window !== "undefined" ? window.location.origin : portfolioUrl,
+        )
+      }
+      className="il-chip-idle inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 self-start rounded-xl border px-2.5 py-1 text-xs font-medium shadow-xs transition hover:border-[rgba(var(--il-accent-rgb),0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+      aria-label="Save contact card (.vcf)"
+    >
+      <Contact className="h-3.5 w-3.5 text-[var(--il-accent-muted)]" />
+      Save Contact
+    </button>
+  ) : null;
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-2">
+      {portfolioLink}
+      {vcardButton}
+    </div>
+  );
   return (
     <>
       {stickyMobileBar ? (
@@ -292,12 +315,12 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
                   Profile and socials
                 </summary>
                 {profileDetails}
-                {portfolioLink}
+                {headerActions}
               </details>
             </div>
           </div>
 
-          <div className="hidden sm:block">{portfolioLink}</div>
+          <div className="hidden sm:block">{headerActions}</div>
         </div>
       </header>
     </>

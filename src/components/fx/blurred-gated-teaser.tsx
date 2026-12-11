@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowUpRight, Check, Copy, Lock, ShieldCheck, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { LinkIcon } from "@/components/ui/icons";
 import type { PublicLinkDTO } from "@/lib/types/link-dto";
 import { cn } from "@/lib/utils";
@@ -25,6 +33,7 @@ export function BlurredGatedTeaser({
 }: BlurredGatedTeaserProps) {
   const [showModal, setShowModal] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const isAgeOnly = item.isAgeRestricted && !item.hasPin;
 
   return (
     <>
@@ -86,10 +95,20 @@ export function BlurredGatedTeaser({
               <LinkIcon name={item.icon} className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-1 rounded-sm border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-200">
-                <Lock className="h-2.5 w-2.5" />
-                PIN Vault
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {item.hasPin ? (
+                  <span className="inline-flex items-center gap-1 rounded-sm border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                    <Lock className="h-2.5 w-2.5" />
+                    PIN Vault
+                  </span>
+                ) : null}
+                {item.isAgeRestricted ? (
+                  <span className="inline-flex items-center gap-1 rounded-sm border border-rose-400/40 bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-rose-200">
+                    <ShieldAlert className="h-2.5 w-2.5" />
+                    18+
+                  </span>
+                ) : null}
+              </div>
               <h3 className="mt-1 truncate text-sm font-semibold text-white">
                 {item.title}
               </h3>
@@ -112,7 +131,9 @@ export function BlurredGatedTeaser({
 
         <p className="relative z-2 mt-2.5 line-clamp-2 text-xs text-zinc-200/85">
           {item.description?.trim() ||
-            "Protected destination guarded behind an encrypted PIN vault."}
+            (isAgeOnly
+              ? "Mature content requiring 18+ age verification before proceeding."
+              : "Protected destination guarded behind an encrypted PIN vault.")}
         </p>
 
         <div className="relative z-2 mt-3.5 flex items-center justify-between gap-2">
@@ -133,8 +154,12 @@ export function BlurredGatedTeaser({
               className="inline-flex items-center gap-1"
               style={isKinetic ? { transform: "skewX(6deg)" } : undefined}
             >
-              <Lock className="h-3 w-3" />
-              Unlock
+              {isAgeOnly ? (
+                <ShieldAlert className="h-3 w-3" />
+              ) : (
+                <Lock className="h-3 w-3" />
+              )}
+              {isAgeOnly ? "Verify 18+" : "Unlock"}
             </span>
           </button>
         </div>
@@ -163,7 +188,11 @@ export function BlurredGatedTeaser({
 
             <div className="text-center">
               <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--il-accent-muted)]">
-                PIN Protected Resource
+                {isAgeOnly
+                  ? "Age Verification Required (18+)"
+                  : item.isAgeRestricted
+                    ? "PIN & 18+ Protected Resource"
+                    : "PIN Protected Resource"}
               </p>
               <h4
                 id={`teaser-modal-${item.slug}`}
@@ -173,7 +202,9 @@ export function BlurredGatedTeaser({
               </h4>
               <p className="mt-2 text-xs leading-relaxed text-zinc-400">
                 {item.description?.trim() ||
-                  "Continue to verify your passphrase or PIN code and unlock access."}
+                  (isAgeOnly
+                    ? "Confirm you are 18 or older to proceed to this destination."
+                    : "Continue to verify your passphrase or PIN code and unlock access.")}
               </p>
             </div>
 

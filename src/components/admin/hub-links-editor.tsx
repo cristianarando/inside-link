@@ -517,7 +517,11 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                             ? "Snippet title (e.g. Install CLI)"
                             : kind === "callout"
                               ? "Callout heading"
-                              : "Label (e.g. Live Demo)"
+                              : kind === "note"
+                                ? "Note title (e.g. Release Notes)"
+                                : kind === "donation"
+                                  ? "Support CTA (e.g. Buy Me a Coffee)"
+                                  : "Label (e.g. Live Demo)"
                         }
                         aria-label={`Block ${idx + 1} label`}
                         value={item.label}
@@ -531,7 +535,8 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                     {kind === "button" ||
                     kind === "github-repo" ||
                     kind === "youtube" ||
-                    kind === "spotify" ? (
+                    kind === "spotify" ||
+                    kind === "donation" ? (
                       <div className="sm:col-span-7">
                         <Input
                           required
@@ -543,7 +548,9 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                                 ? "https://www.youtube.com/watch?v=..."
                                 : kind === "spotify"
                                   ? "https://open.spotify.com/track/... (or paste iframe)"
-                                  : "https://..."
+                                  : kind === "donation"
+                                    ? "https://buymeacoffee.com/... or https://ko-fi.com/..."
+                                    : "https://..."
                           }
                           aria-label={`Block ${idx + 1} URL`}
                           value={item.url ?? ""}
@@ -601,6 +608,21 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                           className="font-mono text-xs"
                         />
                       </div>
+                    ) : kind === "note" ? (
+                      <div className="sm:col-span-7">
+                        <Input
+                          maxLength={120}
+                          placeholder="Short card preview summary (optional)"
+                          aria-label={`Block ${idx + 1} note preview`}
+                          value={item.sublabel ?? ""}
+                          onChange={(e) =>
+                            handleUpdate(idx, {
+                              sublabel: e.target.value ? e.target.value : null,
+                            })
+                          }
+                          className="text-xs"
+                        />
+                      </div>
                     ) : (
                       <div className="sm:col-span-6">
                         <select
@@ -623,7 +645,90 @@ export function HubLinksEditor({ items, onChange }: HubLinksEditorProps) {
                       </div>
                     )}
                   </div>
-                  {kind === "code" ? (
+                  {kind === "note" ? (
+                    <textarea
+                      required
+                      maxLength={4000}
+                      rows={4}
+                      placeholder="Write full note content shown in the HUB note reader dialog..."
+                      aria-label={`Block ${idx + 1} full note content`}
+                      value={item.noteContent ?? ""}
+                      onChange={(e) =>
+                        handleUpdate(idx, { noteContent: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-zinc-800 bg-[#111114]/90 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-300/60 focus:outline-none"
+                    />
+                  ) : kind === "donation" ? (
+                    <div className="space-y-2 rounded-lg border border-zinc-800/80 bg-[#111114]/60 p-2.5">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <Input
+                          maxLength={40}
+                          placeholder="Pill badge (e.g. $3 Coffee, 0% FEE)"
+                          aria-label={`Block ${idx + 1} donation badge`}
+                          value={item.donationBadge ?? ""}
+                          onChange={(e) =>
+                            handleUpdate(idx, {
+                              donationBadge: e.target.value
+                                ? e.target.value
+                                : null,
+                            })
+                          }
+                          className="text-xs"
+                        />
+                        <Input
+                          maxLength={120}
+                          placeholder="Optional subtitle (e.g. Support maintenance)"
+                          aria-label={`Block ${idx + 1} donation subtitle`}
+                          value={item.sublabel ?? ""}
+                          onChange={(e) =>
+                            handleUpdate(idx, {
+                              sublabel: e.target.value ? e.target.value : null,
+                            })
+                          }
+                          className="text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          {
+                            label: "☕ $3 Coffee",
+                            url: "https://buymeacoffee.com/",
+                            title: "Buy Me a Coffee",
+                          },
+                          {
+                            label: "💚 Ko-fi",
+                            url: "https://ko-fi.com/",
+                            title: "Support on Ko-fi",
+                          },
+                          {
+                            label: "💙 PayPal.me",
+                            url: "https://paypal.me/",
+                            title: "Tip via PayPal",
+                          },
+                          {
+                            label: "0% FEE Stripe",
+                            url: "https://buy.stripe.com/",
+                            title: "Direct Card Support",
+                          },
+                        ].map((preset) => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() =>
+                              handleUpdate(idx, {
+                                donationBadge: preset.label,
+                                label: item.label || preset.title,
+                                url: item.url || preset.url,
+                              })
+                            }
+                            className="cursor-pointer rounded-md border border-zinc-800 bg-[#09090b] px-2 py-0.5 font-mono text-[10px] text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-200"
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : kind === "code" ? (
                     <textarea
                       required
                       maxLength={1000}

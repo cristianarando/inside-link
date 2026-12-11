@@ -66,6 +66,7 @@ interface SettingsDraft {
   socialChipsStyle: SocialChipsStyle;
   scrollAutoActivate: boolean;
   stickyMobileBar: boolean;
+  vcardEnabled: boolean;
   socialLinks: SocialLinkItem[];
 }
 
@@ -97,6 +98,7 @@ function dtoToDraft(dto: SiteSettingsDTO): SettingsDraft {
     socialChipsStyle: dto.socialChipsStyle ?? "default",
     scrollAutoActivate: Boolean(dto.scrollAutoActivate),
     stickyMobileBar: Boolean(dto.stickyMobileBar),
+    vcardEnabled: dto.vcardEnabled ?? true,
     socialLinks: dto.socialLinks ?? [],
   };
 }
@@ -238,6 +240,7 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
         socialChipsStyle: draft.socialChipsStyle,
         scrollAutoActivate: draft.scrollAutoActivate,
         stickyMobileBar: draft.stickyMobileBar,
+        vcardEnabled: draft.vcardEnabled,
         socialLinks: draft.socialLinks.map((item) => ({
           ...item,
           label: item.label.trim(),
@@ -532,6 +535,7 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             statusText={draft.statusText}
             statusColor={draft.statusColor}
             statusHref={draft.statusHref}
+            vcardEnabled={draft.vcardEnabled}
             socialLinks={draft.socialLinks}
             fieldErrors={fieldErrors}
             onChangeField={(field, value) =>
@@ -539,6 +543,9 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             }
             onStatusColorChange={(statusColor) =>
               setDraft((prev) => ({ ...prev, statusColor }))
+            }
+            onVcardEnabledChange={(vcardEnabled) =>
+              setDraft((prev) => ({ ...prev, vcardEnabled }))
             }
             onSocialLinksChange={(socialLinks) =>
               setDraft((prev) => ({ ...prev, socialLinks }))

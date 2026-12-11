@@ -4,7 +4,7 @@ import React from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, UserCheck } from "lucide-react";
 import { STATUS_COLOR_STYLES } from "@/components/public-links/hero-header";
 import { ICON_OPTIONS, LinkIcon } from "@/components/ui/icons";
-import { Button, Input } from "@/components/ui/primitives";
+import { Button, Input, Switch } from "@/components/ui/primitives";
 import { STATUS_COLORS, type StatusColor } from "@/lib/themes";
 import type { SocialLinkItem } from "@/lib/types/link-dto";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,7 @@ export interface ProfileEditorSectionProps {
   statusText: string;
   statusColor: StatusColor;
   statusHref: string;
+  vcardEnabled: boolean;
   socialLinks: SocialLinkItem[];
   fieldErrors: Record<string, string[]>;
   onChangeField: (
@@ -47,6 +48,7 @@ export interface ProfileEditorSectionProps {
     value: string,
   ) => void;
   onStatusColorChange: (color: StatusColor) => void;
+  onVcardEnabledChange: (enabled: boolean) => void;
   onSocialLinksChange: (links: SocialLinkItem[]) => void;
 }
 
@@ -58,10 +60,12 @@ export function ProfileEditorSection({
   statusText,
   statusColor,
   statusHref,
+  vcardEnabled,
   socialLinks,
   fieldErrors,
   onChangeField,
   onStatusColorChange,
+  onVcardEnabledChange,
   onSocialLinksChange,
 }: ProfileEditorSectionProps) {
   const handleAddSocial = () => {
@@ -309,6 +313,23 @@ export function ProfileEditorSection({
             })}
           </div>
         </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800/80 bg-[var(--il-canvas)]/60 p-4">
+        <div>
+          <h3 className="text-xs font-semibold text-zinc-200">
+            Show Save Contact (.vcf) Button in Hero
+          </h3>
+          <p className="text-[11px] text-zinc-500">
+            Lets visitors download your RFC 6350 contact card directly from the
+            public header.
+          </p>
+        </div>
+        <Switch
+          checked={vcardEnabled}
+          onCheckedChange={onVcardEnabledChange}
+          ariaLabel="Show Save Contact vCard button in public hero"
+        />
       </div>
 
       {/* Social Links List */}

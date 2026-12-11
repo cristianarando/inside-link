@@ -15,6 +15,7 @@ import {
   EyeOff,
   GitBranch,
   Globe,
+  GripVertical,
   Layers,
   Lock,
   MonitorCheck,
@@ -22,6 +23,7 @@ import {
   Pin,
   QrCode,
   RotateCcw,
+  ShieldAlert,
   Trash2,
 } from "lucide-react";
 import { HeroArtworkThumb } from "@/components/hub/hero-artwork-thumb";
@@ -48,6 +50,14 @@ export interface LinkCardProps {
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   onMoveOrder?: (link: LinkDTO, direction: -1 | 1) => void;
+  draggableEnabled?: boolean;
+  isDragging?: boolean;
+  isDropTarget?: boolean;
+  onDragStartLink?: (link: LinkDTO) => void;
+  onDragOverLink?: (e: React.DragEvent<HTMLElement>, link: LinkDTO) => void;
+  onDragLeaveLink?: (link: LinkDTO) => void;
+  onDropLink?: (e: React.DragEvent<HTMLElement>, link: LinkDTO) => void;
+  onDragEndLink?: () => void;
   onToggleSelect?: (link: LinkDTO) => void;
   onEdit: (link: LinkDTO) => void;
   onDuplicate?: (link: LinkDTO) => void;
@@ -112,6 +122,14 @@ export function LinkCard({
   canMoveUp = false,
   canMoveDown = false,
   onMoveOrder,
+  draggableEnabled = false,
+  isDragging = false,
+  isDropTarget = false,
+  onDragStartLink,
+  onDragOverLink,
+  onDragLeaveLink,
+  onDropLink,
+  onDragEndLink,
   onToggleSelect,
   onEdit,
   onDuplicate,
@@ -311,6 +329,12 @@ export function LinkCard({
           PIN
         </Badge>
       )}
+      {link.isAgeRestricted && (
+        <Badge variant="danger">
+          <ShieldAlert className="h-3 w-3" />
+          18+
+        </Badge>
+      )}
       {link.isCloaked && (
         <Badge variant="violet">
           <MonitorCheck className="h-3 w-3" />
@@ -373,17 +397,40 @@ export function LinkCard({
   if (viewMode === "list") {
     return (
       <article
+        draggable={draggableEnabled}
+        onDragStart={(e) => {
+          if (!draggableEnabled) return;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", link.id);
+          onDragStartLink?.(link);
+        }}
+        onDragOver={(e) => onDragOverLink?.(e, link)}
+        onDragLeave={() => onDragLeaveLink?.(link)}
+        onDrop={(e) => onDropLink?.(e, link)}
+        onDragEnd={() => onDragEndLink?.()}
         className={cn(
           "il-themed-card group relative flex min-w-0 flex-col justify-between gap-3 rounded-2xl border px-4 py-3.5 transition lg:flex-row lg:items-center",
           selected
             ? "border-[rgba(var(--il-accent-rgb),0.75)] ring-1 ring-[rgba(var(--il-accent-rgb),0.45)]"
-            : link.isPinned
-              ? "border-[rgba(var(--il-accent-rgb),0.3)]"
-              : "hover:border-[rgba(var(--il-accent-rgb),0.45)]",
+            : isDropTarget
+              ? "border-[var(--il-accent)] ring-2 ring-[rgba(var(--il-accent-rgb),0.55)]"
+              : link.isPinned
+                ? "border-[rgba(var(--il-accent-rgb),0.3)]"
+                : "hover:border-[rgba(var(--il-accent-rgb),0.45)]",
+          isDragging && "opacity-45",
           (!link.isActive || link.isExpired) && "opacity-75",
         )}
       >
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+          {draggableEnabled && (
+            <span
+              className="mt-1 shrink-0 cursor-grab text-zinc-600 transition group-hover:text-zinc-300 active:cursor-grabbing sm:mt-0"
+              title="Drag to reorder"
+              aria-hidden="true"
+            >
+              <GripVertical className="h-4 w-4" />
+            </span>
+          )}
           {onToggleSelect && (
             <input
               type="checkbox"
@@ -470,13 +517,27 @@ export function LinkCard({
 
   return (
     <article
+      draggable={draggableEnabled}
+      onDragStart={(e) => {
+        if (!draggableEnabled) return;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", link.id);
+        onDragStartLink?.(link);
+      }}
+      onDragOver={(e) => onDragOverLink?.(e, link)}
+      onDragLeave={() => onDragLeaveLink?.(link)}
+      onDrop={(e) => onDropLink?.(e, link)}
+      onDragEnd={() => onDragEndLink?.()}
       className={cn(
         "il-themed-card group relative flex min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-2xl border transition",
         selected
           ? "border-[rgba(var(--il-accent-rgb),0.75)] ring-1 ring-[rgba(var(--il-accent-rgb),0.45)]"
-          : link.isPinned
-            ? "border-[rgba(var(--il-accent-rgb),0.32)] shadow-lg"
-            : "hover:border-[rgba(var(--il-accent-rgb),0.45)]",
+          : isDropTarget
+            ? "border-[var(--il-accent)] ring-2 ring-[rgba(var(--il-accent-rgb),0.55)]"
+            : link.isPinned
+              ? "border-[rgba(var(--il-accent-rgb),0.32)] shadow-lg"
+              : "hover:border-[rgba(var(--il-accent-rgb),0.45)]",
+        isDragging && "opacity-45",
         (!link.isActive || link.isExpired) && "opacity-75",
       )}
     >
@@ -523,6 +584,15 @@ export function LinkCard({
         <div className="min-w-0">
           <div className="flex min-w-0 items-start justify-between gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              {draggableEnabled && (
+                <span
+                  className="shrink-0 cursor-grab text-zinc-600 transition group-hover:text-zinc-300 active:cursor-grabbing"
+                  title="Drag to reorder"
+                  aria-hidden="true"
+                >
+                  <GripVertical className="h-4 w-4" />
+                </span>
+              )}
               {onToggleSelect && (
                 <input
                   type="checkbox"

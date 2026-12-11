@@ -47,6 +47,7 @@ export function KineticSlashCard({
     showThumbnails &&
     item.type === "HUB" &&
     !item.hasPin &&
+    !item.isAgeRestricted &&
     !item.isScheduled &&
     (item.heroArtwork || (item.coverImageUrl && !imgFailed)),
   );
