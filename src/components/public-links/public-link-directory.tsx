@@ -17,6 +17,7 @@ import {
 import { Input, Skeleton } from "@/components/ui/primitives";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
+import { computeBentoPlan } from "@/lib/bento-packer";
 import {
   CategorySlugSchema,
   formatCategoryFallbackLabel,
@@ -411,11 +412,19 @@ export function PublicLinkDirectory({
   const containerLayoutClass =
     layout === "list"
       ? "flex flex-col gap-3"
-      : layout === "grid" || layout === "grouped"
+      : layout === "grid"
         ? "grid grid-cols-1 gap-4 sm:grid-cols-2"
-        : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
+        : layout === "grouped"
+          ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          : "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:grid-flow-dense lg:grid-cols-3 lg:grid-flow-dense";
 
-  let remainingBentoSpotlights = 2;
+  const bentoPlan = useMemo(
+    () =>
+      layout === "bento"
+        ? computeBentoPlan(visibleItems, showThumbnails)
+        : new Map(),
+    [layout, visibleItems, showThumbnails],
+  );
 
   return (
     <div className="min-w-0">
@@ -562,7 +571,10 @@ export function PublicLinkDirectory({
                 key={i}
                 className={cn(
                   layout === "list" ? "h-20 w-full" : "h-36 w-full",
-                  layout === "bento" && i === 0 && "sm:col-span-2",
+                  layout === "bento" &&
+                    i === 0 &&
+                    "sm:col-span-2 lg:row-span-2 lg:h-full",
+                  layout === "bento" && i > 0 && "lg:row-span-1",
                 )}
               />
             ))}
@@ -586,36 +598,51 @@ export function PublicLinkDirectory({
               </button>
             ) : null}
           </div>
-        ) : layout === "grouped" && groupedSections.length > 0 ? (
-          <>
-            <GroupedCategorySections
-              sections={groupedSections}
-              settings={settings}
-              canonicalHost={canonicalHost}
-              copiedSlug={copiedSlug}
-              activeTag={activeTag}
-              showThumbnails={showThumbnails}
-              onCopy={handleCopyShortLink}
-              onTagClick={handleTagClick}
-            />
-
-            {hasNextPage && (
-              <div
-                ref={sentinelRef}
-                aria-hidden="true"
-                className="h-6 w-full"
+        ) : layout === "grouped" ? (
+          groupedSections.length > 0 ? (
+            <>
+              <GroupedCategorySections
+                sections={groupedSections}
+                settings={settings}
+                canonicalHost={canonicalHost}
+                copiedSlug={copiedSlug}
+                activeTag={activeTag}
+                showThumbnails={showThumbnails}
+                onCopy={handleCopyShortLink}
+                onTagClick={handleTagClick}
               />
-            )}
-          </>
+
+              {hasNextPage && (
+                <div
+                  ref={sentinelRef}
+                  aria-hidden="true"
+                  className="h-6 w-full"
+                />
+              )}
+            </>
+          ) : (
+            <div className="il-themed-card rounded-2xl border p-10 text-center">
+              <p className="text-sm font-medium text-zinc-200">
+                All matching profiles are displayed in your header above.
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                Select a category or search to explore additional resources.
+              </p>
+              {hasNextPage && (
+                <div
+                  ref={sentinelRef}
+                  aria-hidden="true"
+                  className="h-6 w-full"
+                />
+              )}
+            </div>
+          )
         ) : (
           <>
             <div className={containerLayoutClass}>
               {visibleItems.map((item) => {
-                const allowWide =
-                  layout === "bento" &&
-                  item.isPinned &&
-                  remainingBentoSpotlights > 0;
-                if (allowWide) remainingBentoSpotlights--;
+                const slot = bentoPlan.get(item.slug);
+                const allowWide = Boolean(slot?.isSpotlight);
                 return (
                   <PublicLinkCard
                     key={item.slug}
@@ -626,6 +653,7 @@ export function PublicLinkDirectory({
                     isCopied={copiedSlug === item.slug}
                     activeTag={activeTag}
                     allowWideBentoSpotlight={allowWide}
+                    bentoSlot={slot}
                     showThumbnails={showThumbnails}
                     onCopy={handleCopyShortLink}
                     onTagClick={handleTagClick}

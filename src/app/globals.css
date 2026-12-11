@@ -201,13 +201,13 @@ article:has(> .directory-card-link) button {
     flex-shrink: 0;
     padding: 5px 10px;
   }
-  .directory-spotlight {
+  .directory-spotlight:has(> .hub-visual-slot) {
     grid-template-columns: minmax(72px, 24%) 1fr;
     align-items: start;
     padding: 10px;
     gap: 8px;
   }
-  .directory-spotlight > div:has(.aspect-\[16\/9\]) {
+  .directory-spotlight:has(> .hub-visual-slot) > .hub-visual-slot {
     border: 0;
     border-radius: 6px;
     overflow: hidden;

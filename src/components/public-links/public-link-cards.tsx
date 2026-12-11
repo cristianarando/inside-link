@@ -5,6 +5,7 @@ import { ArrowUpRight, Check, Clock, Copy, Lock, Pin } from "lucide-react";
 import { HeroArtworkThumb } from "@/components/hub/hero-artwork-thumb";
 import { LinkIcon } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/primitives";
+import type { BentoSlotPlan } from "@/lib/bento-packer";
 import {
   resolveThemeTokens,
   type DirectoryLayout,
@@ -149,18 +150,21 @@ export function CompactDirectLinkCard({
   item,
   isCopied,
   fullRow = false,
+  className = "",
   onCopy,
 }: {
   item: PublicLinkDTO;
   isCopied: boolean;
   fullRow?: boolean;
+  className?: string;
   onCopy: (e: React.MouseEvent<HTMLButtonElement>, item: PublicLinkDTO) => void;
 }) {
   return (
     <article
       className={cn(
-        "group relative flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-white/[0.075] bg-white/[0.02] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.4)] hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
+        "il-themed-card group relative flex min-w-0 items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
         fullRow && "col-span-full",
+        className,
       )}
     >
       <a
@@ -175,7 +179,7 @@ export function CompactDirectLinkCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h3 className="truncate text-sm font-medium text-zinc-100 group-hover:text-white">
+            <h3 className="line-clamp-1 text-sm font-medium text-zinc-100 group-hover:text-white">
               {item.title}
             </h3>
             <span className="font-mono text-[11px] text-zinc-500">
@@ -189,7 +193,7 @@ export function CompactDirectLinkCard({
             ) : null}
           </div>
           {item.description ? (
-            <p className="mt-0.5 truncate text-xs text-zinc-400">
+            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">
               {item.description}
             </p>
           ) : null}
@@ -208,6 +212,7 @@ function HorizontalSpotlightHubCard({
   isCopied,
   activeTag,
   showThumbnails,
+  fullWidth = false,
   onCopy,
   onTagClick,
 }: {
@@ -216,6 +221,7 @@ function HorizontalSpotlightHubCard({
   isCopied: boolean;
   activeTag: string;
   showThumbnails: boolean;
+  fullWidth?: boolean;
   onCopy: (e: React.MouseEvent<HTMLButtonElement>, item: PublicLinkDTO) => void;
   onTagClick: (e: React.MouseEvent<HTMLButtonElement>, tag: string) => void;
 }) {
@@ -231,7 +237,10 @@ function HorizontalSpotlightHubCard({
   return (
     <article
       style={style}
-      className="directory-spotlight group relative sm:col-span-2 grid min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-white/[0.1] bg-[color-mix(in_srgb,var(--il-card)_82%,transparent)] transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)] md:grid-cols-12"
+      className={cn(
+        "directory-spotlight il-themed-card group relative grid min-w-0 grid-cols-1 overflow-hidden rounded-2xl border transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)] md:grid-cols-12",
+        fullWidth ? "sm:col-span-2 lg:col-span-3" : "sm:col-span-2",
+      )}
     >
       <a
         className="directory-card-link"
@@ -247,7 +256,7 @@ function HorizontalSpotlightHubCard({
       />
 
       {hasVisual ? (
-        <div className="relative border-b border-white/[0.07] md:col-span-5 md:border-b-0 md:border-r md:self-center">
+        <div className="hub-visual-slot relative border-b border-white/[0.07] md:col-span-5 md:border-b-0 md:border-r md:self-center">
           <HubVisualMedia
             item={item}
             imgFailed={imgFailed}
@@ -347,6 +356,7 @@ export function PublicLinkCard({
   isCopied,
   activeTag,
   allowWideBentoSpotlight,
+  bentoSlot,
   showThumbnails = true,
   onCopy,
   onTagClick,
@@ -358,6 +368,7 @@ export function PublicLinkCard({
   isCopied: boolean;
   activeTag: string;
   allowWideBentoSpotlight: boolean;
+  bentoSlot?: BentoSlotPlan;
   showThumbnails?: boolean;
   onCopy: (e: React.MouseEvent<HTMLButtonElement>, item: PublicLinkDTO) => void;
   onTagClick: (e: React.MouseEvent<HTMLButtonElement>, tag: string) => void;
@@ -372,7 +383,7 @@ export function PublicLinkCard({
     return (
       <article
         style={cardAccentStyle}
-        className="group relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-white/[0.08] bg-[color-mix(in_srgb,var(--il-card)_78%,transparent)] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.45)] sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+        className="il-themed-card group relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border px-4 py-3.5 transition hover:-translate-y-0.5 sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
       >
         <a
           className="directory-card-link"
@@ -424,7 +435,12 @@ export function PublicLinkCard({
   // Tier 3: Utility DIRECT links stay compact and sleek across Bento & Grid
   if (item.type === "DIRECT" && !item.isPinned) {
     return (
-      <CompactDirectLinkCard item={item} isCopied={isCopied} onCopy={onCopy} />
+      <CompactDirectLinkCard
+        item={item}
+        isCopied={isCopied}
+        className={layout === "bento" ? "lg:row-span-1" : ""}
+        onCopy={onCopy}
+      />
     );
   }
 
@@ -443,13 +459,21 @@ export function PublicLinkCard({
     !item.isScheduled &&
     (item.heroArtwork || (item.coverImageUrl && !imgFailed)),
   );
+  const bentoSpanClass =
+    layout === "bento"
+      ? isBentoSpotlight
+        ? "sm:col-span-2 lg:row-span-2"
+        : showVisual || bentoSlot?.rowSpan === 2
+          ? "lg:row-span-2"
+          : "lg:row-span-1"
+      : "";
 
   return (
     <article
       style={cardAccentStyle}
       className={cn(
-        "group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.085] bg-[color-mix(in_srgb,var(--il-card)_82%,transparent)] transition hover:-translate-y-0.5 hover:border-[rgba(var(--il-accent-rgb),0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
-        isBentoSpotlight ? "sm:col-span-2" : "",
+        "il-themed-card group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
+        bentoSpanClass,
         !showVisual && (isBentoSpotlight ? "p-4" : "p-3 sm:p-4"),
       )}
     >
@@ -469,17 +493,14 @@ export function PublicLinkCard({
       ) : null}
 
       {showVisual ? (
-        <div
-          className={cn(
-            "relative w-full overflow-hidden border-b border-white/[0.07]",
-            isBentoSpotlight ? "max-w-sm self-center" : "max-w-xs self-center",
-          )}
-        >
+        <div className="relative w-full overflow-hidden border-b border-white/[0.07]">
           <HubVisualMedia
             item={item}
             imgFailed={imgFailed}
             onImgError={() => setImgFailed(true)}
-            className="aspect-[16/9]"
+            className={
+              isBentoSpotlight ? "aspect-[21/9] sm:max-h-56" : "aspect-[16/9]"
+            }
           />
         </div>
       ) : null}
@@ -664,6 +685,7 @@ export function GroupedCategorySections({
                     isCopied={copiedSlug === featuredSpotlight.slug}
                     activeTag={activeTag}
                     showThumbnails={showThumbnails}
+                    fullWidth={gridHubs.length === 0}
                     onCopy={onCopy}
                     onTagClick={onTagClick}
                   />
