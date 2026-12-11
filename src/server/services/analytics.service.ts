@@ -39,6 +39,8 @@ export interface SubLinkBreakdownItem {
   label: string;
   count: number;
   percentage: number;
+  linkId?: string;
+  linkTitle?: string;
 }
 
 export interface TopLinkItem {
@@ -387,21 +389,28 @@ export function createAnalyticsService(db: AppDatabase) {
 
     const subLinksQuery = db
       .select({
+        linkId: clickEvents.linkId,
+        linkTitle: links.title,
         subLinkId: sql<string>`${clickEvents.subLinkId}`,
         count: subLinkCountExpr,
       })
       .from(clickEvents)
+      .innerJoin(links, eq(clickEvents.linkId, links.id))
       .where(and(...hubEventFilters))
-      .groupBy(clickEvents.subLinkId)
-      .orderBy(desc(subLinkCountExpr), asc(clickEvents.subLinkId));
+      .groupBy(clickEvents.linkId, links.title, clickEvents.subLinkId)
+      .orderBy(
+        desc(subLinkCountExpr),
+        asc(links.title),
+        asc(clickEvents.subLinkId),
+      );
 
     const hubConfigsQuery = isOverview
       ? db
-          .select({ hubLinksJson: links.hubLinksJson })
+          .select({ id: links.id, hubLinksJson: links.hubLinksJson })
           .from(links)
           .where(isNotNull(links.hubLinksJson))
       : db
-          .select({ hubLinksJson: links.hubLinksJson })
+          .select({ id: links.id, hubLinksJson: links.hubLinksJson })
           .from(links)
           .where(and(eq(links.id, input.linkId), isNotNull(links.hubLinksJson)))
           .limit(1);
@@ -454,26 +463,7 @@ export function createAnalyticsService(db: AppDatabase) {
       .orderBy(desc(clickEvents.clickedAt), desc(clickEvents.id))
       .limit(25);
 
-    const [
-      linkMetaRows,
-      prevCountRows,
-      hubTotalRows,
-      dailyRows,
-      heatmapRows,
-      hourlyRows,
-      countryRows,
-      cityRows,
-      deviceRows,
-      osRows,
-      browserRows,
-      referrerRows,
-      queryRefRows,
-      categoryRows,
-      subLinkRows,
-      hubConfigRows,
-      topLinkRows,
-      recentEventRows,
-    ] = await db.batch([
+    const commonBatch = [
       linkMetaQuery,
       prevCountQuery,
       hubTotalQuery,
@@ -490,9 +480,76 @@ export function createAnalyticsService(db: AppDatabase) {
       categoriesQuery,
       subLinksQuery,
       hubConfigsQuery,
-      topLinksQuery,
       recentEventsQuery,
-    ]);
+    ] as const;
+
+    let linkMetaRows;
+    let prevCountRows;
+    let hubTotalRows;
+    let dailyRows;
+    let heatmapRows;
+    let hourlyRows;
+    let countryRows;
+    let cityRows;
+    let deviceRows;
+    let osRows;
+    let browserRows;
+    let referrerRows;
+    let queryRefRows;
+    let categoryRows;
+    let subLinkRows;
+    let hubConfigRows;
+    let recentEventRows;
+    let topLinkRows: Array<{
+      id: string;
+      slug: string;
+      title: string;
+      clicksInRange: number;
+      allTimeClicks: number;
+    }> = [];
+
+    if (isOverview) {
+      [
+        linkMetaRows,
+        prevCountRows,
+        hubTotalRows,
+        dailyRows,
+        heatmapRows,
+        hourlyRows,
+        countryRows,
+        cityRows,
+        deviceRows,
+        osRows,
+        browserRows,
+        referrerRows,
+        queryRefRows,
+        categoryRows,
+        subLinkRows,
+        hubConfigRows,
+        recentEventRows,
+        topLinkRows,
+      ] = await db.batch([...commonBatch, topLinksQuery]);
+    } else {
+      [
+        linkMetaRows,
+        prevCountRows,
+        hubTotalRows,
+        dailyRows,
+        heatmapRows,
+        hourlyRows,
+        countryRows,
+        cityRows,
+        deviceRows,
+        osRows,
+        browserRows,
+        referrerRows,
+        queryRefRows,
+        categoryRows,
+        subLinkRows,
+        hubConfigRows,
+        recentEventRows,
+      ] = await db.batch([...commonBatch]);
+    }
 
     if (!isOverview && !linkMetaRows[0]) {
       return null;
@@ -590,23 +647,47 @@ export function createAnalyticsService(db: AppDatabase) {
               100,
           );
 
-    const subLinkLabelMap = new Map<string, string>([
-      [HUB_COVER_SUB_LINK_ID, "Project Cover"],
-    ]);
+    const perLinkLabelMap = new Map<string, Map<string, string>>();
     for (const cfg of hubConfigRows) {
-      parseHubLinkLabels(cfg.hubLinksJson, subLinkLabelMap);
+      let map = perLinkLabelMap.get(cfg.id);
+      if (!map) {
+        map = new Map<string, string>([
+          [HUB_COVER_SUB_LINK_ID, "Project Cover"],
+        ]);
+        perLinkLabelMap.set(cfg.id, map);
+      }
+      parseHubLinkLabels(cfg.hubLinksJson, map);
     }
 
     const subLinks: SubLinkBreakdownItem[] = subLinkRows.map((row) => {
       const count = Number(row.count ?? 0);
+      const linkMap = perLinkLabelMap.get(row.linkId);
+      const resolvedLabel =
+        linkMap?.get(row.subLinkId) ??
+        (row.subLinkId === HUB_COVER_SUB_LINK_ID
+          ? "Project Cover"
+          : row.subLinkId);
+      const percentage =
+        hubSubLinkClicks > 0
+          ? roundOneDecimal((count / hubSubLinkClicks) * 100)
+          : 0;
+      if (isOverview) {
+        return {
+          subLinkId: row.subLinkId,
+          label: row.linkTitle
+            ? `${row.linkTitle} · ${resolvedLabel}`
+            : resolvedLabel,
+          linkId: row.linkId,
+          linkTitle: row.linkTitle,
+          count,
+          percentage,
+        };
+      }
       return {
         subLinkId: row.subLinkId,
-        label: subLinkLabelMap.get(row.subLinkId) ?? row.subLinkId,
+        label: resolvedLabel,
         count,
-        percentage:
-          hubSubLinkClicks > 0
-            ? roundOneDecimal((count / hubSubLinkClicks) * 100)
-            : 0,
+        percentage,
       };
     });
 

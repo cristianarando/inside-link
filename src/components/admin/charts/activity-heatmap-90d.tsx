@@ -59,22 +59,22 @@ export function ActivityHeatmap90d({
     }
     const ratio = clicks / maxClicks;
     if (ratio >= 0.75) {
-      return "border-emerald-300/60 bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.35)]";
+      return "border-[rgba(var(--il-accent-rgb),0.75)] bg-[var(--il-accent)] shadow-[0_0_8px_rgba(var(--il-accent-rgb),0.35)]";
     }
     if (ratio >= 0.5) {
-      return "border-emerald-400/50 bg-emerald-500/85";
+      return "border-[rgba(var(--il-accent-rgb),0.55)] bg-[rgba(var(--il-accent-rgb),0.75)]";
     }
     if (ratio >= 0.25) {
-      return "border-emerald-600/50 bg-emerald-700/80";
+      return "border-[rgba(var(--il-accent-rgb),0.4)] bg-[rgba(var(--il-accent-rgb),0.45)]";
     }
-    return "border-emerald-800/60 bg-emerald-950/90";
+    return "border-[rgba(var(--il-accent-rgb),0.25)] bg-[rgba(var(--il-accent-rgb),0.22)]";
   };
 
   return (
     <div className="obsidian-surface rounded-2xl border border-zinc-800/80 p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <CalendarDays className="h-3.5 w-3.5 text-emerald-400" />
+          <CalendarDays className="h-3.5 w-3.5 text-[var(--il-accent)]" />
           <h4 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
             90-Day Activity Heatmap (UTC)
           </h4>
@@ -82,7 +82,7 @@ export function ActivityHeatmap90d({
 
         <div className="font-mono text-xs text-zinc-400">
           {activePoint ? (
-            <span className="text-emerald-300">
+            <span className="text-[var(--il-accent-muted)]">
               {formatUtcFullDate(activePoint.date)}: {activePoint.clicks} click
               {activePoint.clicks === 1 ? "" : "s"}
             </span>
@@ -134,7 +134,7 @@ export function ActivityHeatmap90d({
                         title={`${day.date} (UTC): ${day.clicks} clicks`}
                         aria-label={`${day.date} UTC: ${day.clicks} clicks`}
                         className={cn(
-                          "h-3 w-3 cursor-pointer rounded-[3px] border transition-transform hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
+                          "h-3 w-3 cursor-pointer rounded-[3px] border transition-transform hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--il-accent)]",
                           getCellIntensityClass(day.clicks),
                         )}
                       />
@@ -158,10 +158,10 @@ export function ActivityHeatmap90d({
         <div className="flex items-center gap-1">
           <span>Less</span>
           <span className="h-2.5 w-2.5 rounded-[2px] border border-zinc-800 bg-[#141418]" />
-          <span className="h-2.5 w-2.5 rounded-[2px] border border-emerald-800/60 bg-emerald-950/90" />
-          <span className="h-2.5 w-2.5 rounded-[2px] border border-emerald-600/50 bg-emerald-700/80" />
-          <span className="h-2.5 w-2.5 rounded-[2px] border border-emerald-400/50 bg-emerald-500/85" />
-          <span className="h-2.5 w-2.5 rounded-[2px] border border-emerald-300/60 bg-emerald-400" />
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-[rgba(var(--il-accent-rgb),0.25)] bg-[rgba(var(--il-accent-rgb),0.22)]" />
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-[rgba(var(--il-accent-rgb),0.4)] bg-[rgba(var(--il-accent-rgb),0.45)]" />
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-[rgba(var(--il-accent-rgb),0.55)] bg-[rgba(var(--il-accent-rgb),0.75)]" />
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-[rgba(var(--il-accent-rgb),0.75)] bg-[var(--il-accent)]" />
           <span>More</span>
         </div>
       </div>

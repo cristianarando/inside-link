@@ -103,9 +103,11 @@ export async function handleSlugGet(
     searchParams: url.searchParams,
   });
 
+  const isHead = request.method === "HEAD";
+
   switch (result.kind) {
     case "REDIRECT": {
-      if (request.method === "GET" && result.shouldTrackClick) {
+      if (!isHead && result.shouldTrackClick) {
         scheduleClickTracking(service, {
           linkId: result.linkId,
           headers: request.headers,
@@ -124,7 +126,15 @@ export async function handleSlugGet(
     }
 
     case "CLOAKED_VIEW": {
-      if (request.method === "GET" && result.shouldTrackClick) {
+      const headers = {
+        "Content-Type": "text/html; charset=utf-8",
+        ...NO_STORE_HEADERS,
+        ...NOINDEX_HEADERS,
+      };
+      if (isHead) {
+        return new Response(null, { status: 200, headers });
+      }
+      if (result.shouldTrackClick) {
         scheduleClickTracking(service, {
           linkId: result.linkId,
           headers: request.headers,
@@ -133,34 +143,36 @@ export async function handleSlugGet(
       }
 
       const html = renderCloakedLinkHtml(result.link, result.destinationUrl);
-      return new Response(html, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          ...NO_STORE_HEADERS,
-          ...NOINDEX_HEADERS,
-        },
-      });
+      return new Response(html, { status: 200, headers });
     }
 
     case "NOT_FOUND": {
+      const headers = {
+        "Content-Type": "text/html; charset=utf-8",
+        ...NO_STORE_HEADERS,
+        ...NOINDEX_HEADERS,
+      };
+      if (isHead) {
+        return new Response(null, { status: 404, headers });
+      }
       const globalSettings = await settingsSvc.getSiteSettings();
       const tokens = resolveThemeTokens(globalSettings);
       const html = renderNotFoundHtml(
         result.slug || slug,
         themeTokensToInlineStyle(tokens),
       );
-      return new Response(html, {
-        status: 404,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          ...NO_STORE_HEADERS,
-          ...NOINDEX_HEADERS,
-        },
-      });
+      return new Response(html, { status: 404, headers });
     }
 
     case "INACTIVE_OR_EXPIRED": {
+      const headers = {
+        "Content-Type": "text/html; charset=utf-8",
+        ...NO_STORE_HEADERS,
+        ...NOINDEX_HEADERS,
+      };
+      if (isHead) {
+        return new Response(null, { status: 410, headers });
+      }
       const globalSettings = await settingsSvc.getSiteSettings();
       const themeTokens = resolveThemeTokens(globalSettings, result.theme);
       const html = renderExpiredLinkHtml({
@@ -169,29 +181,31 @@ export async function handleSlugGet(
         title: result.title,
         themeTokens,
       });
-      return new Response(html, {
-        status: 410,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          ...NO_STORE_HEADERS,
-          ...NOINDEX_HEADERS,
-        },
-      });
+      return new Response(html, { status: 410, headers });
     }
 
     case "SOCIAL_BOT_OG": {
+      const headers = {
+        "Content-Type": "text/html; charset=utf-8",
+        ...NO_STORE_HEADERS,
+        ...NOINDEX_HEADERS,
+      };
+      if (isHead) {
+        return new Response(null, { status: 200, headers });
+      }
       const html = renderOpenGraphHtml(result.link, result.categoryVisible);
-      return new Response(html, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          ...NO_STORE_HEADERS,
-          ...NOINDEX_HEADERS,
-        },
-      });
+      return new Response(html, { status: 200, headers });
     }
 
     case "SCHEDULED_COUNTDOWN": {
+      const headers = {
+        "Content-Type": "text/html; charset=utf-8",
+        ...NO_STORE_HEADERS,
+        ...NOINDEX_HEADERS,
+      };
+      if (isHead) {
+        return new Response(null, { status: 200, headers });
+      }
       const globalSettings = await settingsSvc.getSiteSettings();
       const themeTokens = resolveThemeTokens(globalSettings, result.link.theme);
       const html = renderScheduledCountdownHtml({
@@ -199,17 +213,18 @@ export async function handleSlugGet(
         startsAt: result.startsAt,
         themeTokens,
       });
-      return new Response(html, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          ...NO_STORE_HEADERS,
-          ...NOINDEX_HEADERS,
-        },
-      });
+      return new Response(html, { status: 200, headers });
     }
 
     case "PIN_REQUIRED": {
+      const headers = {
+        "Content-Type": "text/html; charset=utf-8",
+        ...NO_STORE_HEADERS,
+        ...NOINDEX_HEADERS,
+      };
+      if (isHead) {
+        return new Response(null, { status: 200, headers });
+      }
       const globalSettings = await settingsSvc.getSiteSettings();
       const themeTokens = resolveThemeTokens(globalSettings, result.theme);
       const html = renderPinUnlockHtml({
@@ -218,18 +233,21 @@ export async function handleSlugGet(
         description: result.description,
         themeTokens,
       });
-      return new Response(html, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          ...NO_STORE_HEADERS,
-          ...NOINDEX_HEADERS,
-        },
-      });
+      return new Response(html, { status: 200, headers });
     }
 
     case "HUB_VIEW": {
-      if (request.method === "GET" && result.shouldTrackClick) {
+      const headers = {
+        "Content-Type": "text/html; charset=utf-8",
+        ...NO_STORE_HEADERS,
+        ...(isPubliclyDiscoverable(result.link, result.categoryVisible)
+          ? {}
+          : NOINDEX_HEADERS),
+      };
+      if (isHead) {
+        return new Response(null, { status: 200, headers });
+      }
+      if (result.shouldTrackClick) {
         scheduleClickTracking(service, {
           linkId: result.linkId,
           headers: request.headers,
@@ -247,16 +265,7 @@ export async function handleSlugGet(
         categoryLabel: categoryRow?.label,
         categoryVisible: result.categoryVisible,
       });
-      return new Response(html, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          ...NO_STORE_HEADERS,
-          ...(isPubliclyDiscoverable(result.link, result.categoryVisible)
-            ? {}
-            : NOINDEX_HEADERS),
-        },
-      });
+      return new Response(html, { status: 200, headers });
     }
   }
 }

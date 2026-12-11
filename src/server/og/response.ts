@@ -1,6 +1,7 @@
 import { allowsRichPreview } from "@/lib/publication-policy";
 import type { LinkService } from "@/server/services/link.service";
-import { renderOgImage } from "./card";
+import type { SettingsService } from "@/server/services/settings.service";
+import { renderOgImage, type OgAuthorInfo } from "./card";
 import {
   buildOgPresentation,
   ogRevision,
@@ -16,9 +17,10 @@ const noStore = {
 export async function respondWithOg(
   card: OgPresentation,
   headers: HeadersInit = noStore,
+  author?: OgAuthorInfo,
 ) {
   try {
-    const png = await renderOgImage(card, headers).arrayBuffer();
+    const png = await renderOgImage(card, headers, author).arrayBuffer();
     return new Response(png, {
       headers: {
         ...headers,
@@ -37,6 +39,7 @@ export async function handleOgGet(
   id: string,
   revision: string,
   service: Pick<LinkService, "getLinkForPublication">,
+  settingsSvc?: Pick<SettingsService, "getSiteSettings">,
 ): Promise<Response> {
   const notFound = () => new Response(null, { status: 404, headers: noStore });
   if (!/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(id) || !/^[a-f0-9]{32}$/.test(revision))
@@ -64,7 +67,19 @@ export async function handleOgGet(
     if (validators?.includes(etag.slice(2)) || validators?.includes("*")) {
       return new Response(null, { status: 304, headers });
     }
-    return await respondWithOg(card, headers);
+    const siteSettings = settingsSvc
+      ? await settingsSvc.getSiteSettings().catch(() => null)
+      : null;
+    return await respondWithOg(
+      card,
+      headers,
+      siteSettings
+        ? {
+            displayName: siteSettings.displayName,
+            headline: siteSettings.headline,
+          }
+        : undefined,
+    );
   } catch {
     console.error("InsideLink OG lookup failed");
   }

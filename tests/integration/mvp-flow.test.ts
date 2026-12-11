@@ -90,34 +90,34 @@ describe("Phase P1 Gate — End-to-End MVP Flow Integration", () => {
     // Defaults to false to avoid leaking inbound query parameters to third parties
     expect(link2.forwardQueryParams).toBe(false);
 
-    // 2. List first page by cursor (tied sortOrder 0, descending ULID order: second-link first)
+    // 2. List first page by cursor (editorial auto-appended sortOrder 10, 20: first-link first)
     const listBeforeReorder = await handleListLinksGet(
       new Request("https://cristianarando.dev/api/v1/links?limit=12"),
       adminDeps,
     );
     const pageBefore = await listBeforeReorder.json();
     expect(pageBefore.items.map((l: LinkDTO) => l.slug)).toEqual([
-      "second-link",
       "first-link",
+      "second-link",
     ]);
 
-    // 3. Pin `first-link` visually and move it first via editorial `sortOrder`
+    // 3. Pin `second-link` visually and move it first via editorial `sortOrder`
     const pinRes = await handleUpdateLinkPatch(
-      new Request(`https://cristianarando.dev/api/v1/links/${link1.id}`, {
+      new Request(`https://cristianarando.dev/api/v1/links/${link2.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isPinned: true, sortOrder: -10 }),
       }),
-      link1.id,
+      link2.id,
       adminDeps,
     );
     expect(pinRes.status).toBe(200);
-    const reorderedLink1 = (await pinRes.json()) as LinkDTO;
+    const reorderedLink2 = (await pinRes.json()) as LinkDTO;
 
-    const clientSorted = sortLinksByKeyset([link2, reorderedLink1]);
+    const clientSorted = sortLinksByKeyset([link1, reorderedLink2]);
     expect(clientSorted.map((l) => l.slug)).toEqual([
-      "first-link",
       "second-link",
+      "first-link",
     ]);
 
     const listAfterReorder = await handleListLinksGet(
@@ -126,8 +126,8 @@ describe("Phase P1 Gate — End-to-End MVP Flow Integration", () => {
     );
     const pageAfter = await listAfterReorder.json();
     expect(pageAfter.items.map((l: LinkDTO) => l.slug)).toEqual([
-      "first-link",
       "second-link",
+      "first-link",
     ]);
 
     // 4. Resolve GET /first-link?ref=cv verifying 307 redirect and click count increment

@@ -319,9 +319,9 @@ export function CategoryManagerModal({
         {statusMsg && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-950/30 p-3 text-xs text-emerald-200"
+            className="il-accent-pill flex items-center gap-2 rounded-xl border p-3 text-xs"
           >
-            <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+            <Check className="h-4 w-4 shrink-0 text-[var(--il-accent)]" />
             <span>{statusMsg}</span>
           </div>
         )}
@@ -345,7 +345,7 @@ export function CategoryManagerModal({
                   aria-label="Reassign links to category"
                   value={reassignTo}
                   onChange={(e) => setReassignTo(e.target.value)}
-                  className="h-9 w-full rounded-xl border border-zinc-700 bg-[#09090b] px-3 text-xs text-zinc-100 focus:border-emerald-500/60 focus:outline-none"
+                  className="h-9 w-full rounded-xl border border-zinc-700 bg-[#09090b] px-3 text-xs text-zinc-100 focus:border-[rgba(var(--il-accent-rgb),0.6)] focus:outline-none"
                 >
                   {items
                     .filter((c) => c.slug !== deletingCat.slug)
@@ -410,7 +410,7 @@ export function CategoryManagerModal({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-[#09090b] text-emerald-400">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-[#09090b] text-[var(--il-accent)]">
                       <LinkIcon name={cat.icon} className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -461,7 +461,7 @@ export function CategoryManagerModal({
                       className="cursor-pointer rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-40"
                     >
                       {cat.isVisible ? (
-                        <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                        <Eye className="h-3.5 w-3.5 text-[var(--il-accent)]" />
                       ) : (
                         <EyeOff className="h-3.5 w-3.5 text-amber-400" />
                       )}
@@ -529,7 +529,7 @@ export function CategoryManagerModal({
                         value={editIcon}
                         onChange={(e) => setEditIcon(e.target.value)}
                         aria-label="Edit category icon"
-                        className="h-9 rounded-xl border border-zinc-800 bg-[#09090b] px-2.5 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+                        className="h-9 rounded-xl border border-zinc-800 bg-[#09090b] px-2.5 text-xs text-zinc-200 focus:border-[rgba(var(--il-accent-rgb),0.6)] focus:outline-none"
                       >
                         {ICON_OPTIONS.map((opt) => (
                           <option key={opt.id} value={opt.id}>
@@ -585,7 +585,7 @@ export function CategoryManagerModal({
           className="space-y-3 rounded-xl border border-zinc-800/90 bg-[#09090b]/85 p-3.5"
         >
           <p className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
-            <FolderPlus className="h-4 w-4 text-emerald-400" />
+            <FolderPlus className="h-4 w-4 text-[var(--il-accent)]" />
             Add Custom Category
           </p>
 
@@ -615,7 +615,7 @@ export function CategoryManagerModal({
               value={newIcon}
               onChange={(e) => setNewIcon(e.target.value)}
               aria-label="New category icon"
-              className="h-9 rounded-xl border border-zinc-800 bg-[#111114] px-2.5 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+              className="h-9 rounded-xl border border-zinc-800 bg-[#111114] px-2.5 text-xs text-zinc-200 focus:border-[rgba(var(--il-accent-rgb),0.6)] focus:outline-none"
             >
               {ICON_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>

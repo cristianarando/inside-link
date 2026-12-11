@@ -56,7 +56,7 @@ export function DailyClicksBarChart({
         </h4>
         <div className="flex items-center gap-3 font-mono text-xs text-zinc-400">
           {activePoint ? (
-            <span className="text-emerald-300">
+            <span className="text-[var(--il-accent-muted)]">
               {formatUtcFullDate(activePoint.date)}: {activePoint.clicks} clicks
             </span>
           ) : (
@@ -93,7 +93,7 @@ export function DailyClicksBarChart({
                 <div
                   role="tooltip"
                   className={cn(
-                    "pointer-events-none absolute -top-1 z-20 whitespace-nowrap rounded-lg border border-emerald-500/35 bg-[#09090b]/95 px-2.5 py-1.5 text-[11px] shadow-xl backdrop-blur-md",
+                    "pointer-events-none absolute -top-1 z-20 whitespace-nowrap rounded-lg border border-[rgba(var(--il-accent-rgb),0.35)] bg-[#09090b]/95 px-2.5 py-1.5 text-[11px] shadow-xl backdrop-blur-md",
                     tooltipAlignClass,
                   )}
                 >
@@ -101,7 +101,7 @@ export function DailyClicksBarChart({
                     {formatUtcFullDate(point.date)} (UTC)
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 font-mono">
-                    <span className="font-semibold text-emerald-300">
+                    <span className="font-semibold text-[var(--il-accent-muted)]">
                       {point.clicks.toLocaleString("en-US")} clicks
                     </span>
                     <span className="text-zinc-400">
@@ -124,11 +124,11 @@ export function DailyClicksBarChart({
                 aria-label={`${point.date}: ${point.clicks} clicks (${pctOfTotal}% of total)`}
                 style={{ height: `${heightPct}%` }}
                 className={cn(
-                  "w-full min-w-[2px] cursor-pointer rounded-t-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
+                  "w-full min-w-[2px] cursor-pointer rounded-t-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--il-accent)]",
                   point.clicks > 0
                     ? isActive
-                      ? "bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.45)]"
-                      : "bg-emerald-500/75 hover:bg-emerald-400"
+                      ? "bg-[var(--il-accent)] shadow-[0_0_12px_rgba(var(--il-accent-rgb),0.45)]"
+                      : "bg-[rgba(var(--il-accent-rgb),0.7)] hover:bg-[var(--il-accent)]"
                     : isActive
                       ? "bg-zinc-700"
                       : "bg-zinc-800/60",

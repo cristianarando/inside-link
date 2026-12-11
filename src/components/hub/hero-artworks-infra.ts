@@ -4,7 +4,7 @@ export function renderInsideLinkNetworkSvg(
   compact: boolean,
   ratio: string,
 ): string {
-  const accent = "#10b981";
+  const accent = "var(--il-accent, #10b981)";
   const nodes = [
     { x: 860, y: 120, code: "307 EDGE", label: "Smart Routing" },
     { x: 920, y: 215, code: "SCRYPT", label: "PIN Gatekeeper" },
@@ -15,7 +15,7 @@ export function renderInsideLinkNetworkSvg(
   const paths = nodes
     .map(
       (n, i) => `
-    <path d="M 380 255 C 540 255, 620 ${n.y}, ${n.x - 16} ${n.y}" fill="none" stroke="rgba(16,185,129,0.28)" stroke-width="1.6"/>
+    <path d="M 380 255 C 540 255, 620 ${n.y}, ${n.x - 16} ${n.y}" fill="none" stroke="${accent}" stroke-opacity="0.28" stroke-width="1.6"/>
     <path d="M 380 255 C 540 255, 620 ${n.y}, ${n.x - 16} ${n.y}" fill="none" stroke="${accent}" stroke-width="1.6" stroke-dasharray="10 18" class="${animClass}" style="animation-delay:${i * 0.25}s" opacity="0.85"/>
     <g transform="translate(${n.x}, ${n.y})">
       <circle cx="0" cy="0" r="14" fill="#09110e" stroke="${accent}" stroke-opacity="0.7" stroke-width="1.4"/>
@@ -46,7 +46,7 @@ export function renderInsideLinkNetworkSvg(
     <rect width="1200" height="500" fill="url(#${u}-glow)"/>
     <line x1="120" y1="255" x2="260" y2="255" stroke="${accent}" stroke-width="2" stroke-opacity="0.55"/>
     <rect x="260" y="215" width="120" height="80" rx="14" fill="#0a120f" stroke="${accent}" stroke-opacity="0.75" stroke-width="1.5"/>
-    <circle cx="320" cy="248" r="11" fill="rgba(16,185,129,0.2)" stroke="${accent}" stroke-width="1.5"/>
+    <circle cx="320" cy="248" r="11" fill="${accent}" fill-opacity="0.2" stroke="${accent}" stroke-width="1.5"/>
     ${
       compact
         ? `<rect x="292" y="272" width="56" height="6" rx="3" fill="#e4e4e7" fill-opacity="0.8"/>`
@@ -57,7 +57,7 @@ export function renderInsideLinkNetworkSvg(
       compact
         ? ""
         : `<text x="56" y="44" fill="rgba(255,255,255,0.45)" font-family="ui-monospace,monospace" font-size="11" letter-spacing="0.12em">EDGE PROXY · RESOLVE &lt;50MS</text>
-           <text x="56" y="464" fill="rgba(16,185,129,0.7)" font-family="ui-monospace,monospace" font-size="11" letter-spacing="0.1em">PERSONAL DIGITAL INFRASTRUCTURE</text>`
+           <text x="56" y="464" fill="${accent}" fill-opacity="0.7" font-family="ui-monospace,monospace" font-size="11" letter-spacing="0.1em">PERSONAL DIGITAL INFRASTRUCTURE</text>`
     }
   </svg>`;
 }

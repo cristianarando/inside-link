@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { monotonicFactory } from "ulidx";
 
 import {
@@ -238,6 +238,16 @@ export function createLinkService(db: AppDatabase) {
       ...data,
       hubAppearance: normalizedAppearance,
     });
+    let resolvedSortOrder = data.sortOrder;
+    if (resolvedSortOrder === undefined) {
+      const [maxRow] = await db
+        .select({
+          maxSortOrder: sql<number>`COALESCE(MAX(${links.sortOrder}), 0)`,
+        })
+        .from(links);
+      resolvedSortOrder = Number(maxRow?.maxSortOrder ?? 0) + 10;
+    }
+
     const now = new Date();
     const id = nextId();
 
@@ -263,7 +273,7 @@ export function createLinkService(db: AppDatabase) {
       isActive: data.isActive,
       isPublic: data.isPublic,
       isPinned: data.isPinned,
-      sortOrder: data.sortOrder ?? 0,
+      sortOrder: resolvedSortOrder,
       isNoindex: data.isNoindex,
       passwordHash: data.pin ? hashPin(data.pin) : null,
       startsAt: data.startsAt ?? null,

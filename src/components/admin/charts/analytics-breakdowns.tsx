@@ -29,7 +29,7 @@ export function RecentClicksStream({
     <div className="obsidian-surface rounded-2xl border border-zinc-800/80 p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Radio className="h-3.5 w-3.5 text-emerald-400" />
+          <Radio className="h-3.5 w-3.5 text-[var(--il-accent)]" />
           <h4 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
             Live Clicks Stream
           </h4>
@@ -56,7 +56,7 @@ export function RecentClicksStream({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[#09090b]/80 px-3 py-2 text-xs"
               >
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                  <code className="shrink-0 rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">
+                  <code className="il-accent-pill shrink-0 rounded border px-1.5 py-0.5 font-mono text-[11px]">
                     /{ev.slug}
                   </code>
                   {ev.subLinkId && (
@@ -100,7 +100,7 @@ export function BreakdownListCard({
   items,
   emptyLabel = "No events recorded in this period",
   formatKey,
-  barColorClass = "bg-emerald-500/80",
+  barColorClass = "bg-[var(--il-accent)]/80",
   icon,
 }: {
   title: string;
@@ -224,7 +224,7 @@ export function TopLinksCard({ topLinks }: { topLinks: TopLinkItem[] }) {
     <div className="obsidian-surface rounded-2xl border border-zinc-800/80 p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+          <TrendingUp className="h-3.5 w-3.5 text-[var(--il-accent)]" />
           <h4 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
             Top Performing Links
           </h4>
@@ -248,7 +248,7 @@ export function TopLinksCard({ topLinks }: { topLinks: TopLinkItem[] }) {
             <div key={link.id} className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <div className="flex min-w-0 items-center gap-2">
-                  <code className="shrink-0 rounded border border-zinc-800 bg-[#09090b] px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">
+                  <code className="shrink-0 rounded border border-zinc-800 bg-[#09090b] px-1.5 py-0.5 font-mono text-[11px] text-[var(--il-accent-muted)]">
                     /{link.slug}
                   </code>
                   <span className="truncate font-medium text-zinc-200">
@@ -265,7 +265,7 @@ export function TopLinksCard({ topLinks }: { topLinks: TopLinkItem[] }) {
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800/90">
                 <div
                   style={{ width: `${widthPct}%` }}
-                  className="h-full rounded-full bg-emerald-500/80"
+                  className="h-full rounded-full bg-[var(--il-accent)]/80"
                 />
               </div>
             </div>

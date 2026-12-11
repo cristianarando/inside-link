@@ -46,6 +46,7 @@ describe("E2E (Public Directory & Redirects): /[slug], Open Graph & Cursor Infin
           category: i <= 8 ? "project" : "resource",
           isPublic: true,
           isPinned: i === 15,
+          sortOrder: i === 15 ? 0 : undefined,
           forwardQueryParams: true,
         });
       }

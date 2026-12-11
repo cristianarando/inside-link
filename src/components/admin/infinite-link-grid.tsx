@@ -306,6 +306,13 @@ export function InfiniteLinkGrid({
               : `/${updated.slug} paused`,
           );
         }
+      } else {
+        setItems((prev) =>
+          sortLinksByKeyset(
+            prev.map((item) => (item.id === link.id ? link : item)),
+          ),
+        );
+        showToast("Could not update link.");
       }
     } catch {
       setItems((prev) =>
@@ -473,16 +480,32 @@ export function InfiniteLinkGrid({
     }
   };
 
-  const handleMoveLinkOrder = async (link: LinkDTO, direction: -1 | 1) => {
-    const idx = items.findIndex((item) => item.id === link.id);
-    const target = idx + direction;
-    if (idx === -1 || target < 0 || target >= items.length) return;
+  const handleMoveLinkOrder = async (
+    link: LinkDTO,
+    direction: -1 | 1,
+    scopeList?: LinkDTO[],
+  ) => {
+    const activeList = scopeList ?? items;
+    const scopeIdx = activeList.findIndex((item) => item.id === link.id);
+    const scopeTarget = scopeIdx + direction;
+    if (
+      scopeIdx === -1 ||
+      scopeTarget < 0 ||
+      scopeTarget >= activeList.length
+    ) {
+      return;
+    }
+
+    const targetLink = activeList[scopeTarget]!;
+    const globalIdx = items.findIndex((item) => item.id === link.id);
+    const globalTarget = items.findIndex((item) => item.id === targetLink.id);
+    if (globalIdx === -1 || globalTarget === -1) return;
 
     const previous = items;
     const reordered = [...items];
-    const current = reordered[idx]!;
-    reordered[idx] = reordered[target]!;
-    reordered[target] = current;
+    const current = reordered[globalIdx]!;
+    reordered[globalIdx] = reordered[globalTarget]!;
+    reordered[globalTarget] = current;
     setItems(reordered);
 
     try {
@@ -557,6 +580,16 @@ export function InfiniteLinkGrid({
         showToast(
           `${body.data.affectedCount} link(s) ${nextActive ? "activated" : "paused"}.`,
         );
+      } else if (action === "makePublic" || action === "makePrivate") {
+        const nextPublic = action === "makePublic";
+        setItems((prev) =>
+          prev.map((item) =>
+            idSet.has(item.id) ? { ...item, isPublic: nextPublic } : item,
+          ),
+        );
+        showToast(
+          `${body.data.affectedCount} link(s) made ${nextPublic ? "public" : "private"}.`,
+        );
       } else if (action === "setCategory" && payload.category) {
         const nextCat = String(payload.category);
         setItems((prev) =>
@@ -603,14 +636,6 @@ export function InfiniteLinkGrid({
     }
     return map;
   }, [categories]);
-
-  const globalIndexById = useMemo(() => {
-    const map = new Map<string, number>();
-    items.forEach((item, index) => {
-      map.set(item.id, index);
-    });
-    return map;
-  }, [items]);
 
   const groupedSections = useMemo(() => {
     if (viewMode !== "grouped") return [];
@@ -665,39 +690,48 @@ export function InfiniteLinkGrid({
     );
   };
 
-  const renderLinkCard = (link: LinkDTO, index: number) => (
-    <LinkCard
-      key={link.id}
-      link={link}
-      categoryLabel={categoryLabelMap.get(link.category)}
-      viewMode={viewMode}
-      showThumbnails={showThumbnails}
-      activeTag={activeTag}
-      onTagClick={handleTagClick}
-      selected={selectedIds.has(link.id)}
-      canMoveUp={index > 0}
-      canMoveDown={index < items.length - 1}
-      onMoveOrder={(target, dir) => void handleMoveLinkOrder(target, dir)}
-      onToggleSelect={handleToggleSelect}
-      onEdit={handleOpenEditLink}
-      onDuplicate={(target) => {
-        setEditingLink(null);
-        setDuplicatingLink(target);
-        setModalOpen(true);
-      }}
-      onDelete={(target) => setLinkToDelete(target)}
-      onResetClicks={(target) => setLinkToResetClicks(target)}
-      onToggleFlags={handleToggleFlags}
-      onOpenQr={(target) => {
-        setQrLink(target);
-        onOpenQr?.(target);
-      }}
-      onOpenAnalytics={(target) => {
-        setAnalyticsLink(target);
-        onOpenAnalytics?.(target);
-      }}
-    />
-  );
+  const renderLinkCard = (
+    link: LinkDTO,
+    index: number,
+    scopeList?: LinkDTO[],
+  ) => {
+    const activeList = scopeList ?? items;
+    return (
+      <LinkCard
+        key={link.id}
+        link={link}
+        categoryLabel={categoryLabelMap.get(link.category)}
+        viewMode={viewMode}
+        showThumbnails={showThumbnails}
+        activeTag={activeTag}
+        onTagClick={handleTagClick}
+        selected={selectedIds.has(link.id)}
+        canMoveUp={index > 0}
+        canMoveDown={index < activeList.length - 1}
+        onMoveOrder={(target, dir) =>
+          void handleMoveLinkOrder(target, dir, scopeList)
+        }
+        onToggleSelect={handleToggleSelect}
+        onEdit={handleOpenEditLink}
+        onDuplicate={(target) => {
+          setEditingLink(null);
+          setDuplicatingLink(target);
+          setModalOpen(true);
+        }}
+        onDelete={(target) => setLinkToDelete(target)}
+        onResetClicks={(target) => setLinkToResetClicks(target)}
+        onToggleFlags={handleToggleFlags}
+        onOpenQr={(target) => {
+          setQrLink(target);
+          onOpenQr?.(target);
+        }}
+        onOpenAnalytics={(target) => {
+          setAnalyticsLink(target);
+          onOpenAnalytics?.(target);
+        }}
+      />
+    );
+  };
 
   return (
     <div className="space-y-5 pb-20">
@@ -811,8 +845,8 @@ export function InfiniteLinkGrid({
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {section.items.map((link) =>
-                    renderLinkCard(link, globalIndexById.get(link.id) ?? 0),
+                  {section.items.map((link, secIndex) =>
+                    renderLinkCard(link, secIndex, section.items),
                   )}
                 </div>
               </section>

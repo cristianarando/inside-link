@@ -10,10 +10,18 @@ export const OG_HEIGHT = 630;
 
 const authorAvatar = `data:image/png;base64,${readFileSync(join(process.cwd(), "src/server/og/author-avatar.png")).toString("base64")}`;
 
+export interface OgAuthorInfo {
+  displayName?: string;
+  headline?: string;
+}
+
 export function renderOgImage(
   card: OgPresentation,
   headers: HeadersInit,
+  author?: OgAuthorInfo,
 ): ImageResponse {
+  const displayName = author?.displayName?.trim() || "Cristian Arando";
+  const headline = author?.headline?.trim() || "Software & Systems Engineer";
   return new ImageResponse(
     <div
       style={{
@@ -92,11 +100,9 @@ export function renderOgImage(
             />
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <span style={{ color: "#f5f5f5", fontWeight: 700 }}>
-                Cristian Arando
+                {displayName}
               </span>
-              <span style={{ fontSize: 17 }}>
-                Software &amp; Systems Engineer
-              </span>
+              <span style={{ fontSize: 17 }}>{headline}</span>
             </div>
           </div>
           <div

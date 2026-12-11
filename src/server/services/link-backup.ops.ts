@@ -1,4 +1,5 @@
 import { asc, desc, eq, inArray } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import { z } from "zod";
 import {
   normalizeHubAppearance,
@@ -61,6 +62,10 @@ function detectOverwrittenFields(
     changed.push("description");
   if ((existing.ogImageUrl ?? null) !== (incoming.ogImageUrl ?? null))
     changed.push("ogImageUrl");
+  const existingOgMode = existing.ogMode ?? "auto";
+  const incomingOgMode =
+    incoming.ogMode ?? (incoming.ogImageUrl ? "custom" : "auto");
+  if (existingOgMode !== incomingOgMode) changed.push("ogMode");
   if (existing.category !== incoming.category) changed.push("category");
   if (
     existing.tagsJson !== JSON.stringify(Array.from(new Set(incoming.tags)))
@@ -440,6 +445,9 @@ export async function importLinksBackupOp(
   let skipped = 0;
   const now = new Date();
 
+  type BackupWriteQuery = BatchItem<"sqlite">;
+  const writeQueries: BackupWriteQuery[] = [];
+
   for (let index = 0; index < incomingRaw.length; index++) {
     const entry = validEntriesByIndex.get(index);
     if (!entry) continue;
@@ -457,18 +465,24 @@ export async function importLinksBackupOp(
         clicksCount: 0,
         createdAt: now,
       };
-      await db.insert(links).values(values);
+      writeQueries.push(db.insert(links).values(values));
       created++;
     } else if (conflictStrategy === "update") {
       // Preserve id, clicks_count, click_events, and password_hash unless explicit pin given.
       const updates: Partial<NewLink> = { ...baseFields };
       if (item.sortOrder !== undefined) updates.sortOrder = item.sortOrder;
       if (item.pin) updates.passwordHash = hashPin(item.pin);
-      await db.update(links).set(updates).where(eq(links.id, existingRow.id));
+      writeQueries.push(
+        db.update(links).set(updates).where(eq(links.id, existingRow.id)),
+      );
       updated++;
     } else {
       skipped++;
     }
+  }
+
+  if (writeQueries.length > 0) {
+    await db.batch([writeQueries[0]!, ...writeQueries.slice(1)]);
   }
 
   return {

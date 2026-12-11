@@ -82,7 +82,7 @@ export function AnalyticsDrawer({ open, link, onClose }: AnalyticsDrawerProps) {
                   onClick={() => setRange(opt.value)}
                   className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition ${
                     range === opt.value
-                      ? "bg-emerald-500 font-semibold text-zinc-950"
+                      ? "bg-[var(--il-accent)] font-semibold text-[var(--il-accent-text)]"
                       : "text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
@@ -100,7 +100,7 @@ export function AnalyticsDrawer({ open, link, onClose }: AnalyticsDrawerProps) {
               aria-label="Refresh link analytics"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-400" : ""}`}
+                className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[var(--il-accent)]" : ""}`}
               />
               Refresh
             </Button>
@@ -116,7 +116,7 @@ export function AnalyticsDrawer({ open, link, onClose }: AnalyticsDrawerProps) {
                 }
               }}
             >
-              <Download className="h-3.5 w-3.5 text-emerald-400" />
+              <Download className="h-3.5 w-3.5 text-[var(--il-accent)]" />
               Export CSV
             </Button>
           </div>

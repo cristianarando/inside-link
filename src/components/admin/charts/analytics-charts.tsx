@@ -89,7 +89,7 @@ export function AnalyticsOverviewGrid({
           <span className="text-[11px] uppercase tracking-wider text-zinc-400">
             All-Time Clicks
           </span>
-          <p className="mt-1 font-mono text-2xl font-semibold text-emerald-400">
+          <p className="mt-1 font-mono text-2xl font-semibold text-[var(--il-accent)]">
             {summary.allTimeClicks.toLocaleString("en-US")}
           </p>
           <p className="mt-0.5 text-[11px] text-zinc-500">
@@ -119,7 +119,7 @@ export function AnalyticsOverviewGrid({
             <span className="text-[11px] uppercase tracking-wider text-zinc-400">
               Top Country
             </span>
-            <Activity className="h-3.5 w-3.5 text-emerald-400" />
+            <Activity className="h-3.5 w-3.5 text-[var(--il-accent)]" />
           </div>
           <p className="mt-1 truncate text-lg font-semibold text-zinc-100">
             {topCountry ? formatRegionLabel(topCountry) : "—"}

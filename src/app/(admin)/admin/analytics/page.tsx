@@ -53,13 +53,13 @@ export default function GlobalAnalyticsPage() {
         <div className="space-y-1">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-400 transition hover:text-emerald-300"
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-400 transition hover:text-[var(--il-accent-muted)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to link manager
           </Link>
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-emerald-400" />
+            <BarChart3 className="h-5 w-5 text-[var(--il-accent)]" />
             <h1 className="text-xl font-semibold tracking-tight text-white">
               Global Telemetry &amp; Analytics 3.0
             </h1>
@@ -79,7 +79,7 @@ export default function GlobalAnalyticsPage() {
                 onClick={() => setRange(opt.value)}
                 className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   range === opt.value
-                    ? "bg-emerald-500 font-semibold text-zinc-950"
+                    ? "bg-[var(--il-accent)] font-semibold text-[var(--il-accent-text)]"
                     : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -97,7 +97,7 @@ export default function GlobalAnalyticsPage() {
             aria-label="Refresh analytics"
           >
             <RefreshCw
-              className={`h-4 w-4 ${loading ? "animate-spin text-emerald-400" : ""}`}
+              className={`h-4 w-4 ${loading ? "animate-spin text-[var(--il-accent)]" : ""}`}
             />
             Refresh
           </Button>
@@ -113,7 +113,7 @@ export default function GlobalAnalyticsPage() {
               }
             }}
           >
-            <Download className="h-4 w-4 text-emerald-400" />
+            <Download className="h-4 w-4 text-[var(--il-accent)]" />
             Export CSV
           </Button>
         </div>

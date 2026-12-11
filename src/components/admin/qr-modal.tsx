@@ -3,11 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Check, Copy, Download, QrCode, Tag } from "lucide-react";
 import { Button, DialogModal, Input, Switch } from "@/components/ui/primitives";
-import {
-  buildCanonicalQrTargetUrl,
-  generateQrCodePngDataUrl,
-  generateQrCodeSvg,
-} from "@/lib/qr-generator";
+import { buildCanonicalQrTargetUrl, generateQrCodeSvg } from "@/lib/qr-svg";
 import type { LinkDTO } from "@/lib/types/link-dto";
 
 export interface QrCodeModalProps {
@@ -104,14 +100,7 @@ export function QrCodeModal({ open, link, onClose }: QrCodeModalProps) {
           const png = await svgToPngDataUrl(svg, 1024);
           if (active) setPngDataUrl(png);
         } catch {
-          const fallbackPng = await generateQrCodePngDataUrl({
-            slug: targetSlugWithRef,
-            darkColor,
-            lightColor,
-            includeCenterBadge: includeBadge,
-            sizePx: 1024,
-          });
-          if (active) setPngDataUrl(fallbackPng);
+          if (active) setPngDataUrl("");
         }
       })
       .catch((err) => {
@@ -179,18 +168,18 @@ export function QrCodeModal({ open, link, onClose }: QrCodeModalProps) {
 
         {/* Copyable canonical target URL */}
         <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-[#111114] px-3 py-2">
-          <code className="min-w-0 flex-1 truncate font-mono text-xs text-emerald-300">
+          <code className="min-w-0 flex-1 truncate font-mono text-xs text-[var(--il-accent-muted)]">
             {canonicalUrl}
           </code>
           <button
             type="button"
             onClick={handleCopyUrl}
             aria-label="Copy QR target URL"
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-zinc-800 bg-[#09090b] px-2 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-emerald-500/40 hover:text-emerald-300"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-zinc-800 bg-[#09090b] px-2 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-[rgba(var(--il-accent-rgb),0.45)] hover:text-[var(--il-accent-muted)]"
           >
             {copiedUrl ? (
               <>
-                <Check className="h-3 w-3 text-emerald-400" />
+                <Check className="h-3 w-3 text-[var(--il-accent)]" />
                 Copied
               </>
             ) : (
@@ -205,7 +194,7 @@ export function QrCodeModal({ open, link, onClose }: QrCodeModalProps) {
         {/* Campaign / UTM ?ref= attribution chips */}
         <div className="w-full space-y-2.5 rounded-xl border border-zinc-800/80 bg-[#111114]/70 p-3.5">
           <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-300">
-            <Tag className="h-3.5 w-3.5 text-emerald-400" />
+            <Tag className="h-3.5 w-3.5 text-[var(--il-accent)]" />
             <span>Campaign Attribution (?ref=)</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -218,7 +207,7 @@ export function QrCodeModal({ open, link, onClose }: QrCodeModalProps) {
                   onClick={() => setRefParam(chip.value)}
                   className={`cursor-pointer rounded-lg border px-2.5 py-1 font-mono text-[11px] transition ${
                     active
-                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                      ? "il-accent-pill"
                       : "border-zinc-800 bg-[#09090b] text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
@@ -250,7 +239,7 @@ export function QrCodeModal({ open, link, onClose }: QrCodeModalProps) {
                 }}
                 className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs transition ${
                   darkColor === preset.dark
-                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                    ? "il-accent-pill"
                     : "border-zinc-800 bg-[#09090b] text-zinc-400 hover:text-zinc-200"
                 }`}
               >

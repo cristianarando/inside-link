@@ -86,7 +86,7 @@ export function renderOpenGraphHtml(
     main{max-width:420px;width:100%;border:1px solid #27272a;background:#18181b;border-radius:16px;padding:28px;text-align:center}
     h1{margin:0 0 10px;font-size:20px;font-weight:600}
     p{margin:0 0 20px;font-size:14px;color:#a1a1aa;line-height:1.5}
-    a{display:inline-block;padding:10px 18px;border-radius:10px;background:#10b981;color:#052e16;font-weight:600;font-size:13px;text-decoration:none}
+    a{display:inline-block;padding:10px 18px;border-radius:10px;background:var(--il-accent,#10b981);color:var(--il-accent-text,#052e16);font-weight:600;font-size:13px;text-decoration:none}
   </style>
 </head>
 <body>

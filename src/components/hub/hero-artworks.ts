@@ -20,7 +20,7 @@ function renderKerrBlackHoleSvg(
 ): string {
   const cx = 600;
   const cy = 252;
-  const primary = "#10b981";
+  const primary = "var(--il-accent, #10b981)";
   const secondary = "#f59e0b";
 
   const stars = [
@@ -199,8 +199,8 @@ function renderCrowdSafeEvacuationSvg(
     [798, 274, 30, -4, "#2dd4bf", 7],
     [860, 248, 34, 0, "#5eead4", 7],
     // Post-egress free-flow dispersion on right
-    [932, 234, 34, -5, "#10b981", 6.5],
-    [940, 268, 34, 5, "#10b981", 6.5],
+    [932, 234, 34, -5, "var(--il-accent, #10b981)", 6.5],
+    [940, 268, 34, 5, "var(--il-accent, #10b981)", 6.5],
     [1018, 218, 30, -8, "#14b8a6", 6.2],
     [1028, 282, 30, 8, "#14b8a6", 6.2],
   ];

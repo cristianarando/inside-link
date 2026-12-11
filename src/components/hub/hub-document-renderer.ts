@@ -88,7 +88,7 @@ export function renderHubDocumentHtml(
   const overlay =
     heroOverlay[appearance?.overlayGradient ?? preset.defaultOverlayGradient];
   const cssVars = escapeHtml(
-    `${themeTokensToInlineStyle(tokens)};--il-btn-primary:${tokens.accentHex};--il-btn-primary-text:${tokens.accentTextHex};--il-btn-primary-hover:${tokens.accentHoverHex};--il-ambient:${ambient};--il-background:${background};--il-overlay:${overlay}`,
+    `${themeTokensToInlineStyle(tokens)};--il-btn-primary:${tokens.accentHex};--il-btn-primary-text:${tokens.accentTextHex};--il-btn-primary-hover:${tokens.accentHoverHex};--il-ambient:${ambient};--il-background:${background};--il-overlay:${overlay};--il-hub-max-width:${preset.desktopMaxWidthPx}px;--il-hub-gap:${Math.min(20, Math.max(10, Math.round(preset.sectionGapPx / 2.5)))}px`,
   );
   const canonicalHost = escapeHtml(getCanonicalHostLabel());
   const shortUrl = escapeHtml(
@@ -195,6 +195,10 @@ export function renderHubDocumentHtml(
 
   const stylesCss = renderHubStylesCss();
 
+  const hasRichGrid = Boolean(
+    techStackHtml || galleryHtml || heroComposition === "split",
+  );
+
   return `<!DOCTYPE html>
 <html lang="en" class="dark" style="${cssVars}">
 <head>
@@ -208,7 +212,7 @@ export function renderHubDocumentHtml(
   ${stylesCss}
 </head>
 <body>
-  <main class="hub-shell" data-hub-slug="${slug}" data-short-url="${shortUrl}" data-hub-layout="${layoutMode}" data-hub-preset="${escapeHtml(preset.id)}" data-hero-frame="${preset.heroFrameChrome}" data-hero-composition="${escapeHtml(heroComposition)}">
+  <main class="hub-shell" data-hub-slug="${slug}" data-short-url="${shortUrl}" data-hub-layout="${layoutMode}" data-hub-preset="${escapeHtml(preset.id)}" data-hero-frame="${preset.heroFrameChrome}" data-hero-composition="${escapeHtml(heroComposition)}" data-has-rich-grid="${hasRichGrid ? "true" : "false"}">
     ${heroHtml}
     <div class="hub-copy">
       <div class="eyebrow">${escapeHtml(eyebrowText)}</div>
