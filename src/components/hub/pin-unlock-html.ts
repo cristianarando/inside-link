@@ -128,6 +128,12 @@ export function renderPinUnlockHtml(input: PinUnlockRenderInput): string {
         return typeof u === 'string' && /^https?:\\/\\//i.test(u);
       }
 
+      function isSafeImageSrc(u) {
+        if (typeof u !== 'string') return false;
+        if (/^\\/(?:covers|brand|screenshots)\\//i.test(u) && u.indexOf('..') === -1) return true;
+        return /^https:\\/\\//i.test(u) && !/\\.(?:svg|svgz|html?|xhtml|xml)$/i.test(u.split('?')[0] || '');
+      }
+
       function parseYoutubeEmbedUrl(rawUrl) {
         try {
           var u = new URL(rawUrl);
@@ -228,6 +234,31 @@ export function renderPinUnlockHtml(input: PinUnlockRenderInput): string {
           callout.appendChild(cTitle);
           callout.appendChild(cBody);
           hubContainer.appendChild(callout);
+          return;
+        }
+
+        if (kind === 'image' && isSafeImageSrc(item.imageUrl)) {
+          var fig = document.createElement('figure');
+          fig.className = 'hub-code';
+          var img = document.createElement('img');
+          img.src = item.imageUrl;
+          img.alt = typeof item.imageAlt === 'string' && item.imageAlt ? item.imageAlt : (item.label || 'Image');
+          img.loading = 'lazy';
+          img.style.width = '100%';
+          img.style.display = 'block';
+          img.style.borderRadius = '8px';
+          if (isSafeUrl(item.url)) {
+            var wrapA = document.createElement('a');
+            wrapA.href = item.url;
+            wrapA.target = '_blank';
+            wrapA.rel = 'noopener noreferrer';
+            wrapA.addEventListener('click', function(){ if (item.id) trackHubClick(item.id); });
+            wrapA.appendChild(img);
+            fig.appendChild(wrapA);
+          } else {
+            fig.appendChild(img);
+          }
+          hubContainer.appendChild(fig);
           return;
         }
 
@@ -339,11 +370,9 @@ export function renderPinUnlockHtml(input: PinUnlockRenderInput): string {
               return;
             }
           }
-          if (data.type === 'HUB' && Array.isArray(data.hubLinks) && hubContainer) {
-            form.style.display = 'none';
-            hubContainer.textContent = '';
-            hubContainer.style.display = 'flex';
-            data.hubLinks.forEach(renderUnlockedHubItem);
+          if (data.type === 'HUB' && hubContainer) {
+            window.location.reload();
+            return;
           }
         }).catch(function(){
           submit.disabled = false;

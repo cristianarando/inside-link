@@ -8,11 +8,15 @@ const SafeHttpUrlSchema = z
   .refine((url) => {
     try {
       const parsed = new URL(url);
-      return parsed.protocol === "http:" || parsed.protocol === "https:";
+      return (
+        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        !parsed.username &&
+        !parsed.password
+      );
     } catch {
       return false;
     }
-  }, "Only http:// or https:// URLs are allowed");
+  }, "Only credential-free http:// or https:// URLs are allowed");
 
 export const ROUTING_DEVICES = ["mobile", "desktop", "tablet"] as const;
 export type RoutingDevice = (typeof ROUTING_DEVICES)[number];
@@ -69,7 +73,11 @@ export interface SmartRoutingContext {
 function isSafeDestinationUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
+    return (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      !parsed.username &&
+      !parsed.password
+    );
   } catch {
     return false;
   }

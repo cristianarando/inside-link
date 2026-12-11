@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { isPrefetchRequest, isSocialPreviewBot } from "@/lib/bot-detector";
+import {
+  isPrefetchRequest,
+  isSearchCrawler,
+  isSocialPreviewBot,
+} from "@/lib/bot-detector";
 import {
   evaluateSmartRouting,
   extractSmartRoutingContext,
@@ -208,18 +212,32 @@ export async function handlePinUnlockPost(
   const ua = request.headers.get("user-agent");
   if (
     !isSocialPreviewBot(ua) &&
+    !isSearchCrawler(ua) &&
     !isPrefetchRequest(request.headers) &&
     !recorded
   ) {
-    return NextResponse.json(
-      {
-        error: {
-          code: "LINK_INACTIVE_OR_EXPIRED",
-          message: "This link is no longer active",
+    const latestRows = await deps.db
+      .select()
+      .from(links)
+      .where(eq(links.id, row.id))
+      .limit(1);
+    const latest = latestRows[0];
+    const isExhaustedOrInactive =
+      !latest ||
+      !latest.isActive ||
+      (latest.expiresAt && latest.expiresAt.getTime() <= now.getTime()) ||
+      (latest.maxClicks !== null && latest.clicksCount >= latest.maxClicks);
+    if (isExhaustedOrInactive) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "LINK_INACTIVE_OR_EXPIRED",
+            message: "This link is no longer active",
+          },
         },
-      },
-      { status: 410, headers: { "Cache-Control": "private, no-store" } },
-    );
+        { status: 410, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
   }
 
   return NextResponse.json(

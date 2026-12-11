@@ -87,8 +87,10 @@ export function LiveMiniPreview({
               width={40}
               height={40}
               onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src =
-                  "/brand/author-avatar.png";
+                const img = e.currentTarget as HTMLImageElement;
+                if (img.dataset.fallbackApplied === "1") return;
+                img.dataset.fallbackApplied = "1";
+                img.src = "/brand/author-avatar.png";
               }}
               className="h-10 w-10 shrink-0 rounded-xl border object-cover"
               style={{ borderColor: `rgba(${tokens.accentRgb}, 0.4)` }}

@@ -8,15 +8,25 @@ export const PIN_WINDOW_MS = 60_000;
 const PIN_PURGE_AGE_MS = 86_400_000;
 
 export function extractClientIdentifier(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) {
-    const firstIp = forwarded.split(",")[0]?.trim();
-    if (firstIp) return firstIp;
+  const cfIp = headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  const vercelIp = headers.get("x-vercel-forwarded-for")?.trim();
+  if (vercelIp) {
+    const rightmostVercel = vercelIp.split(",").pop()?.trim();
+    if (rightmostVercel) return rightmostVercel;
   }
   const realIp = headers.get("x-real-ip")?.trim();
   if (realIp) return realIp;
-  const cfIp = headers.get("cf-connecting-ip")?.trim();
-  if (cfIp) return cfIp;
+  const forwarded = headers.get("x-forwarded-for");
+  if (forwarded) {
+    // Read rightmost hop appended by our reverse proxy instead of client-spoofable leftmost IP.
+    const parts = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const rightmostIp = parts[parts.length - 1];
+    if (rightmostIp) return rightmostIp;
+  }
   return "anonymous-local";
 }
 

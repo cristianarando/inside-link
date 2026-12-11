@@ -26,6 +26,25 @@ import type { AppDatabase } from "./link.service";
 
 export const DEFAULT_SETTINGS_ID = "default" as const;
 
+const SafeAvatarUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine((val) => {
+    if (val.startsWith("/") && !val.startsWith("//")) return true;
+    try {
+      const parsed = new URL(val);
+      return (
+        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        !parsed.username &&
+        !parsed.password
+      );
+    } catch {
+      return false;
+    }
+  }, "Avatar URL must be a relative path (/...) or credential-free http(s) URL");
+
 const SafeHrefOrPathSchema = z
   .string()
   .trim()
@@ -59,7 +78,7 @@ export const UpdateSiteSettingsSchema = z.object({
   displayName: z.string().trim().min(1, "Display name is required").max(80),
   headline: z.string().trim().min(1, "Headline is required").max(120),
   bio: z.string().trim().max(400),
-  avatarUrl: SafeHrefOrPathSchema,
+  avatarUrl: SafeAvatarUrlSchema,
   statusText: z.preprocess(
     (v) => (typeof v === "string" && v.trim() === "" ? null : v),
     z.string().trim().max(80).nullable(),

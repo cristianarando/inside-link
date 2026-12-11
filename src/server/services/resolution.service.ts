@@ -312,9 +312,9 @@ export function createResolutionService(db: AppDatabase) {
           shouldTrackClick: false,
         };
       }
-      if (hasUnlockCookie && row.type === "DIRECT" && row.isCloaked) {
-        const unlockedCloakedUrl = resolveDirectLocation(row, dto, options);
-        if (!unlockedCloakedUrl) {
+      if (hasUnlockCookie && row.type === "DIRECT") {
+        const unlockedUrl = resolveDirectLocation(row, dto, options);
+        if (!unlockedUrl) {
           return {
             kind: "NOT_FOUND",
             status: 404,
@@ -322,12 +322,30 @@ export function createResolutionService(db: AppDatabase) {
             shouldTrackClick: false,
           };
         }
+        if (row.isCloaked) {
+          return {
+            kind: "CLOAKED_VIEW",
+            status: 200,
+            linkId: row.id,
+            link: dto,
+            destinationUrl: unlockedUrl,
+            shouldTrackClick: false,
+          };
+        }
+        const status = (
+          row.redirectStatus === 301 ||
+          row.redirectStatus === 302 ||
+          row.redirectStatus === 307 ||
+          row.redirectStatus === 308
+            ? row.redirectStatus
+            : 307
+        ) as 301 | 302 | 307 | 308;
         return {
-          kind: "CLOAKED_VIEW",
-          status: 200,
+          kind: "REDIRECT",
+          status,
           linkId: row.id,
-          link: dto,
-          destinationUrl: unlockedCloakedUrl,
+          location: unlockedUrl,
+          noindex: !isPubliclyDiscoverable(dto, categoryVisible),
           shouldTrackClick: false,
         };
       }

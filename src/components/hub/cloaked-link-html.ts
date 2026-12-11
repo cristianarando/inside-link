@@ -49,9 +49,15 @@ export function renderCloakedLinkHtml(
   <iframe
     src="${safeSrc}"
     title="${title}"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
     allow="fullscreen; clipboard-write; encrypted-media; picture-in-picture"
     referrerpolicy="strict-origin-when-cross-origin"
   ></iframe>
+  <noscript>
+    <p style="color:#a1a1aa;padding:24px;font-family:system-ui,sans-serif;text-align:center">
+      JavaScript is disabled. <a href="${safeSrc}" style="color:#fafafa">${safeSrc}</a>
+    </p>
+  </noscript>
 </body>
 </html>`;
 }

@@ -1,6 +1,10 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const PIN_UNLOCK_TTL_SECONDS = 900;
+
+function hashPasswordDigest(passwordHash: string): string {
+  return createHash("sha256").update(passwordHash).digest("hex").slice(0, 16);
+}
 
 function getPinTokenSecret(): string {
   return process.env.BETTER_AUTH_SECRET || "insidelink-dev-pin-token-secret";
@@ -65,8 +69,8 @@ export function createPinUnlockCookieHeader(
   now: Date = new Date(),
 ): string {
   const expUnixSec = Math.floor(now.getTime() / 1000) + PIN_UNLOCK_TTL_SECONDS;
-  const passwordHashPrefix8 = passwordHash.slice(0, 8);
-  const payload = `${linkId}.${expUnixSec}.${passwordHashPrefix8}`;
+  const passwordDigest = hashPasswordDigest(passwordHash);
+  const payload = `${linkId}.${expUnixSec}.${passwordDigest}`;
   const hmacHex = signPayload(payload);
   const token = `${payload}.${hmacHex}`;
 
@@ -109,7 +113,7 @@ export function hasValidPinUnlockCookie(
     const [tokenLinkId, expStr, hashPrefix, hmacHex] = parts;
     if (!tokenLinkId || !expStr || !hashPrefix || !hmacHex) return false;
     if (tokenLinkId !== linkId) return false;
-    if (hashPrefix !== passwordHash.slice(0, 8)) return false;
+    if (hashPrefix !== hashPasswordDigest(passwordHash)) return false;
     if (!/^\d+$/.test(expStr)) return false;
 
     const expUnixSec = Number(expStr);

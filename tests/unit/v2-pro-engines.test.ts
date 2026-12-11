@@ -8,6 +8,7 @@ import {
   evaluateSmartRouting,
   extractPreferredLanguageCandidates,
   extractSmartRoutingContext,
+  RoutingRuleSchema,
   type RoutingRule,
 } from "@/lib/smart-routing";
 import {
@@ -221,6 +222,37 @@ describe("Smart Conditional Routing Engine — evaluateSmartRouting", () => {
         os: "Linux",
       }),
     ).toBeNull();
+  });
+
+  it("rejects credentialed URLs in RoutingRuleSchema and skips them in evaluateSmartRouting", () => {
+    const parsed = RoutingRuleSchema.safeParse({
+      id: "cred-rule",
+      destinationUrl: "https://user:pass@example.com/secret",
+      countries: ["US"],
+    });
+    expect(parsed.success).toBe(false);
+
+    const maliciousRules: RoutingRule[] = [
+      {
+        id: "cred-rule",
+        destinationUrl: "https://user:pass@example.com/secret",
+        countries: ["US"],
+      },
+      {
+        id: "user-only-cred",
+        destinationUrl: "https://token@example.com/secret",
+        countries: ["US"],
+      },
+      {
+        id: "safe-fallback",
+        destinationUrl: "https://example.com/safe",
+        countries: ["US"],
+      },
+    ];
+
+    expect(evaluateSmartRouting(maliciousRules, { country: "US" })).toBe(
+      "https://example.com/safe",
+    );
   });
 });
 

@@ -72,7 +72,10 @@ function parseIpv6Groups(rawIp: string): number[] | null {
       ((octets[0]! << 8) | octets[1]!) >>> 0,
       ((octets[2]! << 8) | octets[3]!) >>> 0,
     ];
-    working = working.slice(0, lastColon);
+    working =
+      lastColon > 0 && working[lastColon - 1] === ":"
+        ? working.slice(0, lastColon + 1)
+        : working.slice(0, lastColon);
   }
 
   const targetGroups = embeddedV4Groups ? 6 : 8;
@@ -132,12 +135,43 @@ export function isPublicIpAddress(ip: string): boolean {
     return false;
   }
 
-  if ((isAllZeroPrefix(5) && groups[5] === 0xffff) || isAllZeroPrefix(6)) {
+  if (
+    (isAllZeroPrefix(5) && groups[5] === 0xffff) ||
+    (isAllZeroPrefix(4) && groups[4] === 0xffff && groups[5] === 0) ||
+    isAllZeroPrefix(6)
+  ) {
     const a = (groups[6]! >> 8) & 0xff;
     const b = groups[6]! & 0xff;
     const c = (groups[7]! >> 8) & 0xff;
     return isPublicIpv4Octets(a, b, c);
   }
+
+  // NAT64 well-known prefix 64:ff9b::/96 and local-use 64:ff9b:1::/48
+  if (groups[0] === 0x0064 && groups[1] === 0xff9b) {
+    if (groups[2] === 0x0001) return false;
+    if (
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0 &&
+      groups[5] === 0
+    ) {
+      const a = (groups[6]! >> 8) & 0xff;
+      const b = groups[6]! & 0xff;
+      const c = (groups[7]! >> 8) & 0xff;
+      return isPublicIpv4Octets(a, b, c);
+    }
+  }
+
+  // 6to4 (2002::/16) embeds an IPv4 address in groups[1..2]
+  if (groups[0] === 0x2002) {
+    const a = (groups[1]! >> 8) & 0xff;
+    const b = groups[1]! & 0xff;
+    const c = (groups[2]! >> 8) & 0xff;
+    return isPublicIpv4Octets(a, b, c);
+  }
+
+  // Teredo tunneling (2001:0000::/32)
+  if (groups[0] === 0x2001 && groups[1] === 0x0000) return false;
 
   if ((groups[0]! & 0xfe00) === 0xfc00) return false;
   if ((groups[0]! & 0xffc0) === 0xfe80) return false;

@@ -12,6 +12,7 @@ import { renderPinUnlockHtml } from "@/components/hub/pin-unlock-html";
 import {
   checkPinRateLimit,
   computePinAttemptKey,
+  extractClientIdentifier,
   PIN_MAX_ATTEMPTS,
   PIN_WINDOW_MS,
   recordFailedPinAttempt,
@@ -344,6 +345,97 @@ describe("PIN Security Hardening, Unlock Tokens & HUB Click Tracking", () => {
       );
       expect(resetAttempt.attemptsCount).toBe(1);
       expect(resetAttempt.remainingAttempts).toBe(PIN_MAX_ATTEMPTS - 1);
+    } finally {
+      client.close();
+    }
+  });
+
+  it("extracts rightmost x-forwarded-for hop and prioritizes cf-connecting-ip to block IP spoofing", () => {
+    const spoofedHeaders = new Headers({
+      "x-forwarded-for": "1.2.3.4, 198.51.100.10, 203.0.113.55",
+    });
+    expect(extractClientIdentifier(spoofedHeaders)).toBe("203.0.113.55");
+
+    const cfHeaders = new Headers({
+      "cf-connecting-ip": "192.0.2.99",
+      "x-forwarded-for": "1.2.3.4, 203.0.113.55",
+    });
+    expect(extractClientIdentifier(cfHeaders)).toBe("192.0.2.99");
+
+    const vercelHeaders = new Headers({
+      "x-vercel-forwarded-for": "1.2.3.4, 198.51.100.77",
+      "x-real-ip": "192.0.2.5",
+    });
+    expect(extractClientIdentifier(vercelHeaders)).toBe("198.51.100.77");
+  });
+
+  it("honors HttpOnly unlock cookie on direct GET for non-cloaked DIRECT links and avoids false 410 for search crawlers", async () => {
+    const { client, db, linkService, resolutionService } = await setupEnv();
+    try {
+      const directLink = await linkService.createLink({
+        slug: "direct-cookie-test",
+        type: "DIRECT",
+        destinationUrl: "https://cristianarando.dev/private-doc",
+        title: "Private Direct Doc",
+        pin: "2468",
+        cloakDestination: false,
+        maxClicks: 2,
+      });
+
+      // Crawler hitting /unlock does not trigger a false 410 (recorded=false because crawlers are ignored, but link is still active)
+      const crawlerUnlockRes = await handlePinUnlockPost(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/slug/direct-cookie-test/unlock",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "user-agent": "Googlebot/2.1 (+http://www.google.com/bot.html)",
+            },
+            body: JSON.stringify({ pin: "2468" }),
+          },
+        ),
+        "direct-cookie-test",
+        { db, resolution: resolutionService },
+      );
+      expect(crawlerUnlockRes.status).toBe(200);
+
+      // Human unlock consumes the single click (maxClicks = 1) and receives HttpOnly cookie
+      const humanUnlockRes = await handlePinUnlockPost(
+        new Request(
+          "https://links.cristianarando.dev/api/v1/slug/direct-cookie-test/unlock",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "user-agent": "Mozilla/5.0 Chrome/135.0",
+            },
+            body: JSON.stringify({ pin: "2468" }),
+          },
+        ),
+        "direct-cookie-test",
+        { db, resolution: resolutionService },
+      );
+      expect(humanUnlockRes.status).toBe(200);
+      const setCookie = humanUnlockRes.headers.get("set-cookie") ?? "";
+      const unlockCookie = setCookie.split(";")[0] ?? "";
+      expect(unlockCookie).toContain(`il_unlock_${directLink.id}=`);
+
+      // Immediate direct GET with the valid unlock cookie resolves to 307 redirect (not PIN prompt)
+      const followUpGet = await handleSlugGet(
+        new Request("https://links.cristianarando.dev/direct-cookie-test", {
+          headers: {
+            cookie: unlockCookie,
+            "user-agent": "Mozilla/5.0 Chrome/135.0",
+          },
+        }),
+        "direct-cookie-test",
+        resolutionService,
+      );
+      expect(followUpGet.status).toBe(307);
+      expect(followUpGet.headers.get("location")).toBe(
+        "https://cristianarando.dev/private-doc",
+      );
     } finally {
       client.close();
     }

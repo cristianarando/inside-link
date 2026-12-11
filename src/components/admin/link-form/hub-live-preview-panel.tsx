@@ -132,6 +132,7 @@ export function HubLivePreviewPanel({
           <iframe
             title="Live HUB page preview"
             srcDoc={previewHtml}
+            sandbox="allow-scripts"
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
             style={{
               width,

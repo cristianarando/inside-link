@@ -29,6 +29,11 @@ describe("Metadata Service — SSRF Protection & IP Filtering", () => {
       "fe80::1%eth0",
       "::ffff:127.0.0.1",
       "::ffff:169.254.169.254",
+      "::ffff:0:127.0.0.1",
+      "64:ff9b::127.0.0.1",
+      "64:ff9b:1::1",
+      "2002:0a00:0001::1",
+      "2001:0::1",
     ];
 
     for (const ip of blockedIps) {
@@ -40,6 +45,8 @@ describe("Metadata Service — SSRF Protection & IP Filtering", () => {
       "1.1.1.1",
       "93.184.216.34",
       "2606:4700:4700::1111",
+      "64:ff9b::8.8.8.8",
+      "2002:0808:0808::1",
     ];
     for (const ip of publicIps) {
       expect(isPublicIpAddress(ip), `Expected ${ip} to be allowed`).toBe(true);
