@@ -85,6 +85,9 @@ function detectOverwrittenFields(
   if (Boolean(existing.isNoindex) !== Boolean(incoming.isNoindex)) {
     changed.push("isNoindex");
   }
+  if (Boolean(existing.isAgeRestricted) !== Boolean(incoming.isAgeRestricted)) {
+    changed.push("isAgeRestricted");
+  }
   if (
     (existing.startsAt?.toISOString() ?? null) !==
     (incoming.startsAt?.toISOString() ?? null)
@@ -172,6 +175,7 @@ function buildWritableBackupFields(
     isPublic: item.isPublic,
     isPinned: item.isPinned,
     isNoindex: item.isNoindex,
+    isAgeRestricted: item.isAgeRestricted,
     startsAt: item.startsAt ?? null,
     expiresAt: item.expiresAt ?? null,
     expiredRedirectUrl: item.expiredRedirectUrl ?? null,

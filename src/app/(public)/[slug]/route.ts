@@ -1,5 +1,6 @@
 import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
 import { after, type NextRequest } from "next/server";
+import { renderAgeGateHtml } from "@/components/hub/age-gate-html";
 import { renderCloakedLinkHtml } from "@/components/hub/cloaked-link-html";
 import { renderExpiredLinkHtml } from "@/components/hub/expired-link-view";
 import { renderHubLandingHtml } from "@/components/hub/hub-landing-html";
@@ -211,6 +212,26 @@ export async function handleSlugGet(
       const html = renderScheduledCountdownHtml({
         link: result.link,
         startsAt: result.startsAt,
+        themeTokens,
+      });
+      return new Response(html, { status: 200, headers });
+    }
+
+    case "AGE_GATE_REQUIRED": {
+      const headers = {
+        "Content-Type": "text/html; charset=utf-8",
+        ...NO_STORE_HEADERS,
+        ...NOINDEX_HEADERS,
+      };
+      if (isHead) {
+        return new Response(null, { status: 200, headers });
+      }
+      const globalSettings = await settingsSvc.getSiteSettings();
+      const themeTokens = resolveThemeTokens(globalSettings, result.theme);
+      const html = renderAgeGateHtml({
+        slug: result.slug,
+        title: result.title,
+        description: result.description,
         themeTokens,
       });
       return new Response(html, { status: 200, headers });

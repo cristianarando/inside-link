@@ -335,6 +335,67 @@ export function renderHubStylesCss(): string {
     .lb-stage img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border-radius:6px}
     .lb-caption{margin:0;padding:10px 14px;font-size:12px;color:#a1a1aa;border-top:1px solid #27272a}
 
+    .note-card{border-radius:10px;border:1px solid #27272a;background:#161618;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
+    .note-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .note-meta{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#f4f4f5;min-width:0}
+    .note-actions{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+    .note-action-btn{padding:3px 9px;border-radius:6px;border:1px solid #27272a;background:#111113;color:#d4d4d8;font-family:ui-monospace,monospace;font-size:10.5px;cursor:pointer;transition:border-color .15s ease,color .15s ease}
+    .note-action-btn:hover{border-color:rgba(var(--il-accent-rgb),.45);color:#fff}
+    .note-read-btn{border-color:rgba(var(--il-accent-rgb),.36);color:var(--il-accent-muted,#6ee7b7)}
+    .note-preview{margin:0;font-size:12px;line-height:1.45;color:#a1a1aa;white-space:pre-line}
+
+    dialog.hub-note-dialog{
+      margin:auto;
+      padding:0;
+      border:1px solid #27272a;
+      border-radius:12px;
+      background:#111113;
+      color:#f4f4f5;
+      max-width:min(540px,92vw);
+      width:100%;
+      box-shadow:0 24px 64px rgba(0,0,0,.85);
+      overflow:hidden;
+    }
+    dialog.hub-note-dialog::backdrop{background:rgba(2,3,6,.8);backdrop-filter:blur(6px)}
+    .note-modal-body{padding:16px;max-height:65vh;overflow-y:auto;font-size:13.5px;line-height:1.65;color:#e4e4e7;white-space:pre-wrap;word-break:break-word}
+
+    .donation-card{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:11px 13px;
+      border-radius:10px;
+      border:1px solid rgba(var(--il-accent-rgb),.42);
+      background:linear-gradient(135deg,rgba(var(--il-accent-rgb),.14),rgba(22,22,24,.94));
+      color:#fafafa;
+      text-decoration:none;
+      transition:transform .14s ease,border-color .15s ease,box-shadow .15s ease;
+    }
+    .donation-card:hover{
+      transform:translateY(-1px);
+      border-color:rgba(var(--il-accent-rgb),.75);
+      box-shadow:0 8px 24px -10px rgba(var(--il-accent-rgb),.45);
+    }
+    .donation-main{display:flex;align-items:center;gap:10px;min-width:0}
+    .donation-icon{
+      width:30px;height:30px;border-radius:8px;flex-shrink:0;
+      display:inline-flex;align-items:center;justify-content:center;
+      background:rgba(var(--il-accent-rgb),.18);
+      border:1px solid rgba(var(--il-accent-rgb),.35);
+      color:var(--il-accent-muted,#6ee7b7);
+    }
+    .donation-copy{display:flex;flex-direction:column;gap:1px;min-width:0}
+    .donation-title{font-size:13px;font-weight:600;color:#fafafa;line-height:1.25}
+    .donation-sub{font-size:11.5px;color:#d4d4d8;line-height:1.3}
+    .donation-right{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
+    .donation-badge{
+      padding:2px 8px;border-radius:999px;
+      background:var(--il-accent,#10b981);color:var(--il-accent-text,#052e16);
+      font-family:ui-monospace,monospace;font-size:10.5px;font-weight:700;
+      white-space:nowrap;
+    }
+
     .meta-section{display:flex;flex-direction:column;gap:6px}
     .tags{display:flex;flex-wrap:wrap;gap:6px}
     .tag{padding:3px 8px;border-radius:6px;background:#161618;border:1px solid #27272a;font-family:ui-monospace,monospace;font-size:11px;color:#a1a1aa}

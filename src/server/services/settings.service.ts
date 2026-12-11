@@ -139,6 +139,7 @@ export const UpdateSiteSettingsSchema = z.object({
   socialChipsStyle: SocialChipsStyleSchema.default("default"),
   scrollAutoActivate: z.boolean().default(false),
   stickyMobileBar: z.boolean().default(false),
+  vcardEnabled: z.boolean().default(true),
   socialLinks: z.array(SocialLinkItemSchema).max(12),
 });
 
@@ -204,6 +205,7 @@ export function buildDefaultSiteSettings(
     socialChipsStyle: "default" as const,
     scrollAutoActivate: false,
     stickyMobileBar: false,
+    vcardEnabled: true,
     socialLinks: [] as SocialLinkItem[],
     updatedAt: now.toISOString(),
   };
@@ -324,6 +326,7 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
     socialChipsStyle,
     scrollAutoActivate,
     stickyMobileBar,
+    vcardEnabled: Boolean(row.vcardEnabled ?? true),
     socialLinks: parseSocialLinks(row.socialLinksJson),
     resolvedTheme,
     updatedAt: row.updatedAt.toISOString(),
@@ -440,6 +443,10 @@ export function createSettingsService(db: AppDatabase) {
         patch.stickyMobileBar !== undefined
           ? patch.stickyMobileBar
           : current.stickyMobileBar,
+      vcardEnabled:
+        patch.vcardEnabled !== undefined
+          ? patch.vcardEnabled
+          : current.vcardEnabled,
       socialLinksJson: JSON.stringify(
         patch.socialLinks !== undefined
           ? patch.socialLinks
@@ -480,6 +487,7 @@ export function createSettingsService(db: AppDatabase) {
           socialChipsStyle: nextValues.socialChipsStyle,
           scrollAutoActivate: nextValues.scrollAutoActivate,
           stickyMobileBar: nextValues.stickyMobileBar,
+          vcardEnabled: nextValues.vcardEnabled,
           socialLinksJson: nextValues.socialLinksJson,
           updatedAt: nextValues.updatedAt,
         },

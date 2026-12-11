@@ -177,6 +177,65 @@ export function renderHubClientScript(options: {
           }
         });
       }
+
+      var copyNoteBtns = root.querySelectorAll('[data-copy-note]');
+      copyNoteBtns.forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var text = btn.getAttribute('data-note-body') || '';
+          var subLinkId = btn.getAttribute('data-sub-link-id');
+          if (subLinkId) sendHubBeacon(subLinkId);
+          if (text && navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(function(){
+              btn.textContent = 'Copied!';
+              setTimeout(function(){ btn.textContent = 'Copy'; }, 1800);
+            }).catch(function(){});
+          }
+        });
+      });
+
+      var noteDialog = document.querySelector('[data-hub-note-dialog]');
+      var noteOpenBtns = root.querySelectorAll('[data-note-open]');
+      if (noteDialog && noteOpenBtns.length > 0) {
+        var noteModalTitle = noteDialog.querySelector('[data-note-modal-title]');
+        var noteModalBody = noteDialog.querySelector('[data-note-modal-body]');
+        var noteModalCopy = noteDialog.querySelector('[data-note-modal-copy]');
+        var noteModalClose = noteDialog.querySelector('[data-note-modal-close]');
+        var lastNoteTrigger = null;
+
+        function closeNoteModal() {
+          if (noteDialog.close) noteDialog.close();
+          else noteDialog.removeAttribute('open');
+          if (lastNoteTrigger && lastNoteTrigger.focus) lastNoteTrigger.focus();
+        }
+
+        noteOpenBtns.forEach(function(btn){
+          btn.addEventListener('click', function(){
+            lastNoteTrigger = btn;
+            var subLinkId = btn.getAttribute('data-sub-link-id');
+            if (subLinkId) sendHubBeacon(subLinkId);
+            if (noteModalTitle) noteModalTitle.textContent = btn.getAttribute('data-note-title') || 'Note';
+            if (noteModalBody) noteModalBody.textContent = btn.getAttribute('data-note-body') || '';
+            if (noteDialog.showModal) noteDialog.showModal();
+            else noteDialog.setAttribute('open', 'true');
+          });
+        });
+
+        if (noteModalCopy) {
+          noteModalCopy.addEventListener('click', function(){
+            var text = noteModalBody ? (noteModalBody.textContent || '') : '';
+            if (text && navigator.clipboard) {
+              navigator.clipboard.writeText(text).then(function(){
+                noteModalCopy.textContent = 'Copied!';
+                setTimeout(function(){ noteModalCopy.textContent = 'Copy'; }, 1800);
+              }).catch(function(){});
+            }
+          });
+        }
+        if (noteModalClose) noteModalClose.addEventListener('click', closeNoteModal);
+        noteDialog.addEventListener('click', function(e){
+          if (e.target === noteDialog) closeNoteModal();
+        });
+      }
     })();
   </script>`;
 }

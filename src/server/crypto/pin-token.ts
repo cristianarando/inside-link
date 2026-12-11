@@ -134,3 +134,81 @@ export function hasValidPinUnlockCookie(
     return false;
   }
 }
+
+export const AGE_GATE_TTL_SECONDS = 86_400;
+
+export function getAgeGateCookieName(linkId: string): string {
+  return `il_age_${linkId}`;
+}
+
+/**
+ * Creates a signed stateless `Set-Cookie` header granting 24-hour 18+ age-gate clearance
+ * for a restricted link (`Max-Age=86400`).
+ */
+export function createAgeGateCookieHeader(
+  linkId: string,
+  now: Date = new Date(),
+): string {
+  const expUnixSec = Math.floor(now.getTime() / 1000) + AGE_GATE_TTL_SECONDS;
+  const payload = `age.${linkId}.${expUnixSec}`;
+  const hmacHex = signPayload(payload);
+  const token = `${payload}.${hmacHex}`;
+
+  const parts = [
+    `${getAgeGateCookieName(linkId)}=${token}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${AGE_GATE_TTL_SECONDS}`,
+  ];
+
+  if (process.env.NODE_ENV === "production") {
+    parts.push("Secure");
+  }
+
+  return parts.join("; ");
+}
+
+/**
+ * Verifies the stateless HMAC-SHA256 18+ age-gate cookie for a given link
+ * using constant-time comparison.
+ */
+export function hasValidAgeGateCookie(
+  headers: Headers | Record<string, string | string[] | undefined> | undefined,
+  linkId: string,
+  now: Date = new Date(),
+): boolean {
+  try {
+    const cookieHeader = readCookieHeader(headers);
+    const token = extractCookieValue(
+      cookieHeader,
+      getAgeGateCookieName(linkId),
+    );
+    if (!token) return false;
+
+    const parts = token.split(".");
+    if (parts.length !== 4) return false;
+
+    const [prefix, tokenLinkId, expStr, hmacHex] = parts;
+    if (prefix !== "age" || !tokenLinkId || !expStr || !hmacHex) return false;
+    if (tokenLinkId !== linkId) return false;
+    if (!/^\d+$/.test(expStr)) return false;
+
+    const expUnixSec = Number(expStr);
+    const nowUnixSec = Math.floor(now.getTime() / 1000);
+    if (!Number.isFinite(expUnixSec) || expUnixSec <= nowUnixSec) {
+      return false;
+    }
+
+    if (!/^[a-f0-9]{64}$/i.test(hmacHex)) return false;
+
+    const expectedHex = signPayload(`age.${tokenLinkId}.${expStr}`);
+    const actualBuf = Buffer.from(hmacHex.toLowerCase(), "hex");
+    const expectedBuf = Buffer.from(expectedHex, "hex");
+    if (actualBuf.length !== expectedBuf.length) return false;
+
+    return timingSafeEqual(actualBuf, expectedBuf);
+  } catch {
+    return false;
+  }
+}

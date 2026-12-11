@@ -1255,6 +1255,7 @@ export function LinkFormModal({
                   isPinned,
                   sortOrder: 0,
                   hasPin: hasDraftPin,
+                  isAgeRestricted: false,
                   isScheduled: Boolean(
                     startsAtInput && new Date(startsAtInput) > new Date(),
                   ),

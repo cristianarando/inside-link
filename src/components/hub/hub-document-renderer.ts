@@ -21,6 +21,7 @@ import {
   renderActionClusterHtml,
   renderInlineImageBlocksHtml,
   renderLightboxDialogHtml,
+  renderNoteReaderDialogHtml,
   renderRichExtraBlockHtml,
   renderScreenshotGallerySectionHtml,
   renderTechStackSectionHtml,
@@ -195,6 +196,9 @@ export function renderHubDocumentHtml(
 
   const stylesCss = renderHubStylesCss();
 
+  const hasNoteBlocks = allBlocks.some(
+    (block) => (block.kind ?? "button") === "note",
+  );
   const hasRichGrid = Boolean(
     techStackHtml || galleryHtml || heroComposition === "split",
   );
@@ -226,6 +230,7 @@ export function renderHubDocumentHtml(
     ${footerHtml}
   </main>
   ${hasLightboxImages ? renderLightboxDialogHtml() : ""}
+  ${hasNoteBlocks ? renderNoteReaderDialogHtml() : ""}
   ${renderHubClientScript({ previewMode: options.previewMode })}
 </body>
 </html>`;

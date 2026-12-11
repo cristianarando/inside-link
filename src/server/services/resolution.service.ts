@@ -15,7 +15,10 @@ import {
 } from "@/lib/smart-routing";
 import type { LinkThemeOverride } from "@/lib/themes";
 import type { LinkDTO } from "@/lib/types/link-dto";
-import { hasValidPinUnlockCookie } from "../crypto/pin-token";
+import {
+  hasValidAgeGateCookie,
+  hasValidPinUnlockCookie,
+} from "../crypto/pin-token";
 import { categories, clickEvents, links, type Link } from "../db/schema";
 import { toLinkDTO, type AppDatabase } from "./link.service";
 
@@ -52,6 +55,17 @@ export type SlugResolutionResult =
       linkId: string;
       link: LinkDTO;
       startsAt: string;
+      shouldTrackClick: false;
+    }
+  | {
+      kind: "AGE_GATE_REQUIRED";
+      status: 200;
+      linkId: string;
+      slug: string;
+      title: string;
+      description: string | null;
+      icon: string;
+      theme: LinkThemeOverride | null;
       shouldTrackClick: false;
     }
   | {
@@ -291,6 +305,23 @@ export function createResolutionService(db: AppDatabase) {
         linkId: row.id,
         link: dto,
         startsAt: row.startsAt.toISOString(),
+        shouldTrackClick: false,
+      };
+    }
+
+    if (
+      row.isAgeRestricted &&
+      !hasValidAgeGateCookie(options.headers, row.id, now)
+    ) {
+      return {
+        kind: "AGE_GATE_REQUIRED",
+        status: 200,
+        linkId: row.id,
+        slug: row.slug,
+        title: row.title,
+        description: row.description,
+        icon: row.icon,
+        theme: dto.theme,
         shouldTrackClick: false,
       };
     }

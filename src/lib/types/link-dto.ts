@@ -89,6 +89,7 @@ export interface LinkDTO {
   sortOrder: number;
   isNoindex: boolean;
   hasPin: boolean;
+  isAgeRestricted: boolean;
   isScheduled: boolean;
   startsAt: string | null;
   isExpired: boolean;
@@ -121,6 +122,7 @@ export interface PublicLinkDTO {
   isPinned: boolean;
   sortOrder: number;
   hasPin: boolean;
+  isAgeRestricted: boolean;
   isScheduled: boolean;
   startsAt: string | null;
   theme: LinkThemeOverride | null;
@@ -168,6 +170,7 @@ export interface SiteSettingsDTO {
   socialChipsStyle: SocialChipsStyle;
   scrollAutoActivate: boolean;
   stickyMobileBar: boolean;
+  vcardEnabled: boolean;
   socialLinks: SocialLinkItem[];
   resolvedTheme: ResolvedThemeTokens;
   updatedAt: string;
@@ -207,6 +210,7 @@ export interface LinkBackupItem {
   sortOrder?: number;
   isNoindex?: boolean;
   hasPin?: boolean;
+  isAgeRestricted?: boolean;
   startsAt: string | null;
   expiresAt: string | null;
   expiredRedirectUrl: string | null;

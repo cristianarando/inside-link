@@ -253,6 +253,7 @@ export function toLinkDTO(row: Link, now: Date = new Date()): LinkDTO {
     sortOrder: row.sortOrder ?? 0,
     isNoindex: Boolean(row.isNoindex),
     hasPin: row.passwordHash !== null,
+    isAgeRestricted: Boolean(row.isAgeRestricted),
     isScheduled: isLinkScheduled(row, now),
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
     isExpired: isLinkExpired(row, now),
@@ -286,9 +287,14 @@ export function toPublicLinkDTO(
 ): PublicLinkDTO {
   const scheduled = isLinkScheduled(row, now);
   const hasPin = row.passwordHash !== null;
+  const isAgeRestricted = Boolean(row.isAgeRestricted);
   const appearance = safeParseHubAppearance(row.hubAppearanceJson);
   const canExposePublicVisuals =
-    row.type === "HUB" && row.isPublic && !hasPin && !scheduled;
+    row.type === "HUB" &&
+    row.isPublic &&
+    !hasPin &&
+    !isAgeRestricted &&
+    !scheduled;
   const canExposeCover =
     canExposePublicVisuals &&
     Boolean(
@@ -316,6 +322,7 @@ export function toPublicLinkDTO(
     isPinned: row.isPinned,
     sortOrder: row.sortOrder ?? 0,
     hasPin,
+    isAgeRestricted,
     isScheduled: scheduled,
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
     theme: safeParseTheme(row.themeJson),
@@ -354,6 +361,7 @@ export function toLinkBackupItem(row: Link): LinkBackupItem {
     sortOrder: row.sortOrder ?? 0,
     isNoindex: Boolean(row.isNoindex),
     hasPin: row.passwordHash !== null,
+    isAgeRestricted: Boolean(row.isAgeRestricted),
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
     expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
     expiredRedirectUrl: row.expiredRedirectUrl ?? null,

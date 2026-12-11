@@ -47,6 +47,8 @@ export const HUB_BLOCK_KINDS = [
   "spotify",
   "code",
   "callout",
+  "note",
+  "donation",
 ] as const;
 
 export type HubBlockKind = (typeof HUB_BLOCK_KINDS)[number];
@@ -65,6 +67,8 @@ export interface HubLinkItem {
   codeText?: string | null;
   codeLanguage?: string | null;
   calloutTone?: CalloutTone | null;
+  noteContent?: string | null;
+  donationBadge?: string | null;
   imageUrl?: string | null;
   imageAlt?: string | null;
   caption?: string | null;
@@ -82,6 +86,14 @@ const HubLinkItemBaseSchema = z.object({
   codeText: z.string().max(1000).optional().nullable(),
   codeLanguage: z.string().max(24).optional().nullable(),
   calloutTone: z.enum(CALLOUT_TONES).optional().nullable(),
+  noteContent: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+    z.string().trim().max(4000).optional().nullable(),
+  ),
+  donationBadge: z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+    z.string().trim().max(40).optional().nullable(),
+  ),
   imageUrl: z.preprocess(
     (val) => (typeof val === "string" && val.trim() === "" ? null : val),
     SafeEditorialImageUrlSchema.optional().nullable(),
@@ -105,7 +117,8 @@ export const HubLinkItemSchema = HubLinkItemBaseSchema.superRefine(
       kind === "button" ||
       kind === "github-repo" ||
       kind === "youtube" ||
-      kind === "spotify"
+      kind === "spotify" ||
+      kind === "donation"
     ) {
       if (!item.url || item.url.trim().length === 0) {
         ctx.addIssue({
@@ -173,6 +186,17 @@ export const HubLinkItemSchema = HubLinkItemBaseSchema.superRefine(
             "Callout body text (sublabel) is required for callout blocks",
         });
       }
+    } else if (kind === "note") {
+      const noteText =
+        (typeof item.noteContent === "string" ? item.noteContent.trim() : "") ||
+        (typeof item.sublabel === "string" ? item.sublabel.trim() : "");
+      if (!noteText) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["noteContent"],
+          message: "Note content is required for note blocks",
+        });
+      }
     }
   },
 );
@@ -215,6 +239,7 @@ export const BaseLinkSchema = z.object({
     .max(32)
     .optional()
     .nullable(),
+  isAgeRestricted: z.boolean().default(false),
   startsAt: z.coerce.date().optional().nullable(),
   expiresAt: z.coerce.date().optional().nullable(),
   expiredRedirectUrl: OptionalNullableSafeUrlSchema,

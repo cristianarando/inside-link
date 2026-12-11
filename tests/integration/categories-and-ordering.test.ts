@@ -159,10 +159,13 @@ describe("Editorial Categories, Non-Destructive 0004 Migration & Ordering", () =
         ],
       });
 
-      // Apply 0004 and 0005 additive migrations on top of pre-populated DB
+      // Apply 0004 through 0008 additive migrations on top of pre-populated DB
       for (const file of [
         "0004_editorial_categories_and_ordering.sql",
         "0005_first_joshua_kane.sql",
+        "0006_visual_studio_v3.sql",
+        "0007_kinetic_slash_fx.sql",
+        "0008_phase3_selective_features.sql",
       ]) {
         const sqlText = fs.readFileSync(path.join(migrationsDir, file), "utf8");
         for (const stmt of splitStatements(sqlText)) {

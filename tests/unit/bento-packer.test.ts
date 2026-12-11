@@ -19,6 +19,7 @@ function makeItem(overrides: Partial<PublicLinkDTO>): PublicLinkDTO {
     isPinned: false,
     sortOrder: 10,
     hasPin: false,
+    isAgeRestricted: false,
     isScheduled: false,
     startsAt: null,
     theme: null,

@@ -336,7 +336,75 @@ export function renderRichExtraBlockHtml(item: HubLinkItem): string {
     </div>`;
   }
 
+  if (kind === "note") {
+    const noteBody = (item.noteContent ?? item.sublabel ?? "").trim();
+    if (!noteBody) return "";
+    const previewText = (item.sublabel ?? noteBody).trim();
+    const truncatedPreview =
+      previewText.length > 140
+        ? `${previewText.slice(0, 137)}...`
+        : previewText;
+
+    return `<div class="note-card" data-note-card data-sub-link-id="${subId}">
+      <div class="note-head">
+        <span class="note-meta">${renderHubIconSvg("file-text", "hub-icon", 14)}<span>${label}</span></span>
+        <div class="note-actions">
+          <button
+            type="button"
+            class="note-action-btn"
+            data-copy-note
+            data-sub-link-id="${subId}"
+            data-note-body="${escapeHtml(noteBody)}"
+            aria-label="Copy note: ${label}"
+          >Copy</button>
+          <button
+            type="button"
+            class="note-action-btn note-read-btn"
+            data-note-open
+            data-sub-link-id="${subId}"
+            data-note-title="${label}"
+            data-note-body="${escapeHtml(noteBody)}"
+          >Read note</button>
+        </div>
+      </div>
+      <p class="note-preview">${escapeHtml(truncatedPreview)}</p>
+    </div>`;
+  }
+
+  if (kind === "donation") {
+    if (!isSafeHttpUrl(item.url)) return "";
+    const donationBadge = item.donationBadge?.trim()
+      ? `<span class="donation-badge">${escapeHtml(item.donationBadge.trim())}</span>`
+      : "";
+    return `<a class="donation-card" href="${escapeHtml(item.url)}" data-sub-link-id="${subId}" target="_blank" rel="noopener noreferrer">
+      <div class="donation-main">
+        <span class="donation-icon">${renderHubIconSvg(item.icon || "sparkles", "hub-icon", 16)}</span>
+        <div class="donation-copy">
+          <span class="donation-title">${label}</span>
+          ${sublabel ? `<span class="donation-sub">${sublabel}</span>` : ""}
+        </div>
+      </div>
+      <div class="donation-right">
+        ${donationBadge}
+        <span class="arrow" aria-hidden="true">↗</span>
+      </div>
+    </a>`;
+  }
+
   return "";
+}
+
+export function renderNoteReaderDialogHtml(): string {
+  return `<dialog class="hub-note-dialog" data-hub-note-dialog aria-label="Note reader">
+    <div class="lb-header">
+      <span class="lb-title" data-note-modal-title>Note</span>
+      <div class="lb-controls">
+        <button type="button" class="lb-btn" data-note-modal-copy>Copy</button>
+        <button type="button" class="lb-btn" data-note-modal-close aria-label="Close note">Esc</button>
+      </div>
+    </div>
+    <div class="note-modal-body" data-note-modal-body></div>
+  </dialog>`;
 }
 
 export function renderLightboxDialogHtml(): string {

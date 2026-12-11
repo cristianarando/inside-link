@@ -6,12 +6,14 @@ import {
   ArrowDown,
   ArrowUp,
   Code2,
+  Coffee,
   CopyPlus,
   FolderGit2,
   Image as ImageIcon,
   Link2,
   Plus,
   Sparkles,
+  StickyNote,
   Trash2,
 } from "lucide-react";
 import { IconPicker } from "./icon-picker";
@@ -109,6 +111,18 @@ const KIND_META: Record<
     badgeVariant: "amber",
     defaultIcon: "sparkles",
   },
+  note: {
+    label: "Readable Note",
+    shortLabel: "Note",
+    badgeVariant: "sky",
+    defaultIcon: "file-text",
+  },
+  donation: {
+    label: "Support / Tip",
+    shortLabel: "Tip / Coffee",
+    badgeVariant: "emerald",
+    defaultIcon: "sparkles",
+  },
 };
 
 function extractSpotifyUrlFromInput(raw: string): string {
@@ -153,13 +167,36 @@ function createEmptyBlock(kind: HubBlockKind): HubLinkItem {
   }
   if (kind === "callout") {
     return {
-      id: makeHubBlockId("note"),
+      id: makeHubBlockId("callout"),
       kind,
-      label: "Note",
+      label: "Callout",
       sublabel: "",
       icon: meta.defaultIcon,
       variant: "secondary",
       calloutTone: "info",
+    };
+  }
+  if (kind === "note") {
+    return {
+      id: makeHubBlockId("note"),
+      kind,
+      label: "Note",
+      sublabel: null,
+      noteContent: "",
+      icon: meta.defaultIcon,
+      variant: "secondary",
+    };
+  }
+  if (kind === "donation") {
+    return {
+      id: makeHubBlockId("tip"),
+      kind,
+      label: "Buy Me a Coffee",
+      sublabel: "Support my open-source work",
+      url: "https://buymeacoffee.com/",
+      donationBadge: "Support",
+      icon: meta.defaultIcon,
+      variant: "primary",
     };
   }
   if (kind === "spotify") {
@@ -198,6 +235,10 @@ function renderKindIcon(kind: HubBlockKind) {
       return <Code2 className="h-3 w-3" />;
     case "callout":
       return <AlertTriangle className="h-3 w-3" />;
+    case "note":
+      return <StickyNote className="h-3 w-3" />;
+    case "donation":
+      return <Coffee className="h-3 w-3" />;
     case "button":
     default:
       return <Link2 className="h-3 w-3" />;

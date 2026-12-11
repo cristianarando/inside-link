@@ -69,6 +69,7 @@ const CLIENT_FALLBACK_SETTINGS: SiteSettingsDTO = {
   socialChipsStyle: "default",
   scrollAutoActivate: false,
   stickyMobileBar: false,
+  vcardEnabled: true,
   socialLinks: [],
   resolvedTheme: resolveThemeTokens(),
   updatedAt: "2026-01-01T00:00:00.000Z",

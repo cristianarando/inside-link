@@ -41,6 +41,9 @@ export const links = sqliteTable(
       .notNull()
       .default(false),
     passwordHash: text("password_hash"),
+    isAgeRestricted: integer("is_age_restricted", { mode: "boolean" })
+      .notNull()
+      .default(false),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
     maxClicks: integer("max_clicks"),
     clicksCount: integer("clicks_count").notNull().default(0),
@@ -142,6 +145,11 @@ export const siteSettings = sqliteTable("site_settings", {
   })
     .notNull()
     .default(false),
+  vcardEnabled: integer("vcard_enabled", {
+    mode: "boolean",
+  })
+    .notNull()
+    .default(true),
   socialLinksJson: text("social_links_json").notNull().default("[]"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });

@@ -276,6 +276,7 @@ export function createLinkService(db: AppDatabase) {
       sortOrder: resolvedSortOrder,
       isNoindex: data.isNoindex,
       passwordHash: data.pin ? hashPin(data.pin) : null,
+      isAgeRestricted: data.isAgeRestricted,
       startsAt: data.startsAt ?? null,
       expiresAt: data.expiresAt ?? null,
       expiredRedirectUrl: data.expiredRedirectUrl ?? null,
@@ -454,6 +455,8 @@ export function createLinkService(db: AppDatabase) {
     }
     if (data.pin !== undefined)
       updates.passwordHash = data.pin ? hashPin(data.pin) : null;
+    if (data.isAgeRestricted !== undefined)
+      updates.isAgeRestricted = data.isAgeRestricted;
 
     if (finalType === "DIRECT") {
       updates.destinationUrl = finalDestination ?? null;
