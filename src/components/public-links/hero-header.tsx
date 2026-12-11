@@ -2,6 +2,10 @@
 
 import React, { useState } from "react";
 import { ArrowUpRight, Globe } from "lucide-react";
+import { KineticHeroBanner } from "@/components/fx/kinetic-hero-banner";
+import { KineticSocialChips } from "@/components/fx/kinetic-social-chips";
+import { MobileStickyBar } from "@/components/fx/mobile-sticky-bar";
+import { TypewriterTitle } from "@/components/fx/typewriter-title";
 import { LinkIcon } from "@/components/ui/icons";
 import { env, getCanonicalHost } from "@/lib/env";
 import type { StatusColor } from "@/lib/themes";
@@ -133,7 +137,12 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
   const canonicalHost = getCanonicalHost();
   const portfolioUrl = env.NEXT_PUBLIC_PORTFOLIO_URL.replace(/\/+$/, "");
   const [avatarFailed, setAvatarFailed] = useState(false);
-  const isLight = Boolean(siteSettings.resolvedTheme?.isLight);
+  const resolved = siteSettings.resolvedTheme;
+  const isLight = Boolean(resolved?.isLight);
+  const titleEffect = resolved?.titleEffect ?? "static";
+  const heroStyle = resolved?.heroStyle ?? "compact";
+  const socialChipsStyle = resolved?.socialChipsStyle ?? "default";
+  const stickyMobileBar = Boolean(resolved?.stickyMobileBar);
 
   const avatarSrc =
     !avatarFailed && isSafePublicHref(siteSettings.avatarUrl)
@@ -153,29 +162,37 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
       ) : null}
 
       {visibleSocials.length > 0 ? (
-        <div
-          className="flex flex-wrap items-center gap-2 pt-0.5"
-          aria-label="Verified social links"
-        >
-          {visibleSocials.map((social) => {
-            const isExternal = /^https?:\/\//i.test(social.url);
-            return (
-              <a
-                key={social.id}
-                href={social.url}
-                target={isExternal ? "_blank" : undefined}
-                rel={isExternal ? "noopener noreferrer" : undefined}
-                className="il-chip-idle inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-medium transition hover:border-[rgba(var(--il-accent-rgb),0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
-              >
-                <LinkIcon
-                  name={social.icon || social.platform}
-                  className="h-3.5 w-3.5 text-[var(--il-accent-muted)]"
-                />
-                <span>{social.label}</span>
-              </a>
-            );
-          })}
-        </div>
+        socialChipsStyle === "kinetic-static" ||
+        socialChipsStyle === "kinetic-wave" ? (
+          <KineticSocialChips
+            socials={visibleSocials}
+            mode={socialChipsStyle}
+          />
+        ) : (
+          <div
+            className="flex flex-wrap items-center gap-2 pt-0.5"
+            aria-label="Verified social links"
+          >
+            {visibleSocials.map((social) => {
+              const isExternal = /^https?:\/\//i.test(social.url);
+              return (
+                <a
+                  key={social.id}
+                  href={social.url}
+                  target={isExternal ? "_blank" : undefined}
+                  rel={isExternal ? "noopener noreferrer" : undefined}
+                  className="il-chip-idle inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-medium transition hover:border-[rgba(var(--il-accent-rgb),0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+                >
+                  <LinkIcon
+                    name={social.icon || social.platform}
+                    className="h-3.5 w-3.5 text-[var(--il-accent-muted)]"
+                  />
+                  <span>{social.label}</span>
+                </a>
+              );
+            })}
+          </div>
+        )
       ) : null}
     </>
   );
@@ -192,66 +209,97 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
     </a>
   );
   return (
-    <header className="il-hero-surface relative mb-4 sm:mb-7 overflow-hidden rounded-3xl border p-3.5 sm:p-8 lg:p-9">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(var(--il-accent-rgb), calc(var(--il-glow-alpha) * 1.15)), transparent 70%)",
-        }}
-      />
+    <>
+      {stickyMobileBar ? (
+        <MobileStickyBar
+          sentinelId="il-public-hero"
+          displayName={siteSettings.displayName}
+          avatarUrl={avatarSrc}
+          canonicalHost={canonicalHost}
+          statusText={siteSettings.statusText}
+          statusColor={siteSettings.statusColor}
+          isLight={isLight}
+        />
+      ) : null}
 
-      <div className="relative flex flex-col justify-between gap-2 sm:gap-6 md:flex-row md:items-start">
-        <div className="flex min-w-0 flex-row gap-3 sm:gap-5 sm:items-start">
-          <img
-            src={avatarSrc}
-            alt={siteSettings.displayName || "Profile avatar"}
-            width={76}
-            height={76}
-            onError={() => setAvatarFailed(true)}
-            className="il-icon-box h-10 w-10 shrink-0 rounded-2xl border object-cover shadow-xl ring-1 ring-[rgba(var(--il-accent-rgb),0.25)] sm:h-[76px] sm:w-[76px]"
+      <header
+        id="il-public-hero"
+        className="il-hero-surface relative mb-4 sm:mb-7 overflow-hidden rounded-3xl border p-3.5 sm:p-8 lg:p-9"
+      >
+        {heroStyle === "full-bleed" && resolved ? (
+          <KineticHeroBanner
+            heroBannerUrl={resolved.heroBannerUrl}
+            displayName={siteSettings.displayName}
+            canvasHex={resolved.cardHex}
+            accentRgb={resolved.accentRgb}
+            ambientRgb={resolved.ambientRgb}
+            className="-mx-3.5 -mt-3.5 mb-4 sm:-mx-8 sm:-mt-8 sm:mb-6 lg:-mx-9 lg:-mt-9"
           />
+        ) : null}
 
-          <div className="min-w-0 space-y-1.5 sm:space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.09em] text-[var(--il-accent-muted)]">
-                <span
-                  className="h-1.5 w-1.5 rounded-full bg-[var(--il-accent)] shadow-[0_0_8px_rgba(var(--il-accent-rgb),0.8)]"
-                  aria-hidden="true"
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full blur-3xl"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(var(--il-accent-rgb), calc(var(--il-glow-alpha) * 1.15)), transparent 70%)",
+          }}
+        />
+
+        <div className="relative flex flex-col justify-between gap-2 sm:gap-6 md:flex-row md:items-start">
+          <div className="flex min-w-0 flex-row gap-3 sm:gap-5 sm:items-start">
+            <img
+              src={avatarSrc}
+              alt={siteSettings.displayName || "Profile avatar"}
+              width={76}
+              height={76}
+              onError={() => setAvatarFailed(true)}
+              className="il-icon-box h-10 w-10 shrink-0 rounded-2xl border object-cover shadow-xl ring-1 ring-[rgba(var(--il-accent-rgb),0.25)] sm:h-[76px] sm:w-[76px]"
+            />
+
+            <div className="min-w-0 space-y-1.5 sm:space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.09em] text-[var(--il-accent-muted)]">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--il-accent)] shadow-[0_0_8px_rgba(var(--il-accent-rgb),0.8)]"
+                    aria-hidden="true"
+                  />
+                  {canonicalHost}
+                </span>
+                <StatusPill
+                  statusText={siteSettings.statusText}
+                  statusColor={siteSettings.statusColor}
+                  statusHref={siteSettings.statusHref}
+                  isLight={isLight}
                 />
-                {canonicalHost}
-              </span>
-              <StatusPill
-                statusText={siteSettings.statusText}
-                statusColor={siteSettings.statusColor}
-                statusHref={siteSettings.statusHref}
-                isLight={isLight}
-              />
-            </div>
+              </div>
 
-            <div>
-              <h1 className="il-display-font il-text-primary text-xl font-semibold tracking-tight sm:text-3xl">
-                {siteSettings.displayName}
-              </h1>
-              <p className="mt-1 text-sm font-medium text-[var(--il-accent-muted)] sm:text-[15px]">
-                {siteSettings.headline}
-              </p>
-            </div>
+              <div>
+                <TypewriterTitle
+                  text={siteSettings.displayName}
+                  effect={titleEffect}
+                  as="h1"
+                  className="il-display-font il-text-primary text-xl font-semibold tracking-tight sm:text-3xl"
+                />
+                <p className="mt-1 text-sm font-medium text-[var(--il-accent-muted)] sm:text-[15px]">
+                  {siteSettings.headline}
+                </p>
+              </div>
 
-            <div className="hidden space-y-3 sm:block">{profileDetails}</div>
-            <details className="il-text-muted space-y-2 text-xs sm:hidden">
-              <summary className="cursor-pointer py-1">
-                Profile and socials
-              </summary>
-              {profileDetails}
-              {portfolioLink}
-            </details>
+              <div className="hidden space-y-3 sm:block">{profileDetails}</div>
+              <details className="il-text-muted space-y-2 text-xs sm:hidden">
+                <summary className="cursor-pointer py-1">
+                  Profile and socials
+                </summary>
+                {profileDetails}
+                {portfolioLink}
+              </details>
+            </div>
           </div>
-        </div>
 
-        <div className="hidden sm:block">{portfolioLink}</div>
-      </div>
-    </header>
+          <div className="hidden sm:block">{portfolioLink}</div>
+        </div>
+      </header>
+    </>
   );
 }

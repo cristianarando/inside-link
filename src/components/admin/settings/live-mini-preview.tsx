@@ -11,6 +11,10 @@ import {
   Smartphone,
   Sparkles,
 } from "lucide-react";
+import { AmbientParticlesCanvas } from "@/components/fx/ambient-particles-canvas";
+import { KineticHeroBanner } from "@/components/fx/kinetic-hero-banner";
+import { KineticSocialChips } from "@/components/fx/kinetic-social-chips";
+import { TypewriterTitle } from "@/components/fx/typewriter-title";
 import { HeroArtworkThumb } from "@/components/hub/hero-artwork-thumb";
 import { STATUS_COLOR_STYLES } from "@/components/public-links/hero-header";
 import { LinkIcon } from "@/components/ui/icons";
@@ -168,6 +172,15 @@ export function LiveMiniPreview({
             style={bgLayers.scrimStyle}
           />
         ) : null}
+        {tokens.ambientParticles !== "none" ? (
+          <AmbientParticlesCanvas
+            previewContained
+            mode={tokens.ambientParticles}
+            accentRgb={tokens.accentRgb}
+            accentHex={tokens.accentHex}
+            isLight={tokens.isLight}
+          />
+        ) : null}
 
         {viewport === "hub" ? (
           <div
@@ -239,8 +252,46 @@ export function LiveMiniPreview({
                 : undefined
             }
           >
+            {/* Sticky Mobile Frosted Bar Preview */}
+            {viewport === "mobile" && tokens.stickyMobileBar ? (
+              <div
+                className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border-b-2 px-2.5 py-1.5 backdrop-blur-md"
+                style={{
+                  borderBottomColor: tokens.accentHex,
+                  backgroundColor: `color-mix(in srgb, ${tokens.canvasHex} 82%, transparent)`,
+                }}
+              >
+                <span className="truncate text-[10px] font-semibold">
+                  {displayName.trim() || "Your Name"}
+                </span>
+                <span
+                  className="rounded-full px-1.5 py-0.5 font-mono text-[8px] uppercase"
+                  style={{
+                    backgroundColor: `rgba(${tokens.accentRgb}, 0.16)`,
+                    color: tokens.accentMutedHex,
+                  }}
+                >
+                  Sticky
+                </span>
+              </div>
+            ) : null}
+
             {/* Mini Hero */}
-            <div className="rounded-xl border p-3.5" style={cardSurfaceStyle}>
+            <div
+              className="overflow-hidden rounded-xl border p-3.5"
+              style={cardSurfaceStyle}
+            >
+              {tokens.heroStyle === "full-bleed" ? (
+                <KineticHeroBanner
+                  compactPreview
+                  heroBannerUrl={tokens.heroBannerUrl}
+                  displayName={displayName.trim() || "Your Name"}
+                  canvasHex={tokens.cardHex}
+                  accentRgb={tokens.accentRgb}
+                  ambientRgb={tokens.ambientRgb}
+                  className="-mx-3.5 -mt-3.5 mb-2.5"
+                />
+              ) : null}
               <div className="flex items-start gap-3">
                 <img
                   src={avatarUrl || "/brand/author-avatar.png"}
@@ -271,15 +322,12 @@ export function LiveMiniPreview({
                       <span className="truncate">{statusText.trim()}</span>
                     </span>
                   ) : null}
-                  <p
+                  <TypewriterTitle
+                    text={displayName.trim() || "Your Name"}
+                    effect={tokens.titleEffect}
+                    as="p"
                     className="truncate text-sm font-semibold"
-                    style={{
-                      color: tokens.foregroundHex,
-                      fontFamily: tokens.displayFontStack,
-                    }}
-                  >
-                    {displayName.trim() || "Your Name"}
-                  </p>
+                  />
                   <p
                     className="truncate text-[11px] font-medium"
                     style={{ color: tokens.accentMutedHex }}
@@ -298,27 +346,37 @@ export function LiveMiniPreview({
               ) : null}
 
               {socialLinks.length > 0 ? (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {socialLinks.slice(0, 4).map((item) => (
-                    <span
-                      key={item.id}
-                      className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px]"
-                      style={{
-                        backgroundColor: tokens.elevatedHex,
-                        borderColor: tokens.borderHex,
-                        color: tokens.foregroundHex,
-                      }}
-                    >
-                      <span style={{ color: tokens.accentMutedHex }}>
-                        <LinkIcon
-                          name={item.icon || item.platform}
-                          className="h-2.5 w-2.5"
-                        />
+                tokens.socialChipsStyle === "kinetic-static" ||
+                tokens.socialChipsStyle === "kinetic-wave" ? (
+                  <KineticSocialChips
+                    compact
+                    socials={socialLinks.slice(0, 4)}
+                    mode={tokens.socialChipsStyle}
+                    className="mt-2.5"
+                  />
+                ) : (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {socialLinks.slice(0, 4).map((item) => (
+                      <span
+                        key={item.id}
+                        className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px]"
+                        style={{
+                          backgroundColor: tokens.elevatedHex,
+                          borderColor: tokens.borderHex,
+                          color: tokens.foregroundHex,
+                        }}
+                      >
+                        <span style={{ color: tokens.accentMutedHex }}>
+                          <LinkIcon
+                            name={item.icon || item.platform}
+                            className="h-2.5 w-2.5"
+                          />
+                        </span>
+                        {item.label}
                       </span>
-                      {item.label}
-                    </span>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )
               ) : null}
             </div>
 
@@ -463,58 +521,103 @@ export function LiveMiniPreview({
                 {/* Featured Pinned Card */}
                 <div
                   className={cn(
-                    "relative overflow-hidden rounded-xl border p-3",
+                    "relative overflow-hidden border",
+                    tokens.cardStyle === "kinetic-slash" ||
+                      directoryLayout === "kinetic"
+                      ? "rounded-sm border-l-[3px]"
+                      : "rounded-xl p-3",
                     directoryLayout === "bento" &&
                       viewport === "desktop" &&
                       "col-span-2",
                   )}
                   style={{
                     ...cardSurfaceStyle,
+                    borderLeftColor:
+                      tokens.cardStyle === "kinetic-slash" ||
+                      directoryLayout === "kinetic"
+                        ? tokens.accentHex
+                        : cardSurfaceStyle.borderColor,
                     backgroundImage:
                       directoryLayout === "bento"
                         ? `radial-gradient(ellipse 80% 70% at 100% 0%, rgba(${tokens.accentRgb}, 0.16), transparent 65%)`
                         : undefined,
                   }}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className="truncate text-xs font-semibold"
-                        style={{
-                          color: tokens.foregroundHex,
-                          fontFamily: tokens.displayFontStack,
-                        }}
-                      >
-                        InsideLink v3 Studio
-                      </span>
-                      <span
-                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium"
-                        style={{
-                          backgroundColor: `rgba(${tokens.accentRgb}, 0.14)`,
-                          color: tokens.accentMutedHex,
-                        }}
-                      >
-                        <Pin className="h-2 w-2" />
-                        Featured
-                      </span>
-                    </div>
-                    <ArrowUpRight
-                      className="h-3.5 w-3.5 shrink-0"
-                      style={{ color: tokens.accentMutedHex }}
-                    />
-                  </div>
-                  <p
-                    className="mt-1 truncate text-[10px]"
-                    style={{ color: tokens.mutedForegroundHex }}
+                  <div
+                    className={
+                      tokens.cardStyle === "kinetic-slash" ||
+                      directoryLayout === "kinetic"
+                        ? "p-3"
+                        : undefined
+                    }
                   >
-                    Flagship Bento directory &amp; smart edge router
-                  </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className="truncate text-xs font-semibold"
+                          style={{
+                            color: tokens.foregroundHex,
+                            fontFamily: tokens.displayFontStack,
+                          }}
+                        >
+                          InsideLink v3 Studio
+                        </span>
+                        <span
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium"
+                          style={{
+                            backgroundColor: `rgba(${tokens.accentRgb}, 0.14)`,
+                            color: tokens.accentMutedHex,
+                          }}
+                        >
+                          <Pin className="h-2 w-2" />
+                          Featured
+                        </span>
+                      </div>
+                      <ArrowUpRight
+                        className="h-3.5 w-3.5 shrink-0"
+                        style={{ color: tokens.accentMutedHex }}
+                      />
+                    </div>
+                    <p
+                      className="mt-1 truncate text-[10px]"
+                      style={{ color: tokens.mutedForegroundHex }}
+                    >
+                      Flagship Bento directory &amp; smart edge router
+                    </p>
+                  </div>
+                  {tokens.cardStyle === "kinetic-slash" ||
+                  directoryLayout === "kinetic" ? (
+                    <div
+                      className="flex items-center justify-between px-3 py-1 font-mono text-[9px] font-bold italic uppercase"
+                      style={{
+                        backgroundColor: tokens.accentHex,
+                        color: tokens.accentTextHex,
+                      }}
+                    >
+                      <span>Open Resource</span>
+                      <span>→</span>
+                    </div>
+                  ) : null}
                 </div>
 
                 {/* HUB Card */}
                 <div
-                  className="rounded-xl border p-2.5"
-                  style={cardSurfaceStyle}
+                  className={cn(
+                    "border p-2.5",
+                    tokens.cardStyle === "kinetic-slash" ||
+                      directoryLayout === "kinetic"
+                      ? "rounded-sm border-l-[3px]"
+                      : "rounded-xl",
+                    directoryLayout === "kinetic" && "ml-2",
+                  )}
+                  style={{
+                    ...cardSurfaceStyle,
+                    borderLeftColor:
+                      tokens.cardStyle === "kinetic-slash" ||
+                      directoryLayout === "kinetic"
+                        ? tokens.accentHex
+                        : cardSurfaceStyle.borderColor,
+                  }}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span
@@ -538,8 +641,21 @@ export function LiveMiniPreview({
 
                 {/* Scheduled / Protected Card */}
                 <div
-                  className="rounded-xl border p-2.5"
-                  style={cardSurfaceStyle}
+                  className={cn(
+                    "border p-2.5",
+                    tokens.cardStyle === "kinetic-slash" ||
+                      directoryLayout === "kinetic"
+                      ? "rounded-sm border-l-[3px]"
+                      : "rounded-xl",
+                  )}
+                  style={{
+                    ...cardSurfaceStyle,
+                    borderLeftColor:
+                      tokens.cardStyle === "kinetic-slash" ||
+                      directoryLayout === "kinetic"
+                        ? tokens.accentHex
+                        : cardSurfaceStyle.borderColor,
+                  }}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span

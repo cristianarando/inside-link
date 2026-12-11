@@ -23,14 +23,19 @@ import {
   THEME_PRESETS,
   resolveThemeTokens,
   themeTokensToCssVars,
+  type AmbientParticleMode,
   type BackgroundStyle,
   type CardStyle,
   type DirectoryLayout,
   type FontPairId,
   type GlowIntensity,
+  type HeroStyle,
+  type KineticPresetDefinition,
+  type SocialChipsStyle,
   type StatusColor,
   type SurfaceTone,
   type ThemePresetId,
+  type TitleEffect,
 } from "@/lib/themes";
 import type { SiteSettingsDTO, SocialLinkItem } from "@/lib/types/link-dto";
 
@@ -54,6 +59,13 @@ interface SettingsDraft {
   backgroundScrimOpacity: number;
   backgroundBlur: number;
   fontPair: FontPairId;
+  ambientParticles: AmbientParticleMode;
+  titleEffect: TitleEffect;
+  heroStyle: HeroStyle;
+  heroBannerUrl: string;
+  socialChipsStyle: SocialChipsStyle;
+  scrollAutoActivate: boolean;
+  stickyMobileBar: boolean;
   socialLinks: SocialLinkItem[];
 }
 
@@ -78,6 +90,13 @@ function dtoToDraft(dto: SiteSettingsDTO): SettingsDraft {
     backgroundScrimOpacity: dto.backgroundScrimOpacity ?? 62,
     backgroundBlur: dto.backgroundBlur ?? 0,
     fontPair: dto.fontPair ?? "geist-jetbrains",
+    ambientParticles: dto.ambientParticles ?? "none",
+    titleEffect: dto.titleEffect ?? "static",
+    heroStyle: dto.heroStyle ?? "compact",
+    heroBannerUrl: dto.heroBannerUrl ?? "",
+    socialChipsStyle: dto.socialChipsStyle ?? "default",
+    scrollAutoActivate: Boolean(dto.scrollAutoActivate),
+    stickyMobileBar: Boolean(dto.stickyMobileBar),
     socialLinks: dto.socialLinks ?? [],
   };
 }
@@ -134,6 +153,13 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
       backgroundScrimOpacity: draft.backgroundScrimOpacity,
       backgroundBlur: draft.backgroundBlur,
       fontPair: draft.fontPair,
+      ambientParticles: draft.ambientParticles,
+      titleEffect: draft.titleEffect,
+      heroStyle: draft.heroStyle,
+      heroBannerUrl: draft.heroBannerUrl.trim() || null,
+      socialChipsStyle: draft.socialChipsStyle,
+      scrollAutoActivate: draft.scrollAutoActivate,
+      stickyMobileBar: draft.stickyMobileBar,
     });
   }, [
     draft.themePreset,
@@ -146,6 +172,13 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
     draft.backgroundScrimOpacity,
     draft.backgroundBlur,
     draft.fontPair,
+    draft.ambientParticles,
+    draft.titleEffect,
+    draft.heroStyle,
+    draft.heroBannerUrl,
+    draft.socialChipsStyle,
+    draft.scrollAutoActivate,
+    draft.stickyMobileBar,
   ]);
 
   const handleSave = async () => {
@@ -196,6 +229,15 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
         backgroundScrimOpacity: draft.backgroundScrimOpacity,
         backgroundBlur: draft.backgroundBlur,
         fontPair: draft.fontPair,
+        ambientParticles: draft.ambientParticles,
+        titleEffect: draft.titleEffect,
+        heroStyle: draft.heroStyle,
+        heroBannerUrl: draft.heroBannerUrl.trim()
+          ? draft.heroBannerUrl.trim()
+          : null,
+        socialChipsStyle: draft.socialChipsStyle,
+        scrollAutoActivate: draft.scrollAutoActivate,
+        stickyMobileBar: draft.stickyMobileBar,
         socialLinks: draft.socialLinks.map((item) => ({
           ...item,
           label: item.label.trim(),
@@ -354,8 +396,16 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             backgroundScrimOpacity={draft.backgroundScrimOpacity}
             backgroundBlur={draft.backgroundBlur}
             fontPair={draft.fontPair}
+            ambientParticles={draft.ambientParticles}
+            titleEffect={draft.titleEffect}
+            heroStyle={draft.heroStyle}
+            heroBannerUrl={draft.heroBannerUrl}
+            socialChipsStyle={draft.socialChipsStyle}
+            scrollAutoActivate={draft.scrollAutoActivate}
+            stickyMobileBar={draft.stickyMobileBar}
             customHexError={fieldErrors.customAccentHex?.[0]}
             backgroundImageError={fieldErrors.backgroundImageUrl?.[0]}
+            heroBannerError={fieldErrors.heroBannerUrl?.[0]}
             onSelectPreset={(preset) =>
               setDraft((prev) => {
                 const presetDef = THEME_PRESETS[preset];
@@ -431,6 +481,46 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             }
             onFontPairChange={(fontPair) =>
               setDraft((prev) => ({ ...prev, fontPair }))
+            }
+            onAmbientParticlesChange={(ambientParticles) =>
+              setDraft((prev) => ({ ...prev, ambientParticles }))
+            }
+            onTitleEffectChange={(titleEffect) =>
+              setDraft((prev) => ({ ...prev, titleEffect }))
+            }
+            onHeroStyleChange={(heroStyle) =>
+              setDraft((prev) => ({ ...prev, heroStyle }))
+            }
+            onHeroBannerUrlChange={(heroBannerUrl) =>
+              setDraft((prev) => ({ ...prev, heroBannerUrl }))
+            }
+            onSocialChipsStyleChange={(socialChipsStyle) =>
+              setDraft((prev) => ({ ...prev, socialChipsStyle }))
+            }
+            onScrollAutoActivateChange={(scrollAutoActivate) =>
+              setDraft((prev) => ({ ...prev, scrollAutoActivate }))
+            }
+            onStickyMobileBarChange={(stickyMobileBar) =>
+              setDraft((prev) => ({ ...prev, stickyMobileBar }))
+            }
+            onApplyKineticPreset={(preset: KineticPresetDefinition) =>
+              setDraft((prev) => ({
+                ...prev,
+                themePreset: preset.patch.themePreset,
+                customAccentHex: preset.patch.customAccentHex ?? "",
+                surfaceTone: preset.patch.surfaceTone,
+                glowIntensity: preset.patch.glowIntensity,
+                cardStyle: preset.patch.cardStyle,
+                directoryLayout: preset.patch.directoryLayout,
+                backgroundStyle: preset.patch.backgroundStyle,
+                fontPair: preset.patch.fontPair,
+                ambientParticles: preset.patch.ambientParticles,
+                titleEffect: preset.patch.titleEffect,
+                heroStyle: preset.patch.heroStyle,
+                socialChipsStyle: preset.patch.socialChipsStyle,
+                scrollAutoActivate: preset.patch.scrollAutoActivate,
+                stickyMobileBar: preset.patch.stickyMobileBar,
+              }))
             }
           />
 

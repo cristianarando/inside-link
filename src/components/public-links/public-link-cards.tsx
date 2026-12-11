@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { ArrowUpRight, Check, Clock, Copy, Lock, Pin } from "lucide-react";
+import { BlurredGatedTeaser } from "@/components/fx/blurred-gated-teaser";
+import { KineticSlashCard } from "@/components/fx/kinetic-slash-cards";
 import { HeroArtworkThumb } from "@/components/hub/hero-artwork-thumb";
 import { LinkIcon } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/primitives";
@@ -348,6 +350,7 @@ function HorizontalSpotlightHubCard({
 /** Renders an individual public directory card in list, grid, grouped, or bento spotlight mode. */
 export function PublicLinkCard({
   item,
+  index = 0,
   layout,
   settings,
   canonicalHost,
@@ -360,6 +363,7 @@ export function PublicLinkCard({
   onTagClick,
 }: {
   item: PublicLinkDTO;
+  index?: number;
   layout: DirectoryLayout;
   settings: SiteSettingsDTO;
   canonicalHost: string;
@@ -376,6 +380,48 @@ export function PublicLinkCard({
     settings,
     item,
   );
+  const effectiveCardStyle =
+    settings.resolvedTheme?.cardStyle ?? settings.cardStyle;
+  const useKineticCards =
+    layout !== "list" &&
+    (effectiveCardStyle === "kinetic-slash" || layout === "kinetic");
+
+  if (useKineticCards && item.hasPin) {
+    return (
+      <BlurredGatedTeaser
+        item={item}
+        isCopied={isCopied}
+        isKinetic
+        cardAccentStyle={cardAccentStyle}
+        onCopy={onCopy}
+        className={
+          layout === "kinetic" && index % 2 === 1 ? "sm:ml-5" : undefined
+        }
+      />
+    );
+  }
+
+  if (useKineticCards) {
+    return (
+      <KineticSlashCard
+        item={item}
+        index={index}
+        isStaggered={layout === "kinetic"}
+        bentoSlot={layout === "bento" ? bentoSlot : undefined}
+        isCopied={isCopied}
+        activeTag={activeTag}
+        showThumbnails={showThumbnails}
+        scrollAutoActivate={Boolean(
+          settings.resolvedTheme?.scrollAutoActivate ??
+          settings.scrollAutoActivate,
+        )}
+        cardAccentStyle={cardAccentStyle}
+        accentRgb={tokens?.accentRgb}
+        onCopy={onCopy}
+        onTagClick={onTagClick}
+      />
+    );
+  }
 
   if (layout === "list") {
     return (

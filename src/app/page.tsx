@@ -2,6 +2,7 @@ import { DEFAULT_OG_PATH } from "@/lib/seo-assets";
 import React from "react";
 import type { Metadata } from "next";
 import { PublicLinkDirectory } from "@/components/public-links/public-link-directory";
+import { AmbientParticlesCanvas } from "@/components/fx/ambient-particles-canvas";
 import { CategorySlugSchema } from "@/lib/categories";
 import { env, getCanonicalHost, getCanonicalUrl } from "@/lib/env";
 import { buildDirectoryBackgroundLayers } from "@/lib/hub-treatments";
@@ -199,6 +200,14 @@ export default async function PublicLinksPage({
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-0"
           style={bgLayers.scrimStyle}
+        />
+      ) : null}
+      {tokens.ambientParticles !== "none" ? (
+        <AmbientParticlesCanvas
+          mode={tokens.ambientParticles}
+          accentRgb={tokens.accentRgb}
+          accentHex={tokens.accentHex}
+          isLight={tokens.isLight}
         />
       ) : null}
       <script

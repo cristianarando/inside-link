@@ -17,26 +17,36 @@ import {
 } from "lucide-react";
 import { Input, Switch } from "@/components/ui/primitives";
 import {
+  AMBIENT_PARTICLE_MODES,
   BACKGROUND_STYLES,
   CARD_STYLES,
   DIRECTORY_LAYOUTS,
   FONT_PAIR_LIST,
   GLOW_INTENSITIES,
+  HERO_STYLES,
   HEX_COLOR_REGEX,
+  KINETIC_ONE_CLICK_PRESETS,
+  SOCIAL_CHIPS_STYLES,
   SURFACE_PALETTES,
   SURFACE_TONES,
   THEME_PRESETS,
   THEME_PRESET_LIST,
+  TITLE_EFFECTS,
   getContrastRatio,
   getWcagRating,
   suggestAccessibleAccentHex,
+  type AmbientParticleMode,
   type BackgroundStyle,
   type CardStyle,
   type DirectoryLayout,
   type FontPairId,
   type GlowIntensity,
+  type HeroStyle,
+  type KineticPresetDefinition,
+  type SocialChipsStyle,
   type SurfaceTone,
   type ThemePresetId,
+  type TitleEffect,
 } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
@@ -136,6 +146,32 @@ const LAYOUT_LABELS: Record<
   },
 };
 
+const PARTICLE_LABELS: Record<AmbientParticleMode, string> = {
+  none: "None",
+  embers: "Embers",
+  starfield: "Starfield",
+  snow: "Snow",
+  matrix: "Matrix",
+};
+
+const TITLE_FX_LABELS: Record<TitleEffect, string> = {
+  static: "Static",
+  typewriter: "Typewriter",
+  glow: "Accent Glow",
+  shimmer: "Shimmer",
+};
+
+const HERO_STYLE_LABELS: Record<HeroStyle, string> = {
+  compact: "Compact Header",
+  "full-bleed": "Full-Bleed Fade",
+};
+
+const SOCIAL_CHIPS_LABELS: Record<SocialChipsStyle, string> = {
+  default: "Standard Pills",
+  "kinetic-static": "Slant -6° Static",
+  "kinetic-wave": "Slant -6° Wave",
+};
+
 export interface ThemeStudioSectionProps {
   themePreset: ThemePresetId | "custom";
   customAccentHex: string;
@@ -149,8 +185,16 @@ export interface ThemeStudioSectionProps {
   backgroundScrimOpacity: number;
   backgroundBlur: number;
   fontPair: FontPairId;
+  ambientParticles: AmbientParticleMode;
+  titleEffect: TitleEffect;
+  heroStyle: HeroStyle;
+  heroBannerUrl: string;
+  socialChipsStyle: SocialChipsStyle;
+  scrollAutoActivate: boolean;
+  stickyMobileBar: boolean;
   customHexError?: string;
   backgroundImageError?: string;
+  heroBannerError?: string;
   onSelectPreset: (preset: ThemePresetId) => void;
   onCustomHexChange: (hex: string) => void;
   onResetAccent: () => void;
@@ -164,6 +208,14 @@ export interface ThemeStudioSectionProps {
   onBackgroundScrimOpacityChange: (opacity: number) => void;
   onBackgroundBlurChange: (blur: number) => void;
   onFontPairChange: (pair: FontPairId) => void;
+  onAmbientParticlesChange: (mode: AmbientParticleMode) => void;
+  onTitleEffectChange: (effect: TitleEffect) => void;
+  onHeroStyleChange: (style: HeroStyle) => void;
+  onHeroBannerUrlChange: (url: string) => void;
+  onSocialChipsStyleChange: (style: SocialChipsStyle) => void;
+  onScrollAutoActivateChange: (enabled: boolean) => void;
+  onStickyMobileBarChange: (enabled: boolean) => void;
+  onApplyKineticPreset: (preset: KineticPresetDefinition) => void;
 }
 
 export function ThemeStudioSection({
@@ -179,8 +231,16 @@ export function ThemeStudioSection({
   backgroundScrimOpacity,
   backgroundBlur,
   fontPair,
+  ambientParticles,
+  titleEffect,
+  heroStyle,
+  heroBannerUrl,
+  socialChipsStyle,
+  scrollAutoActivate,
+  stickyMobileBar,
   customHexError,
   backgroundImageError,
+  heroBannerError,
   onSelectPreset,
   onCustomHexChange,
   onResetAccent,
@@ -194,6 +254,14 @@ export function ThemeStudioSection({
   onBackgroundScrimOpacityChange,
   onBackgroundBlurChange,
   onFontPairChange,
+  onAmbientParticlesChange,
+  onTitleEffectChange,
+  onHeroStyleChange,
+  onHeroBannerUrlChange,
+  onSocialChipsStyleChange,
+  onScrollAutoActivateChange,
+  onStickyMobileBarChange,
+  onApplyKineticPreset,
 }: ThemeStudioSectionProps) {
   const [presetModeFilter, setPresetModeFilter] = useState<
     "all" | "dark" | "light"
@@ -758,6 +826,240 @@ export function ThemeStudioSection({
               </button>
             );
           })}
+        </div>
+      </div>
+
+      {/* Kinetic Slash & Modular FX Lab */}
+      <div className="space-y-4 rounded-xl border border-zinc-800/80 bg-[var(--il-canvas)]/60 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[var(--il-accent)]" />
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+                Kinetic Slash &amp; FX Lab
+              </h3>
+              <p className="text-[11px] text-zinc-400">
+                Modular primitives combinable with any accent HEX, light/dark
+                surface, or background substrate.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* 1-Click Starter Recipes (Populate controls without locking customization) */}
+        <div className="space-y-2">
+          <span className="block text-[11px] font-medium text-zinc-300">
+            1-Click Starter Recipes (Customizable)
+          </span>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {KINETIC_ONE_CLICK_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => onApplyKineticPreset(preset)}
+                className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-800 bg-[var(--il-card)]/80 px-3 py-2 text-left transition hover:border-[rgba(var(--il-accent-rgb),0.55)]"
+              >
+                <span
+                  className="h-4 w-4 shrink-0 rounded-full border border-white/20"
+                  style={{ backgroundColor: preset.previewHex }}
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-white">
+                    {preset.label}
+                  </p>
+                  <p className="truncate text-[10px] text-zinc-400">
+                    Fill modules
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Particles & Title FX */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-medium text-zinc-300">
+              Ambient Particles Canvas
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {AMBIENT_PARTICLE_MODES.map((mode) => {
+                const active = ambientParticles === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onAmbientParticlesChange(mode)}
+                    className={cn(
+                      "cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-medium transition",
+                      active
+                        ? "il-accent-pill border font-semibold"
+                        : "border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700",
+                    )}
+                  >
+                    {PARTICLE_LABELS[mode]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-medium text-zinc-300">
+              Title Effect Engine
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {TITLE_EFFECTS.map((fx) => {
+                const active = titleEffect === fx;
+                return (
+                  <button
+                    key={fx}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onTitleEffectChange(fx)}
+                    className={cn(
+                      "cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-medium transition",
+                      active
+                        ? "il-accent-pill border font-semibold"
+                        : "border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700",
+                    )}
+                  >
+                    {TITLE_FX_LABELS[fx]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Hero Mode & Social Chips Style */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-medium text-zinc-300">
+              Hero Header Style
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {HERO_STYLES.map((hs) => {
+                const active = heroStyle === hs;
+                return (
+                  <button
+                    key={hs}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onHeroStyleChange(hs)}
+                    className={cn(
+                      "cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-medium transition",
+                      active
+                        ? "il-accent-pill border font-semibold"
+                        : "border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700",
+                    )}
+                  >
+                    {HERO_STYLE_LABELS[hs]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-medium text-zinc-300">
+              Social Chips Choreography
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {SOCIAL_CHIPS_STYLES.map((sc) => {
+                const active = socialChipsStyle === sc;
+                return (
+                  <button
+                    key={sc}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSocialChipsStyleChange(sc)}
+                    className={cn(
+                      "cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-medium transition",
+                      active
+                        ? "il-accent-pill border font-semibold"
+                        : "border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700",
+                    )}
+                  >
+                    {SOCIAL_CHIPS_LABELS[sc]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Optional Hero Banner URL for Full-Bleed Mode */}
+        {heroStyle === "full-bleed" ? (
+          <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/50 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="hero-banner-url"
+                className="text-[11px] font-medium text-zinc-300"
+              >
+                Full-Bleed Hero Banner URL (Optional HTTPS)
+              </label>
+              <div className="flex flex-wrap gap-1">
+                {QUICK_WALLPAPER_PRESETS.slice(0, 3).map((wp) => (
+                  <button
+                    key={wp.id}
+                    type="button"
+                    onClick={() => onHeroBannerUrlChange(wp.url)}
+                    className="cursor-pointer rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-300 hover:border-zinc-600 hover:text-white"
+                  >
+                    {wp.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Input
+              id="hero-banner-url"
+              type="url"
+              value={heroBannerUrl}
+              onChange={(e) => onHeroBannerUrlChange(e.target.value)}
+              placeholder="Leave empty for radial theme mesh or paste https://..."
+              className="font-mono text-xs"
+            />
+            {heroBannerError ? (
+              <p className="text-xs text-red-400">{heroBannerError}</p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Interactive Motion Switches */}
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <label className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[var(--il-card)]/60 px-3 py-2 text-xs">
+            <div>
+              <span className="block font-medium text-white">
+                Scroll Center Activation
+              </span>
+              <span className="text-[10px] text-zinc-400">
+                Activate card slash wipe when scrolling past viewport center
+              </span>
+            </div>
+            <Switch
+              checked={scrollAutoActivate}
+              onCheckedChange={onScrollAutoActivateChange}
+              ariaLabel="Enable scroll center card activation"
+            />
+          </label>
+
+          <label className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-[var(--il-card)]/60 px-3 py-2 text-xs">
+            <div>
+              <span className="block font-medium text-white">
+                Sticky Mobile Navbar
+              </span>
+              <span className="text-[10px] text-zinc-400">
+                Show frosted mobile mini-bar after scrolling hero
+              </span>
+            </div>
+            <Switch
+              checked={stickyMobileBar}
+              onCheckedChange={onStickyMobileBarChange}
+              ariaLabel="Enable sticky mobile frosted navbar"
+            />
+          </label>
         </div>
       </div>
 

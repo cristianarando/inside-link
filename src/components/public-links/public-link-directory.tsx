@@ -425,11 +425,13 @@ export function PublicLinkDirectory({
   const containerLayoutClass =
     layout === "list"
       ? "flex flex-col gap-3"
-      : layout === "grid"
-        ? "grid grid-cols-1 gap-4 sm:grid-cols-2"
-        : layout === "grouped"
-          ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          : "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:grid-flow-dense lg:grid-cols-3 lg:grid-flow-dense";
+      : layout === "kinetic"
+        ? "mx-auto flex max-w-2xl flex-col gap-4"
+        : layout === "grid"
+          ? "grid grid-cols-1 gap-4 sm:grid-cols-2"
+          : layout === "grouped"
+            ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            : "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:grid-flow-dense lg:grid-cols-3 lg:grid-flow-dense";
 
   const bentoPlan = useMemo(
     () =>
@@ -660,13 +662,14 @@ export function PublicLinkDirectory({
         ) : (
           <>
             <div className={containerLayoutClass}>
-              {visibleItems.map((item) => {
+              {visibleItems.map((item, idx) => {
                 const slot = bentoPlan.get(item.slug);
                 const allowWide = Boolean(slot?.isSpotlight);
                 return (
                   <PublicLinkCard
                     key={item.slug}
                     item={item}
+                    index={idx}
                     layout={layout}
                     settings={settings}
                     canonicalHost={canonicalHost}
