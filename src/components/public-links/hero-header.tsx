@@ -9,37 +9,43 @@ import type { SiteSettingsDTO } from "@/lib/types/link-dto";
 
 export const STATUS_COLOR_STYLES: Record<
   StatusColor,
-  { pill: string; dot: string; ping: string }
+  { pill: string; lightPill: string; dot: string; ping: string }
 > = {
   emerald: {
     pill: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
+    lightPill: "border-emerald-600/30 bg-emerald-500/15 text-emerald-900",
     dot: "bg-emerald-400",
     ping: "bg-emerald-400",
   },
   cyan: {
     pill: "border-cyan-500/30 bg-cyan-500/10 text-cyan-200",
+    lightPill: "border-cyan-600/30 bg-cyan-500/15 text-cyan-900",
     dot: "bg-cyan-400",
     ping: "bg-cyan-400",
   },
   amber: {
     pill: "border-amber-500/30 bg-amber-500/10 text-amber-200",
+    lightPill: "border-amber-600/30 bg-amber-500/15 text-amber-950",
     dot: "bg-amber-400",
     ping: "bg-amber-400",
   },
   rose: {
     pill: "border-rose-500/30 bg-rose-500/10 text-rose-200",
+    lightPill: "border-rose-600/30 bg-rose-500/15 text-rose-900",
     dot: "bg-rose-400",
     ping: "bg-rose-400",
   },
   violet: {
     pill: "border-violet-500/30 bg-violet-500/10 text-violet-200",
+    lightPill: "border-violet-600/30 bg-violet-500/15 text-violet-900",
     dot: "bg-violet-400",
     ping: "bg-violet-400",
   },
   zinc: {
     pill: "border-zinc-700 bg-zinc-800/70 text-zinc-200",
-    dot: "bg-zinc-400",
-    ping: "bg-zinc-400",
+    lightPill: "border-zinc-500/30 bg-zinc-900/10 text-zinc-900",
+    dot: "bg-zinc-500",
+    ping: "bg-zinc-500",
   },
 };
 
@@ -66,14 +72,17 @@ export function StatusPill({
   statusText,
   statusColor,
   statusHref,
+  isLight = false,
 }: {
   statusText: string | null;
   statusColor: StatusColor;
   statusHref: string | null;
+  isLight?: boolean;
 }) {
   if (!statusText?.trim()) return null;
   const styles =
     STATUS_COLOR_STYLES[statusColor] ?? STATUS_COLOR_STYLES.emerald;
+  const pillClass = isLight ? styles.lightPill : styles.pill;
   const safeHref = isSafePublicHref(statusHref) ? statusHref : null;
   const isExternal = safeHref ? /^https?:\/\//i.test(safeHref) : false;
 
@@ -100,7 +109,7 @@ export function StatusPill({
         href={safeHref}
         target={isExternal ? "_blank" : undefined}
         rel={isExternal ? "noopener noreferrer" : undefined}
-        className={`inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)] ${styles.pill}`}
+        className={`inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)] ${pillClass}`}
       >
         {inner}
       </a>
@@ -109,7 +118,7 @@ export function StatusPill({
 
   return (
     <span
-      className={`inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${styles.pill}`}
+      className={`inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${pillClass}`}
     >
       {inner}
     </span>
@@ -124,6 +133,7 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
   const canonicalHost = getCanonicalHost();
   const portfolioUrl = env.NEXT_PUBLIC_PORTFOLIO_URL.replace(/\/+$/, "");
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const isLight = Boolean(siteSettings.resolvedTheme?.isLight);
 
   const avatarSrc =
     !avatarFailed && isSafePublicHref(siteSettings.avatarUrl)
@@ -137,7 +147,7 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
   const profileDetails = (
     <>
       {siteSettings.bio ? (
-        <p className="max-w-2xl text-xs sm:text-sm leading-relaxed text-zinc-400">
+        <p className="il-text-muted max-w-2xl text-xs sm:text-sm leading-relaxed">
           {siteSettings.bio}
         </p>
       ) : null}
@@ -155,11 +165,11 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
                 href={social.url}
                 target={isExternal ? "_blank" : undefined}
                 rel={isExternal ? "noopener noreferrer" : undefined}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:border-[rgba(var(--il-accent-rgb),0.45)] hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+                className="il-chip-idle inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-medium transition hover:border-[rgba(var(--il-accent-rgb),0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
               >
                 <LinkIcon
                   name={social.icon || social.platform}
-                  className="h-3.5 w-3.5 text-[var(--il-accent)]"
+                  className="h-3.5 w-3.5 text-[var(--il-accent-muted)]"
                 />
                 <span>{social.label}</span>
               </a>
@@ -174,15 +184,15 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
       href={portfolioUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition hover:border-[rgba(var(--il-accent-rgb),0.5)] hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+      className="il-chip-idle inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl border px-2.5 py-1 text-xs font-medium shadow-xs transition hover:border-[rgba(var(--il-accent-rgb),0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
     >
-      <Globe className="h-4 w-4 text-[var(--il-accent)]" />
+      <Globe className="h-4 w-4 text-[var(--il-accent-muted)]" />
       Main Portfolio
-      <ArrowUpRight className="h-3.5 w-3.5 text-zinc-400" />
+      <ArrowUpRight className="il-text-muted h-3.5 w-3.5" />
     </a>
   );
   return (
-    <header className="relative mb-4 sm:mb-7 overflow-hidden rounded-3xl border border-white/[0.08] bg-[color-mix(in_srgb,var(--il-card)_72%,transparent)] p-3.5 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md sm:p-8 lg:p-9">
+    <header className="il-hero-surface relative mb-4 sm:mb-7 overflow-hidden rounded-3xl border p-3.5 sm:p-8 lg:p-9">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full blur-3xl"
@@ -200,7 +210,7 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
             width={76}
             height={76}
             onError={() => setAvatarFailed(true)}
-            className="h-10 w-10 shrink-0 rounded-2xl border border-white/[0.12] bg-[var(--il-canvas)] object-cover shadow-xl ring-1 ring-[rgba(var(--il-accent-rgb),0.25)] sm:h-[76px] sm:w-[76px]"
+            className="il-icon-box h-10 w-10 shrink-0 rounded-2xl border object-cover shadow-xl ring-1 ring-[rgba(var(--il-accent-rgb),0.25)] sm:h-[76px] sm:w-[76px]"
           />
 
           <div className="min-w-0 space-y-1.5 sm:space-y-3">
@@ -216,11 +226,12 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
                 statusText={siteSettings.statusText}
                 statusColor={siteSettings.statusColor}
                 statusHref={siteSettings.statusHref}
+                isLight={isLight}
               />
             </div>
 
             <div>
-              <h1 className="text-xl font-semibold tracking-tight text-white sm:text-3xl">
+              <h1 className="il-display-font il-text-primary text-xl font-semibold tracking-tight sm:text-3xl">
                 {siteSettings.displayName}
               </h1>
               <p className="mt-1 text-sm font-medium text-[var(--il-accent-muted)] sm:text-[15px]">
@@ -229,7 +240,7 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
             </div>
 
             <div className="hidden space-y-3 sm:block">{profileDetails}</div>
-            <details className="space-y-2 text-xs text-zinc-300 sm:hidden">
+            <details className="il-text-muted space-y-2 text-xs sm:hidden">
               <summary className="cursor-pointer py-1">
                 Profile and socials
               </summary>

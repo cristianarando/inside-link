@@ -21,7 +21,7 @@ function renderKerrBlackHoleSvg(
   const cx = 600;
   const cy = 252;
   const primary = "var(--il-accent, #10b981)";
-  const secondary = "#f59e0b";
+  const secondary = "var(--il-ambient, #f59e0b)";
 
   const stars = [
     [94, 72, 1.2],
@@ -93,7 +93,7 @@ function renderKerrBlackHoleSvg(
     ${stars}
 
     <!-- Boyer-Lindquist spacetime curvature funnel grid -->
-    <g opacity="0.26" fill="none" stroke="rgba(16,185,129,0.42)" stroke-width="0.9">
+    <g opacity="0.26" fill="none" stroke="${primary}" stroke-opacity="0.42" stroke-width="0.9">
       <ellipse cx="${cx}" cy="${cy + 34}" rx="490" ry="165"/>
       <ellipse cx="${cx}" cy="${cy + 26}" rx="390" ry="130"/>
       <ellipse cx="${cx}" cy="${cy + 18}" rx="300" ry="96"/>
@@ -161,48 +161,48 @@ function renderCrowdSafeEvacuationSvg(
   compact: boolean,
   ratio: string,
 ): string {
-  const teal = "#14b8a6";
-  const warn = "#f59e0b";
+  const teal = "var(--il-accent, #14b8a6)";
+  const warn = "var(--il-ambient, #f59e0b)";
 
   // Curated pedestrian evacuation positions transitioning from free-flow left -> compression arch -> fast exit
   const agents: Array<[number, number, number, number, string, number]> = [
     // [x, y, vx, vy, color, r]
-    [172, 165, 22, 4, "#14b8a6", 6.5],
-    [195, 232, 24, 1, "#14b8a6", 6.5],
-    [184, 304, 22, -4, "#14b8a6", 6.5],
-    [238, 134, 23, 8, "#2dd4bf", 6.5],
-    [252, 198, 25, 3, "#14b8a6", 6.5],
-    [244, 272, 25, -2, "#14b8a6", 6.5],
-    [258, 350, 21, -7, "#2dd4bf", 6.5],
-    [325, 164, 26, 7, "#2dd4bf", 6.5],
-    [336, 226, 28, 2, "#14b8a6", 6.5],
-    [328, 286, 28, -3, "#14b8a6", 6.5],
-    [344, 344, 24, -7, "#2dd4bf", 6.5],
-    [418, 184, 27, 6, "#2dd4bf", 7],
-    [432, 248, 29, 1, "#5eead4", 7],
-    [422, 314, 26, -6, "#2dd4bf", 7],
-    [496, 206, 24, 5, "#5eead4", 7],
-    [512, 262, 25, -1, "#5eead4", 7],
-    [504, 318, 23, -7, "#2dd4bf", 7],
+    [172, 165, 22, 4, teal, 6.5],
+    [195, 232, 24, 1, teal, 6.5],
+    [184, 304, 22, -4, teal, 6.5],
+    [238, 134, 23, 8, teal, 6.5],
+    [252, 198, 25, 3, teal, 6.5],
+    [244, 272, 25, -2, teal, 6.5],
+    [258, 350, 21, -7, teal, 6.5],
+    [325, 164, 26, 7, teal, 6.5],
+    [336, 226, 28, 2, teal, 6.5],
+    [328, 286, 28, -3, teal, 6.5],
+    [344, 344, 24, -7, teal, 6.5],
+    [418, 184, 27, 6, teal, 7],
+    [432, 248, 29, 1, teal, 7],
+    [422, 314, 26, -6, teal, 7],
+    [496, 206, 24, 5, teal, 7],
+    [512, 262, 25, -1, teal, 7],
+    [504, 318, 23, -7, teal, 7],
     // Arching / compression upstream of pillar & exit gate
-    [588, 196, 18, 6, "#fbbf24", 7.2],
-    [594, 248, 16, 0, "#f59e0b", 7.5],
-    [586, 302, 18, -6, "#fbbf24", 7.2],
-    [646, 178, 22, 8, "#f59e0b", 7.2],
-    [654, 216, 19, -5, "#f59e0b", 7.4],
-    [656, 284, 19, 5, "#f59e0b", 7.4],
-    [644, 324, 22, -8, "#fbbf24", 7.2],
+    [588, 196, 18, 6, warn, 7.2],
+    [594, 248, 16, 0, warn, 7.5],
+    [586, 302, 18, -6, warn, 7.2],
+    [646, 178, 22, 8, warn, 7.2],
+    [654, 216, 19, -5, warn, 7.4],
+    [656, 284, 19, 5, warn, 7.4],
+    [644, 324, 22, -8, warn, 7.2],
     // Pillar bypass & bottleneck acceleration into exit aperture (exit gap y: 205..295 at x=875)
-    [728, 188, 26, 9, "#f59e0b", 7.2],
-    [734, 312, 26, -9, "#f59e0b", 7.2],
-    [795, 226, 30, 4, "#2dd4bf", 7],
-    [798, 274, 30, -4, "#2dd4bf", 7],
-    [860, 248, 34, 0, "#5eead4", 7],
+    [728, 188, 26, 9, warn, 7.2],
+    [734, 312, 26, -9, warn, 7.2],
+    [795, 226, 30, 4, teal, 7],
+    [798, 274, 30, -4, teal, 7],
+    [860, 248, 34, 0, teal, 7],
     // Post-egress free-flow dispersion on right
-    [932, 234, 34, -5, "var(--il-accent, #10b981)", 6.5],
-    [940, 268, 34, 5, "var(--il-accent, #10b981)", 6.5],
-    [1018, 218, 30, -8, "#14b8a6", 6.2],
-    [1028, 282, 30, 8, "#14b8a6", 6.2],
+    [932, 234, 34, -5, teal, 6.5],
+    [940, 268, 34, 5, teal, 6.5],
+    [1018, 218, 30, -8, teal, 6.2],
+    [1028, 282, 30, 8, teal, 6.2],
   ];
 
   const agentsSvg = agents
@@ -243,10 +243,10 @@ function renderCrowdSafeEvacuationSvg(
     <rect width="1200" height="500" fill="url(#${u}-egress-glow)"/>
 
     <!-- Spawn Zone Boundary -->
-    <rect x="128" y="108" width="160" height="284" rx="10" fill="rgba(20,184,166,0.035)" stroke="rgba(20,184,166,0.28)" stroke-dasharray="6 6"/>
+    <rect x="128" y="108" width="160" height="284" rx="10" fill="${teal}" fill-opacity="0.04" stroke="${teal}" stroke-opacity="0.32" stroke-dasharray="6 6"/>
 
     <!-- Aerodynamic Social-Force Flow Streamlines -->
-    <g fill="none" stroke="rgba(45,212,191,0.22)" stroke-width="1.35">
+    <g fill="none" stroke="${teal}" stroke-opacity="0.26" stroke-width="1.35">
       <path d="M 140 150 C 380 154, 590 165, 705 186 C 785 202, 835 224, 915 232 C 975 238, 1045 215, 1110 186" stroke-dasharray="8 10" class="${animClass}"/>
       <path d="M 140 218 C 390 220, 560 224, 650 198 C 728 176, 800 224, 915 244 L 1115 244"/>
       <path d="M 140 282 C 390 280, 560 276, 650 302 C 728 324, 800 276, 915 256 L 1115 256"/>
@@ -293,8 +293,8 @@ function renderOneLinkArchitectureSvg(
   compact: boolean,
   ratio: string,
 ): string {
-  const cyan = "#06b6d4";
-  const blue = "#3b82f6";
+  const cyan = "var(--il-accent, #06b6d4)";
+  const blue = "var(--il-ambient, #3b82f6)";
   const nodes = [
     { x: 185, y: 250, tag: "EDGE ISR", title: "Next.js 16" },
     { x: 430, y: 250, tag: "CACHE <2MS", title: "Redis Stack" },
@@ -355,7 +355,8 @@ function renderFluentTubeWaveformSvg(
   compact: boolean,
   ratio: string,
 ): string {
-  const violet = "#8b5cf6";
+  const violet = "var(--il-accent, #8b5cf6)";
+  const highlight = "var(--il-ambient, #ddd6fe)";
   const heights = [
     18, 28, 42, 30, 54, 72, 46, 86, 110, 68, 48, 92, 126, 84, 58, 40, 76, 118,
     134, 96, 62, 44, 82, 108, 72, 46, 68, 98, 122, 88, 52, 34, 62, 90, 112, 74,
@@ -370,7 +371,7 @@ function renderFluentTubeWaveformSvg(
       const x = startX + i * stepX;
       const inWindow = i >= 12 && i <= 25;
       return `<rect x="${x}" y="${centerY - h}" width="8" height="${h * 2}" rx="4"
-        fill="${inWindow ? "#ddd6fe" : violet}" fill-opacity="${inWindow ? "0.92" : "0.42"}"/>`;
+        fill="${inWindow ? highlight : violet}" fill-opacity="${inWindow ? "0.92" : "0.42"}"/>`;
     })
     .join("");
 

@@ -81,7 +81,7 @@ export function renderHubDocumentHtml(
 
   const ambient = isValidHexColor(appearance?.secondaryAccentHex)
     ? appearance.secondaryAccentHex
-    : tokens.accentHex;
+    : tokens.ambientHex;
   const background = hubBackground(
     appearance?.backgroundStyle ?? preset.defaultBackgroundStyle,
   );

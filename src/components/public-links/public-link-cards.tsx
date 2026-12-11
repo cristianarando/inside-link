@@ -60,7 +60,7 @@ function PublicCardActions({
         onClick={(e) => onCopy(e, item)}
         aria-label={`Copy short link for ${item.title}`}
         title="Copy short link"
-        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition hover:border-[rgba(var(--il-accent-rgb),0.45)] hover:text-[var(--il-accent-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+        className="il-chip-idle inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition hover:border-[rgba(var(--il-accent-rgb),0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
       >
         {isCopied ? (
           <Check className="h-3.5 w-3.5 text-[var(--il-accent)]" />
@@ -68,7 +68,7 @@ function PublicCardActions({
           <Copy className="h-3.5 w-3.5" />
         )}
       </button>
-      <ArrowUpRight className="h-4 w-4 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--il-accent-muted)]" />
+      <ArrowUpRight className="il-text-subtle h-4 w-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--il-accent-muted)]" />
     </div>
   );
 }
@@ -173,16 +173,16 @@ export function CompactDirectLinkCard({
         aria-label={item.title}
       />
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-zinc-300 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
+        <span className="il-icon-box flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
           <LinkIcon name={item.icon} className="h-4 w-4" />
         </span>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h3 className="line-clamp-1 text-sm font-medium text-zinc-100 group-hover:text-white">
+            <h3 className="il-text-primary line-clamp-1 text-sm font-medium">
               {item.title}
             </h3>
-            <span className="font-mono text-[11px] text-zinc-500">
+            <span className="il-text-subtle font-mono text-[11px]">
               /{item.slug}
             </span>
             {item.isPinned ? (
@@ -193,7 +193,7 @@ export function CompactDirectLinkCard({
             ) : null}
           </div>
           {item.description ? (
-            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">
+            <p className="il-text-muted mt-0.5 line-clamp-2 text-xs leading-relaxed">
               {item.description}
             </p>
           ) : null}
@@ -295,16 +295,16 @@ function HorizontalSpotlightHubCard({
           </div>
 
           <div>
-            <h3 className="text-base font-semibold tracking-tight text-white sm:text-xl">
+            <h3 className="il-display-font il-text-primary text-base font-semibold tracking-tight sm:text-xl">
               {item.title}
             </h3>
-            <p className="mt-0.5 font-mono text-xs text-zinc-500">
+            <p className="il-text-subtle mt-0.5 font-mono text-xs">
               /{item.slug}
             </p>
           </div>
 
           {item.description ? (
-            <p className="line-clamp-3 text-sm leading-relaxed text-zinc-300/90">
+            <p className="il-text-muted line-clamp-3 text-sm leading-relaxed">
               {item.description}
             </p>
           ) : null}
@@ -324,9 +324,7 @@ function HorizontalSpotlightHubCard({
                     onClick={(e) => onTagClick(e, tag)}
                     className={cn(
                       "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
-                      isSelectedTag
-                        ? "il-accent-pill border"
-                        : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200",
+                      isSelectedTag ? "il-accent-pill border" : "il-chip-idle",
                     )}
                   >
                     #{tag}
@@ -391,12 +389,12 @@ export function PublicLinkCard({
           aria-label={item.title}
         />
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-zinc-200 transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
+          <span className="il-icon-box flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
             <LinkIcon name={item.icon} className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-sm font-semibold text-zinc-100 group-hover:text-white">
+              <h3 className="il-text-primary truncate text-sm font-semibold">
                 {item.title}
               </h3>
               {item.isPinned ? (
@@ -413,11 +411,11 @@ export function PublicLinkCard({
               ) : null}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-2">
-              <span className="truncate font-mono text-xs text-zinc-400">
+              <span className="il-text-muted truncate font-mono text-xs">
                 {canonicalHost}/{item.slug}
               </span>
               {item.description ? (
-                <span className="hidden truncate text-xs text-zinc-400 md:inline">
+                <span className="il-text-muted hidden truncate text-xs md:inline">
                   · {item.description}
                 </span>
               ) : null}
@@ -528,8 +526,8 @@ export function PublicLinkCard({
               <div className="flex flex-wrap items-center gap-2">
                 <h3
                   className={cn(
-                    "truncate font-semibold tracking-tight text-zinc-100 group-hover:text-white",
-                    isBentoSpotlight ? "text-lg" : "text-base",
+                    "il-text-primary truncate font-semibold tracking-tight",
+                    isBentoSpotlight ? "il-display-font text-lg" : "text-base",
                   )}
                 >
                   {item.title}
@@ -541,7 +539,7 @@ export function PublicLinkCard({
                   </span>
                 ) : null}
               </div>
-              <p className="truncate font-mono text-[11px] text-zinc-500">
+              <p className="il-text-subtle truncate font-mono text-[11px]">
                 /{item.slug}
               </p>
             </div>
@@ -565,7 +563,7 @@ export function PublicLinkCard({
           {item.description ? (
             <p
               className={cn(
-                "mt-2.5 text-xs leading-relaxed text-zinc-400",
+                "il-text-muted mt-2.5 text-xs leading-relaxed",
                 isBentoSpotlight ? "line-clamp-3" : "line-clamp-2",
               )}
             >
@@ -587,9 +585,7 @@ export function PublicLinkCard({
                   onClick={(e) => onTagClick(e, tag)}
                   className={cn(
                     "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
-                    isSelectedTag
-                      ? "il-accent-pill border"
-                      : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200",
+                    isSelectedTag ? "il-accent-pill border" : "il-chip-idle",
                   )}
                 >
                   #{tag}
@@ -650,26 +646,26 @@ export function GroupedCategorySections({
             aria-labelledby={`section-heading-${section.slug}`}
             className="space-y-4"
           >
-            <div className="flex items-start justify-between gap-2 border-b border-white/[0.07] pb-2 sm:items-center">
+            <div className="il-section-divider flex items-start justify-between gap-2 border-b pb-2 sm:items-center">
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[var(--il-canvas)] text-[var(--il-accent)]">
+                <span className="il-icon-box flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-[var(--il-accent)]">
                   <LinkIcon name={section.icon} className="h-4 w-4" />
                 </span>
                 <div>
                   <h2
                     id={`section-heading-${section.slug}`}
-                    className="text-base font-semibold tracking-tight text-white"
+                    className="il-display-font il-text-primary text-base font-semibold tracking-tight"
                   >
                     {section.label}
                   </h2>
                   {section.description ? (
-                    <p className="text-xs text-zinc-400">
+                    <p className="il-text-muted text-xs">
                       {section.description}
                     </p>
                   ) : null}
                 </div>
               </div>
-              <span className="self-start rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 font-mono text-[11px] text-zinc-400 sm:self-center">
+              <span className="il-chip-idle self-start rounded-full border px-2.5 py-0.5 font-mono text-[11px] sm:self-center">
                 {section.items.length}{" "}
                 {section.items.length === 1 ? "item" : "items"}
               </span>

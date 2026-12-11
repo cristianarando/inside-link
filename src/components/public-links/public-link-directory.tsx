@@ -453,7 +453,7 @@ export function PublicLinkDirectory({
                   "cursor-pointer rounded-xl px-3.5 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
                   category === "all"
                     ? "il-accent-btn font-semibold shadow-sm"
-                    : "border border-zinc-800 bg-[var(--il-card)]/90 text-zinc-300 hover:border-zinc-700 hover:text-white",
+                    : "il-chip-idle border",
                 )}
               >
                 All
@@ -470,7 +470,7 @@ export function PublicLinkDirectory({
                       "cursor-pointer rounded-xl px-3.5 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
                       active
                         ? "il-accent-btn font-semibold shadow-sm"
-                        : "border border-zinc-800 bg-[var(--il-card)]/90 text-zinc-300 hover:border-zinc-700 hover:text-white",
+                        : "il-chip-idle border",
                     )}
                   >
                     {tab.label}
@@ -480,7 +480,7 @@ export function PublicLinkDirectory({
             </div>
 
             <div
-              className="inline-flex items-center rounded-xl border border-zinc-800 bg-[var(--il-canvas)]/90 p-0.5"
+              className="il-surface-input inline-flex items-center rounded-xl border p-0.5"
               role="group"
               aria-label="Link format filter"
             >
@@ -495,8 +495,8 @@ export function PublicLinkDirectory({
                     className={cn(
                       "cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
                       active
-                        ? "bg-[var(--il-elevated)] text-white"
-                        : "text-zinc-400 hover:text-zinc-200",
+                        ? "il-accent-btn font-semibold"
+                        : "il-text-muted hover:opacity-100",
                     )}
                   >
                     {kf.label}
@@ -513,8 +513,8 @@ export function PublicLinkDirectory({
                 className={cn(
                   "inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]",
                   showThumbnails
-                    ? "border-[rgba(var(--il-accent-rgb),0.4)] bg-[rgba(var(--il-accent-rgb),0.1)] text-[var(--il-accent-muted)]"
-                    : "border-zinc-800 bg-[var(--il-canvas)]/90 text-zinc-400 hover:text-zinc-200",
+                    ? "il-accent-pill border"
+                    : "il-chip-idle border",
                 )}
               >
                 <ImageIcon className="h-3.5 w-3.5" />
@@ -524,14 +524,14 @@ export function PublicLinkDirectory({
           </div>
 
           <div className="relative w-full shrink-0 lg:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Search className="il-text-subtle pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
             <Input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search links, slugs, or tags..."
               aria-label="Search public directory"
-              className="pl-9"
+              className="il-surface-input pl-9"
             />
           </div>
         </div>
@@ -552,7 +552,7 @@ export function PublicLinkDirectory({
                   </button>
                 </span>
               ) : null}
-              <span className="text-zinc-400">
+              <span className="il-text-muted">
                 Showing {visibleItems.length}{" "}
                 {visibleItems.length === 1 ? "link" : "links"}
               </span>
@@ -562,7 +562,7 @@ export function PublicLinkDirectory({
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="cursor-pointer text-xs font-medium text-zinc-300 transition hover:text-[var(--il-accent-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
+                className="il-text-muted cursor-pointer text-xs font-medium transition hover:text-[var(--il-accent-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
               >
                 Reset filters
               </button>
@@ -587,10 +587,10 @@ export function PublicLinkDirectory({
           </div>
         ) : visibleItems.length === 0 ? (
           <div className="il-themed-card rounded-2xl border p-10 text-center">
-            <p className="text-sm font-medium text-zinc-200">
+            <p className="il-text-primary text-sm font-medium">
               No public links found for this filter.
             </p>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="il-text-muted mt-1 text-xs">
               Try selecting another category, clearing the tag filter, or
               updating your search query.
             </p>
@@ -635,10 +635,10 @@ export function PublicLinkDirectory({
             </>
           ) : (
             <div className="il-themed-card rounded-2xl border p-10 text-center">
-              <p className="text-sm font-medium text-zinc-200">
+              <p className="il-text-primary text-sm font-medium">
                 All matching profiles are displayed in your header above.
               </p>
-              <p className="mt-1 text-xs text-zinc-400">
+              <p className="il-text-muted mt-1 text-xs">
                 Select a category or search to explore additional resources.
               </p>
               {hasNextPage && (

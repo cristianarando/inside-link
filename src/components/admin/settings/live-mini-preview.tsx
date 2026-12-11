@@ -1,13 +1,25 @@
 "use client";
 
-import React from "react";
-import { ArrowUpRight, Clock, Lock, Pin, Sparkles } from "lucide-react";
+import React, { useState } from "react";
+import {
+  ArrowUpRight,
+  Clock,
+  Layers,
+  Lock,
+  Monitor,
+  Pin,
+  Smartphone,
+  Sparkles,
+} from "lucide-react";
+import { HeroArtworkThumb } from "@/components/hub/hero-artwork-thumb";
 import { STATUS_COLOR_STYLES } from "@/components/public-links/hero-header";
 import { LinkIcon } from "@/components/ui/icons";
-import type {
-  DirectoryLayout,
-  ResolvedThemeTokens,
-  StatusColor,
+import { buildDirectoryBackgroundLayers } from "@/lib/hub-treatments";
+import {
+  themeTokensToCssVars,
+  type DirectoryLayout,
+  type ResolvedThemeTokens,
+  type StatusColor,
 } from "@/lib/themes";
 import type { SocialLinkItem } from "@/lib/types/link-dto";
 import { cn } from "@/lib/utils";
@@ -35,265 +47,522 @@ export function LiveMiniPreview({
   socialLinks,
   tokens,
 }: LiveMiniPreviewProps) {
+  const [viewport, setViewport] = useState<"mobile" | "desktop" | "hub">(
+    "desktop",
+  );
+
   const statusStyle =
     STATUS_COLOR_STYLES[statusColor] ?? STATUS_COLOR_STYLES.emerald;
+  const bgLayers = buildDirectoryBackgroundLayers(tokens);
+  const cssVars = themeTokensToCssVars(tokens);
+  const surfaceMode = tokens.isLight ? "light" : "dark";
 
   const cardSurfaceStyle: React.CSSProperties =
-    tokens.cardStyle === "minimal"
+    tokens.cardStyle === "neo-brutalist"
       ? {
-          backgroundColor: "rgba(9, 9, 11, 0.72)",
-          borderColor: "rgba(255, 255, 255, 0.08)",
+          backgroundColor: tokens.cardHex,
+          borderWidth: "2px",
+          borderStyle: "solid",
+          borderColor: tokens.isLight
+            ? "#09090b"
+            : `rgba(${tokens.accentRgb}, 0.72)`,
+          boxShadow: tokens.isLight
+            ? "4px 4px 0 #09090b"
+            : `4px 4px 0 rgba(${tokens.accentRgb}, 0.35)`,
         }
-      : tokens.cardStyle === "bordered"
+      : tokens.cardStyle === "minimal"
         ? {
-            backgroundColor: tokens.cardHex,
-            borderColor: `rgba(${tokens.accentRgb}, 0.34)`,
+            backgroundColor: `color-mix(in srgb, ${tokens.isLight ? tokens.cardHex : tokens.canvasHex} 76%, transparent)`,
+            borderColor: tokens.borderHex,
           }
-        : {
-            backgroundColor: tokens.cardHex,
-            borderColor: "rgba(255, 255, 255, 0.1)",
-            backdropFilter: "blur(12px)",
-          };
+        : tokens.cardStyle === "bordered"
+          ? {
+              backgroundColor: tokens.cardHex,
+              borderColor: `rgba(${tokens.accentRgb}, 0.38)`,
+            }
+          : {
+              backgroundColor: `color-mix(in srgb, ${tokens.cardHex} 88%, transparent)`,
+              borderColor: tokens.borderHex,
+              backdropFilter: "blur(12px)",
+            };
 
   return (
     <div className="rounded-2xl border border-zinc-800/90 bg-[var(--il-card)] p-4">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
-            Live Mini Preview
+            Unified Live Preview
           </p>
           <p className="text-[11px] text-zinc-500">
-            Reflects unsaved theme, card style &amp; layout edits
+            {directoryLayout} · {tokens.cardStyle} · {tokens.backgroundStyle}
           </p>
         </div>
-        <span className="rounded-md border border-zinc-800 bg-[var(--il-canvas)] px-2 py-0.5 font-mono text-[10px] uppercase text-zinc-400">
-          {directoryLayout} · {tokens.cardStyle}
-        </span>
+
+        <div
+          className="inline-flex rounded-lg border border-zinc-800 bg-[var(--il-canvas)] p-0.5 text-[10px] font-medium"
+          role="group"
+          aria-label="Preview viewport"
+        >
+          {(
+            [
+              {
+                id: "mobile",
+                label: "Mobile",
+                icon: <Smartphone className="h-3 w-3" />,
+              },
+              {
+                id: "desktop",
+                label: "Desktop",
+                icon: <Monitor className="h-3 w-3" />,
+              },
+              {
+                id: "hub",
+                label: "HUB",
+                icon: <Layers className="h-3 w-3" />,
+              },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setViewport(tab.id)}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 transition",
+                viewport === tab.id
+                  ? "bg-[var(--il-elevated)] text-white"
+                  : "text-zinc-400 hover:text-zinc-200",
+              )}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div
-        className="overflow-hidden rounded-xl border border-zinc-800/80 p-4 text-zinc-100"
-        style={{
-          backgroundColor: tokens.canvasHex,
-          backgroundImage: `radial-gradient(ellipse 90% 55% at 50% -15%, rgba(${tokens.accentRgb}, ${tokens.glowAlpha}), transparent 70%)`,
-        }}
+        data-surface-mode={surfaceMode}
+        data-card-style={tokens.cardStyle}
+        data-bg-style={tokens.backgroundStyle}
+        className="relative overflow-hidden rounded-xl border border-zinc-800/80 p-4"
+        style={
+          {
+            ...cssVars,
+            ...bgLayers.surfaceStyle,
+            fontFamily: tokens.bodyFontStack,
+            color: tokens.foregroundHex,
+          } as React.CSSProperties
+        }
       >
-        {/* Mini Hero */}
-        <div className="rounded-xl border p-3.5" style={cardSurfaceStyle}>
-          <div className="flex items-start gap-3">
-            <img
-              src={avatarUrl || "/brand/author-avatar.png"}
-              alt={displayName || "Preview avatar"}
-              width={40}
-              height={40}
-              onError={(e) => {
-                const img = e.currentTarget as HTMLImageElement;
-                if (img.dataset.fallbackApplied === "1") return;
-                img.dataset.fallbackApplied = "1";
-                img.src = "/brand/author-avatar.png";
-              }}
-              className="h-10 w-10 shrink-0 rounded-xl border object-cover"
-              style={{ borderColor: `rgba(${tokens.accentRgb}, 0.4)` }}
-            />
-            <div className="min-w-0 flex-1 space-y-1">
-              {statusText.trim() ? (
-                <span
-                  className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${statusStyle.pill}`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusStyle.dot}`}
-                  />
-                  <span className="truncate">{statusText.trim()}</span>
-                </span>
-              ) : null}
-              <p className="truncate text-sm font-semibold text-white">
-                {displayName.trim() || "Your Name"}
-              </p>
-              <p
-                className="truncate text-[11px] font-medium"
-                style={{ color: tokens.accentMutedHex }}
-              >
-                {headline.trim() || "Links & Projects"}
-              </p>
+        {bgLayers.wallpaperStyle ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0"
+            style={bgLayers.wallpaperStyle}
+          />
+        ) : null}
+        {bgLayers.scrimStyle ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0"
+            style={bgLayers.scrimStyle}
+          />
+        ) : null}
+
+        {viewport === "hub" ? (
+          <div
+            className="relative z-10 mx-auto max-w-[320px] rounded-xl border p-3.5"
+            style={cardSurfaceStyle}
+          >
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-white/10 bg-[#05060a]">
+              <HeroArtworkThumb
+                artworkId="insidelink-network"
+                uid="studio-hub-preview"
+              />
             </div>
-          </div>
-          {bio.trim() ? (
-            <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-zinc-400">
-              {bio.trim()}
+            <p
+              className="mt-2.5 font-mono text-[9px] uppercase tracking-wider"
+              style={{ color: tokens.accentMutedHex }}
+            >
+              Interactive HUB · {tokens.fontPair}
             </p>
-          ) : null}
-
-          {socialLinks.length > 0 ? (
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {socialLinks.slice(0, 4).map((item) => (
-                <span
-                  key={item.id}
-                  className="inline-flex items-center gap-1 rounded-md border border-zinc-800 px-2 py-0.5 text-[10px] text-zinc-300"
-                  style={{ backgroundColor: tokens.canvasHex }}
-                >
-                  <span style={{ color: tokens.accentHex }}>
-                    <LinkIcon
-                      name={item.icon || item.platform}
-                      className="h-2.5 w-2.5"
-                    />
-                  </span>
-                  {item.label}
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Mini Category Pill Preview */}
-        <div className="mt-3 flex items-center gap-1.5">
-          <span
-            className="rounded-lg px-2.5 py-1 text-[10px] font-semibold"
-            style={{
-              backgroundColor: tokens.accentHex,
-              color: tokens.accentTextHex,
-            }}
-          >
-            All
-          </span>
-          <span
-            className="rounded-lg border border-zinc-800 px-2.5 py-1 text-[10px] text-zinc-400"
-            style={{ backgroundColor: tokens.cardHex }}
-          >
-            Projects
-          </span>
-          <span
-            className="rounded-lg border border-zinc-800 px-2.5 py-1 text-[10px] text-zinc-400"
-            style={{ backgroundColor: tokens.cardHex }}
-          >
-            Resources
-          </span>
-        </div>
-
-        {/* Mini Cards Layout */}
-        {directoryLayout === "grouped" ? (
-          <div className="mt-3 space-y-2.5">
-            <div>
-              <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-400">
-                Professional
-              </p>
-              <div
-                className="rounded-xl border p-2.5"
+            <h3
+              className="mt-1 text-sm font-semibold"
+              style={{
+                color: tokens.foregroundHex,
+                fontFamily: tokens.displayFontStack,
+              }}
+            >
+              InsideLink v3 Micro-Landing
+            </h3>
+            <p
+              className="mt-1 line-clamp-2 text-[11px]"
+              style={{ color: tokens.mutedForegroundHex }}
+            >
+              Reactive SVG telemetry synced directly with your accent &amp;
+              ambient palette.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <span
+                className="flex-1 rounded-lg px-2.5 py-1.5 text-center text-[10px] font-semibold"
                 style={{
-                  ...cardSurfaceStyle,
-                  borderColor: `rgba(${tokens.accentRgb}, 0.35)`,
+                  backgroundColor: tokens.accentHex,
+                  color: tokens.accentTextHex,
                 }}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[11px] font-semibold text-white">
-                    InsideLink v2 Studio
-                  </span>
-                  <ArrowUpRight
-                    className="h-3 w-3 shrink-0"
-                    style={{ color: tokens.accentHex }}
-                  />
-                </div>
-                <p className="mt-0.5 truncate text-[10px] text-zinc-400">
-                  Featured engineering directory &amp; smart edge router
-                </p>
-              </div>
-            </div>
-            <div>
-              <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-400">
-                Projects &amp; Research
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl border p-2" style={cardSurfaceStyle}>
-                  <span className="truncate text-[10px] font-semibold text-zinc-100">
-                    Open Source Hub
-                  </span>
-                  <p className="mt-0.5 font-mono text-[9px] text-zinc-500">
-                    /oss
-                  </p>
-                </div>
-                <div className="rounded-xl border p-2" style={cardSurfaceStyle}>
-                  <span className="truncate text-[10px] font-semibold text-zinc-100">
-                    v3 Release Notes
-                  </span>
-                  <span className="mt-0.5 inline-flex items-center gap-1 text-[9px] text-sky-300">
-                    <Clock className="h-2.5 w-2.5" />
-                    Launching soon
-                  </span>
-                </div>
-              </div>
+                Open Repository →
+              </span>
+              <span
+                className="rounded-lg border px-2.5 py-1.5 text-[10px]"
+                style={{
+                  borderColor: tokens.borderHex,
+                  color: tokens.foregroundHex,
+                }}
+              >
+                Live Demo
+              </span>
             </div>
           </div>
         ) : (
           <div
             className={cn(
-              "mt-3 gap-2.5",
-              directoryLayout === "list" ? "flex flex-col" : "grid grid-cols-2",
+              "relative z-10",
+              viewport === "mobile" &&
+                "mx-auto max-w-[270px] rounded-[26px] border-2 p-2.5 shadow-xl",
             )}
+            style={
+              viewport === "mobile"
+                ? {
+                    borderColor: tokens.borderHex,
+                    backgroundColor: `color-mix(in srgb, ${tokens.canvasHex} 65%, transparent)`,
+                  }
+                : undefined
+            }
           >
-            {/* Featured Pinned Card */}
-            <div
-              className={cn(
-                "relative overflow-hidden rounded-xl border p-3",
-                directoryLayout === "bento" && "col-span-2",
-              )}
-              style={{
-                ...cardSurfaceStyle,
-                borderColor: `rgba(${tokens.accentRgb}, 0.35)`,
-                backgroundImage:
-                  directoryLayout === "bento"
-                    ? `radial-gradient(ellipse 80% 70% at 100% 0%, rgba(${tokens.accentRgb}, 0.16), transparent 65%)`
-                    : undefined,
-              }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="truncate text-xs font-semibold text-white">
-                    InsideLink v2 Studio
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium"
+            {/* Mini Hero */}
+            <div className="rounded-xl border p-3.5" style={cardSurfaceStyle}>
+              <div className="flex items-start gap-3">
+                <img
+                  src={avatarUrl || "/brand/author-avatar.png"}
+                  alt={displayName || "Preview avatar"}
+                  width={40}
+                  height={40}
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    if (img.dataset.fallbackApplied === "1") return;
+                    img.dataset.fallbackApplied = "1";
+                    img.src = "/brand/author-avatar.png";
+                  }}
+                  className="h-10 w-10 shrink-0 rounded-xl border object-cover"
+                  style={{ borderColor: `rgba(${tokens.accentRgb}, 0.4)` }}
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  {statusText.trim() ? (
+                    <span
+                      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                        tokens.isLight
+                          ? statusStyle.lightPill
+                          : statusStyle.pill
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusStyle.dot}`}
+                      />
+                      <span className="truncate">{statusText.trim()}</span>
+                    </span>
+                  ) : null}
+                  <p
+                    className="truncate text-sm font-semibold"
                     style={{
-                      backgroundColor: `rgba(${tokens.accentRgb}, 0.14)`,
-                      color: tokens.accentMutedHex,
+                      color: tokens.foregroundHex,
+                      fontFamily: tokens.displayFontStack,
                     }}
                   >
-                    <Pin className="h-2 w-2" />
-                    Featured
-                  </span>
+                    {displayName.trim() || "Your Name"}
+                  </p>
+                  <p
+                    className="truncate text-[11px] font-medium"
+                    style={{ color: tokens.accentMutedHex }}
+                  >
+                    {headline.trim() || "Links & Projects"}
+                  </p>
                 </div>
-                <ArrowUpRight
-                  className="h-3.5 w-3.5 shrink-0"
-                  style={{ color: tokens.accentHex }}
-                />
               </div>
-              <p className="mt-1 truncate text-[10px] text-zinc-400">
-                Flagship Bento directory &amp; smart edge router
-              </p>
+              {bio.trim() ? (
+                <p
+                  className="mt-2 line-clamp-2 text-[11px] leading-relaxed"
+                  style={{ color: tokens.mutedForegroundHex }}
+                >
+                  {bio.trim()}
+                </p>
+              ) : null}
+
+              {socialLinks.length > 0 ? (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {socialLinks.slice(0, 4).map((item) => (
+                    <span
+                      key={item.id}
+                      className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px]"
+                      style={{
+                        backgroundColor: tokens.elevatedHex,
+                        borderColor: tokens.borderHex,
+                        color: tokens.foregroundHex,
+                      }}
+                    >
+                      <span style={{ color: tokens.accentMutedHex }}>
+                        <LinkIcon
+                          name={item.icon || item.platform}
+                          className="h-2.5 w-2.5"
+                        />
+                      </span>
+                      {item.label}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
-            {/* HUB Card */}
-            <div className="rounded-xl border p-2.5" style={cardSurfaceStyle}>
-              <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-[11px] font-semibold text-zinc-100">
-                  Open Source Hub
-                </span>
-                <Sparkles className="h-3 w-3 shrink-0 text-violet-400" />
-              </div>
-              <p className="mt-1 font-mono text-[9px] text-zinc-500">/oss</p>
-            </div>
-
-            {/* Scheduled / Protected Card */}
-            <div className="rounded-xl border p-2.5" style={cardSurfaceStyle}>
-              <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-[11px] font-semibold text-zinc-100">
-                  v3 Release Notes
-                </span>
-                <Lock className="h-3 w-3 shrink-0 text-amber-400" />
-              </div>
-              <span className="mt-1 inline-flex items-center gap-1 text-[9px] text-sky-300">
-                <Clock className="h-2.5 w-2.5" />
-                Launching soon
+            {/* Mini Category Pill Preview */}
+            <div className="mt-3 flex items-center gap-1.5">
+              <span
+                className="rounded-lg px-2.5 py-1 text-[10px] font-semibold"
+                style={{
+                  backgroundColor: tokens.accentHex,
+                  color: tokens.accentTextHex,
+                }}
+              >
+                All
+              </span>
+              <span
+                className="rounded-lg border px-2.5 py-1 text-[10px]"
+                style={{
+                  backgroundColor: tokens.cardHex,
+                  borderColor: tokens.borderHex,
+                  color: tokens.mutedForegroundHex,
+                }}
+              >
+                Projects
+              </span>
+              <span
+                className="rounded-lg border px-2.5 py-1 text-[10px]"
+                style={{
+                  backgroundColor: tokens.cardHex,
+                  borderColor: tokens.borderHex,
+                  color: tokens.mutedForegroundHex,
+                }}
+              >
+                Resources
               </span>
             </div>
+
+            {/* Mini Cards Layout */}
+            {directoryLayout === "grouped" ? (
+              <div className="mt-3 space-y-2.5">
+                <div>
+                  <p
+                    className="mb-1 text-[9px] font-semibold uppercase tracking-wider"
+                    style={{
+                      color: tokens.mutedForegroundHex,
+                      fontFamily: tokens.displayFontStack,
+                    }}
+                  >
+                    Professional
+                  </p>
+                  <div
+                    className="rounded-xl border p-2.5"
+                    style={{
+                      ...cardSurfaceStyle,
+                      borderColor: `rgba(${tokens.accentRgb}, 0.35)`,
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="truncate text-[11px] font-semibold"
+                        style={{ color: tokens.foregroundHex }}
+                      >
+                        InsideLink v3 Studio
+                      </span>
+                      <ArrowUpRight
+                        className="h-3 w-3 shrink-0"
+                        style={{ color: tokens.accentMutedHex }}
+                      />
+                    </div>
+                    <p
+                      className="mt-0.5 truncate text-[10px]"
+                      style={{ color: tokens.mutedForegroundHex }}
+                    >
+                      Featured engineering directory &amp; smart edge router
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <p
+                    className="mb-1 text-[9px] font-semibold uppercase tracking-wider"
+                    style={{
+                      color: tokens.mutedForegroundHex,
+                      fontFamily: tokens.displayFontStack,
+                    }}
+                  >
+                    Projects &amp; Research
+                  </p>
+                  <div
+                    className={cn(
+                      "gap-2",
+                      viewport === "mobile"
+                        ? "flex flex-col"
+                        : "grid grid-cols-2",
+                    )}
+                  >
+                    <div
+                      className="rounded-xl border p-2"
+                      style={cardSurfaceStyle}
+                    >
+                      <span
+                        className="truncate text-[10px] font-semibold"
+                        style={{ color: tokens.foregroundHex }}
+                      >
+                        Open Source Hub
+                      </span>
+                      <p
+                        className="mt-0.5 font-mono text-[9px]"
+                        style={{ color: tokens.mutedForegroundHex }}
+                      >
+                        /oss
+                      </p>
+                    </div>
+                    <div
+                      className="rounded-xl border p-2"
+                      style={cardSurfaceStyle}
+                    >
+                      <span
+                        className="truncate text-[10px] font-semibold"
+                        style={{ color: tokens.foregroundHex }}
+                      >
+                        v3 Release Notes
+                      </span>
+                      <span
+                        className="mt-0.5 inline-flex items-center gap-1 text-[9px]"
+                        style={{ color: tokens.accentMutedHex }}
+                      >
+                        <Clock className="h-2.5 w-2.5" />
+                        Launching soon
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  "mt-3 gap-2.5",
+                  directoryLayout === "list" || viewport === "mobile"
+                    ? "flex flex-col"
+                    : "grid grid-cols-2",
+                )}
+              >
+                {/* Featured Pinned Card */}
+                <div
+                  className={cn(
+                    "relative overflow-hidden rounded-xl border p-3",
+                    directoryLayout === "bento" &&
+                      viewport === "desktop" &&
+                      "col-span-2",
+                  )}
+                  style={{
+                    ...cardSurfaceStyle,
+                    backgroundImage:
+                      directoryLayout === "bento"
+                        ? `radial-gradient(ellipse 80% 70% at 100% 0%, rgba(${tokens.accentRgb}, 0.16), transparent 65%)`
+                        : undefined,
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="truncate text-xs font-semibold"
+                        style={{
+                          color: tokens.foregroundHex,
+                          fontFamily: tokens.displayFontStack,
+                        }}
+                      >
+                        InsideLink v3 Studio
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium"
+                        style={{
+                          backgroundColor: `rgba(${tokens.accentRgb}, 0.14)`,
+                          color: tokens.accentMutedHex,
+                        }}
+                      >
+                        <Pin className="h-2 w-2" />
+                        Featured
+                      </span>
+                    </div>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 shrink-0"
+                      style={{ color: tokens.accentMutedHex }}
+                    />
+                  </div>
+                  <p
+                    className="mt-1 truncate text-[10px]"
+                    style={{ color: tokens.mutedForegroundHex }}
+                  >
+                    Flagship Bento directory &amp; smart edge router
+                  </p>
+                </div>
+
+                {/* HUB Card */}
+                <div
+                  className="rounded-xl border p-2.5"
+                  style={cardSurfaceStyle}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      className="truncate text-[11px] font-semibold"
+                      style={{ color: tokens.foregroundHex }}
+                    >
+                      Open Source Hub
+                    </span>
+                    <Sparkles
+                      className="h-3 w-3 shrink-0"
+                      style={{ color: tokens.accentMutedHex }}
+                    />
+                  </div>
+                  <p
+                    className="mt-1 font-mono text-[9px]"
+                    style={{ color: tokens.mutedForegroundHex }}
+                  >
+                    /oss
+                  </p>
+                </div>
+
+                {/* Scheduled / Protected Card */}
+                <div
+                  className="rounded-xl border p-2.5"
+                  style={cardSurfaceStyle}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      className="truncate text-[11px] font-semibold"
+                      style={{ color: tokens.foregroundHex }}
+                    >
+                      v3 Release Notes
+                    </span>
+                    <Lock
+                      className="h-3 w-3 shrink-0"
+                      style={{ color: tokens.accentMutedHex }}
+                    />
+                  </div>
+                  <span
+                    className="mt-1 inline-flex items-center gap-1 text-[9px]"
+                    style={{ color: tokens.accentMutedHex }}
+                  >
+                    <Clock className="h-2.5 w-2.5" />
+                    Launching soon
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

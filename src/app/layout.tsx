@@ -1,6 +1,15 @@
 import { DEFAULT_OG_PATH, SEARCH_FAVICON } from "@/lib/seo-assets";
 import type { Metadata } from "next";
-import { Geist, JetBrains_Mono } from "next/font/google";
+import {
+  Cinzel,
+  DM_Sans,
+  Geist,
+  Inter,
+  JetBrains_Mono,
+  Outfit,
+  Playfair_Display,
+  Space_Grotesk,
+} from "next/font/google";
 import { env, getCanonicalHost, getCanonicalUrl } from "@/lib/env";
 import { resolveThemeTokens, themeTokensToCssVars } from "@/lib/themes";
 import type { SiteSettingsDTO } from "@/lib/types/link-dto";
@@ -15,6 +24,43 @@ const geistSans = Geist({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+});
+
+const cinzelFont = Cinzel({
+  subsets: ["latin"],
+  variable: "--font-cinzel",
+  preload: false,
+});
+
+const interFont = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  preload: false,
+});
+
+const spaceGroteskFont = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+  preload: false,
+});
+
+const playfairFont = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+  variable: "--font-playfair",
+  preload: false,
+});
+
+const dmSansFont = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  preload: false,
+});
+
+const outfitFont = Outfit({
+  subsets: ["latin"],
+  variable: "--font-outfit",
+  preload: false,
 });
 
 const canonicalUrl = getCanonicalUrl();
@@ -113,10 +159,21 @@ export default async function RootLayout({
     "--glow-alpha": String(tokens.glowAlpha),
   } as React.CSSProperties;
 
+  const fontVariableClasses = [
+    geistSans.variable,
+    jetbrainsMono.variable,
+    cinzelFont.variable,
+    interFont.variable,
+    spaceGroteskFont.variable,
+    playfairFont.variable,
+    dmSansFont.variable,
+    outfitFont.variable,
+  ].join(" ");
+
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${jetbrainsMono.variable} dark`}
+      className={`${fontVariableClasses} dark`}
       style={htmlThemeStyle}
       data-card-style={tokens.cardStyle}
     >

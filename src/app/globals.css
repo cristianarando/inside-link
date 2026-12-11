@@ -48,6 +48,10 @@ html[data-card-style="minimal"] {
   --card-border: rgba(255, 255, 255, 0.06);
 }
 
+html[data-card-style="neo-brutalist"] {
+  --card-border: rgba(var(--il-accent-rgb), 0.72);
+}
+
 body {
   color: var(--foreground);
   background: var(--surface-bg);
@@ -112,6 +116,146 @@ html[data-card-style="minimal"] .il-themed-card {
   background-color: color-mix(in srgb, var(--il-canvas) 75%, transparent);
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: none;
+}
+
+.il-display-font {
+  font-family: var(--il-display-font, var(--font-sans));
+}
+
+.il-hero-surface {
+  background-color: color-mix(in srgb, var(--il-card) 72%, transparent);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 24px 64px -24px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+}
+
+.il-text-primary {
+  color: #fafafa;
+}
+
+.il-text-muted {
+  color: #a1a1aa;
+}
+
+.il-text-subtle {
+  color: #71717a;
+}
+
+.il-chip-idle {
+  border-color: rgba(255, 255, 255, 0.09);
+  background-color: rgba(255, 255, 255, 0.03);
+  color: #d4d4d8;
+}
+
+.il-chip-idle:hover {
+  border-color: rgba(var(--il-accent-rgb), 0.45);
+  color: #ffffff;
+}
+
+.il-icon-box {
+  border-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--il-canvas);
+  color: #e4e4e7;
+}
+
+.il-section-divider {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+.il-surface-input {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: color-mix(in srgb, var(--il-card) 82%, transparent);
+  color: #fafafa;
+}
+
+[data-card-style="neo-brutalist"] .il-themed-card,
+[data-card-style="neo-brutalist"] .il-hero-surface {
+  background-color: var(--il-card);
+  border-width: 2px;
+  border-color: rgba(var(--il-accent-rgb), 0.72);
+  box-shadow: 4px 4px 0 rgba(var(--il-accent-rgb), 0.35);
+}
+
+[data-surface-mode="light"] .il-hero-surface {
+  background-color: color-mix(in srgb, var(--il-card) 92%, transparent);
+  border-color: var(--il-border);
+  box-shadow:
+    0 20px 50px -24px rgba(15, 23, 42, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+[data-surface-mode="light"] .il-themed-card {
+  background-color: color-mix(in srgb, var(--il-card) 94%, transparent);
+  border-color: var(--il-border);
+  box-shadow:
+    0 6px 20px -10px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+[data-surface-mode="light"][data-card-style="bordered"] .il-themed-card {
+  background-color: var(--il-card);
+  border-color: rgba(var(--il-accent-rgb), 0.38);
+}
+
+[data-surface-mode="light"][data-card-style="minimal"] .il-themed-card {
+  background-color: color-mix(in srgb, var(--il-card) 75%, transparent);
+  border-color: var(--il-border);
+  box-shadow: none;
+}
+
+[data-surface-mode="light"][data-card-style="neo-brutalist"] .il-themed-card,
+[data-surface-mode="light"][data-card-style="neo-brutalist"] .il-hero-surface {
+  background-color: var(--il-card);
+  border-width: 2px;
+  border-color: #09090b;
+  box-shadow: 4px 4px 0 #09090b;
+}
+
+[data-surface-mode="light"] .il-text-primary {
+  color: var(--il-foreground);
+}
+
+[data-surface-mode="light"] .il-text-muted {
+  color: var(--il-muted);
+}
+
+[data-surface-mode="light"] .il-text-subtle {
+  color: color-mix(in srgb, var(--il-muted) 88%, transparent);
+}
+
+[data-surface-mode="light"] .il-chip-idle {
+  border-color: var(--il-border);
+  background-color: color-mix(in srgb, var(--il-card) 92%, transparent);
+  color: var(--il-muted);
+}
+
+[data-surface-mode="light"] .il-chip-idle:hover {
+  border-color: var(--il-accent);
+  color: var(--il-foreground);
+}
+
+[data-surface-mode="light"] .il-icon-box {
+  border-color: var(--il-border);
+  background-color: var(--il-elevated);
+  color: var(--il-foreground);
+}
+
+[data-surface-mode="light"] .il-section-divider {
+  border-color: var(--il-border);
+}
+
+[data-surface-mode="light"] .il-surface-input {
+  border-color: var(--il-border);
+  background-color: var(--il-card);
+  color: var(--il-foreground);
+}
+
+[data-surface-mode="light"] .il-accent-pill {
+  border-color: rgba(var(--il-accent-rgb), 0.35);
+  background-color: rgba(var(--il-accent-rgb), 0.12);
+  color: var(--il-accent-muted);
 }
 
 .il-themed-card:hover {

@@ -12,14 +12,21 @@ import {
 import { BackupStudioSection } from "@/components/admin/settings/backup-studio-section";
 import { LiveMiniPreview } from "@/components/admin/settings/live-mini-preview";
 import { ProfileEditorSection } from "@/components/admin/settings/profile-editor-section";
-import { ThemeStudioSection } from "@/components/admin/settings/theme-studio-section";
+import {
+  QUICK_WALLPAPER_PRESETS,
+  ThemeStudioSection,
+} from "@/components/admin/settings/theme-studio-section";
 import { Button } from "@/components/ui/primitives";
 import {
   HEX_COLOR_REGEX,
+  SURFACE_PALETTES,
+  THEME_PRESETS,
   resolveThemeTokens,
   themeTokensToCssVars,
+  type BackgroundStyle,
   type CardStyle,
   type DirectoryLayout,
+  type FontPairId,
   type GlowIntensity,
   type StatusColor,
   type SurfaceTone,
@@ -42,6 +49,11 @@ interface SettingsDraft {
   cardStyle: CardStyle;
   directoryLayout: DirectoryLayout;
   showProjectThumbnails: boolean;
+  backgroundStyle: BackgroundStyle;
+  backgroundImageUrl: string;
+  backgroundScrimOpacity: number;
+  backgroundBlur: number;
+  fontPair: FontPairId;
   socialLinks: SocialLinkItem[];
 }
 
@@ -61,6 +73,11 @@ function dtoToDraft(dto: SiteSettingsDTO): SettingsDraft {
     cardStyle: dto.cardStyle,
     directoryLayout: dto.directoryLayout,
     showProjectThumbnails: dto.showProjectThumbnails ?? true,
+    backgroundStyle: dto.backgroundStyle ?? "minimal",
+    backgroundImageUrl: dto.backgroundImageUrl ?? "",
+    backgroundScrimOpacity: dto.backgroundScrimOpacity ?? 62,
+    backgroundBlur: dto.backgroundBlur ?? 0,
+    fontPair: dto.fontPair ?? "geist-jetbrains",
     socialLinks: dto.socialLinks ?? [],
   };
 }
@@ -112,6 +129,11 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
       surfaceTone: draft.surfaceTone,
       glowIntensity: draft.glowIntensity,
       cardStyle: draft.cardStyle,
+      backgroundStyle: draft.backgroundStyle,
+      backgroundImageUrl: draft.backgroundImageUrl.trim() || null,
+      backgroundScrimOpacity: draft.backgroundScrimOpacity,
+      backgroundBlur: draft.backgroundBlur,
+      fontPair: draft.fontPair,
     });
   }, [
     draft.themePreset,
@@ -119,6 +141,11 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
     draft.surfaceTone,
     draft.glowIntensity,
     draft.cardStyle,
+    draft.backgroundStyle,
+    draft.backgroundImageUrl,
+    draft.backgroundScrimOpacity,
+    draft.backgroundBlur,
+    draft.fontPair,
   ]);
 
   const handleSave = async () => {
@@ -162,6 +189,13 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
         cardStyle: draft.cardStyle,
         directoryLayout: draft.directoryLayout,
         showProjectThumbnails: draft.showProjectThumbnails,
+        backgroundStyle: draft.backgroundStyle,
+        backgroundImageUrl: draft.backgroundImageUrl.trim()
+          ? draft.backgroundImageUrl.trim()
+          : null,
+        backgroundScrimOpacity: draft.backgroundScrimOpacity,
+        backgroundBlur: draft.backgroundBlur,
+        fontPair: draft.fontPair,
         socialLinks: draft.socialLinks.map((item) => ({
           ...item,
           label: item.label.trim(),
@@ -315,13 +349,28 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             cardStyle={draft.cardStyle}
             directoryLayout={draft.directoryLayout}
             showProjectThumbnails={draft.showProjectThumbnails}
+            backgroundStyle={draft.backgroundStyle}
+            backgroundImageUrl={draft.backgroundImageUrl}
+            backgroundScrimOpacity={draft.backgroundScrimOpacity}
+            backgroundBlur={draft.backgroundBlur}
+            fontPair={draft.fontPair}
             customHexError={fieldErrors.customAccentHex?.[0]}
+            backgroundImageError={fieldErrors.backgroundImageUrl?.[0]}
             onSelectPreset={(preset) =>
-              setDraft((prev) => ({
-                ...prev,
-                themePreset: preset,
-                customAccentHex: "",
-              }))
+              setDraft((prev) => {
+                const presetDef = THEME_PRESETS[preset];
+                const nextTone = presetDef.defaultSurfaceTone
+                  ? presetDef.defaultSurfaceTone
+                  : SURFACE_PALETTES[prev.surfaceTone].isLight
+                    ? "obsidian"
+                    : prev.surfaceTone;
+                return {
+                  ...prev,
+                  themePreset: preset,
+                  customAccentHex: "",
+                  surfaceTone: nextTone,
+                };
+              })
             }
             onCustomHexChange={(hex) =>
               setDraft((prev) => ({
@@ -335,6 +384,9 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
                 ...prev,
                 themePreset: "arctic-mono",
                 customAccentHex: "",
+                surfaceTone: SURFACE_PALETTES[prev.surfaceTone].isLight
+                  ? "obsidian"
+                  : prev.surfaceTone,
               }))
             }
             onSurfaceToneChange={(surfaceTone) =>
@@ -351,6 +403,34 @@ export function SettingsStudio({ initialSettings }: SettingsStudioProps) {
             }
             onShowProjectThumbnailsChange={(showProjectThumbnails) =>
               setDraft((prev) => ({ ...prev, showProjectThumbnails }))
+            }
+            onBackgroundStyleChange={(backgroundStyle) =>
+              setDraft((prev) => ({
+                ...prev,
+                backgroundStyle,
+                surfaceTone:
+                  backgroundStyle === "wallpaper" &&
+                  SURFACE_PALETTES[prev.surfaceTone].isLight
+                    ? "obsidian"
+                    : prev.surfaceTone,
+                backgroundImageUrl:
+                  backgroundStyle === "wallpaper" &&
+                  !prev.backgroundImageUrl.trim()
+                    ? QUICK_WALLPAPER_PRESETS[0]!.url
+                    : prev.backgroundImageUrl,
+              }))
+            }
+            onBackgroundImageUrlChange={(backgroundImageUrl) =>
+              setDraft((prev) => ({ ...prev, backgroundImageUrl }))
+            }
+            onBackgroundScrimOpacityChange={(backgroundScrimOpacity) =>
+              setDraft((prev) => ({ ...prev, backgroundScrimOpacity }))
+            }
+            onBackgroundBlurChange={(backgroundBlur) =>
+              setDraft((prev) => ({ ...prev, backgroundBlur }))
+            }
+            onFontPairChange={(fontPair) =>
+              setDraft((prev) => ({ ...prev, fontPair }))
             }
           />
 

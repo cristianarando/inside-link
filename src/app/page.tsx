@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { PublicLinkDirectory } from "@/components/public-links/public-link-directory";
 import { CategorySlugSchema } from "@/lib/categories";
 import { env, getCanonicalHost, getCanonicalUrl } from "@/lib/env";
+import { buildDirectoryBackgroundLayers } from "@/lib/hub-treatments";
+import { resolveThemeTokens, themeTokensToCssVars } from "@/lib/themes";
 import type {
   PaginatedResult,
   PublicCategoryDTO,
@@ -160,15 +162,52 @@ export default async function PublicLinksPage({
     },
   };
 
+  const tokens = siteSettings.resolvedTheme ?? resolveThemeTokens(siteSettings);
+  const bgLayers = buildDirectoryBackgroundLayers(tokens);
+  const cssVars = themeTokensToCssVars(tokens);
+
   return (
-    <main className="bg-obsidian-glow min-h-screen text-zinc-50">
+    <main
+      data-surface-mode={tokens.isLight ? "light" : "dark"}
+      data-card-style={tokens.cardStyle}
+      data-bg-style={tokens.backgroundStyle}
+      style={
+        {
+          ...cssVars,
+          ...bgLayers.surfaceStyle,
+          "--accent-hex": tokens.accentHex,
+          "--accent-rgb": tokens.accentRgb,
+          "--surface-bg": tokens.canvasHex,
+          "--surface-card": tokens.cardHex,
+          "--surface-elevated": tokens.elevatedHex,
+          "--glow-alpha": String(tokens.glowAlpha),
+          fontFamily: tokens.bodyFontStack,
+          color: tokens.foregroundHex,
+        } as React.CSSProperties
+      }
+      className="il-public-root relative min-h-screen overflow-x-clip"
+    >
+      {bgLayers.wallpaperStyle ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0"
+          style={bgLayers.wallpaperStyle}
+        />
+      ) : null}
+      {bgLayers.scrimStyle ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0"
+          style={bgLayers.scrimStyle}
+        />
+      ) : null}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <div className="mx-auto max-w-6xl px-3 py-4 sm:py-8 sm:px-6 lg:px-8 lg:py-14">
+      <div className="relative z-10 mx-auto max-w-6xl px-3 py-4 sm:py-8 sm:px-6 lg:px-8 lg:py-14">
         <PublicLinkDirectory
           initialPage={initialPage}
           publicCategories={publicCategories}
