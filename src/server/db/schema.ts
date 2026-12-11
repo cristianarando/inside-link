@@ -120,6 +120,13 @@ export const siteSettings = sqliteTable("site_settings", {
   })
     .notNull()
     .default(true),
+  backgroundStyle: text("background_style").notNull().default("minimal"),
+  backgroundImageUrl: text("background_image_url"),
+  backgroundScrimOpacity: integer("background_scrim_opacity")
+    .notNull()
+    .default(62),
+  backgroundBlur: integer("background_blur").notNull().default(0),
+  fontPair: text("font_pair").notNull().default("geist-jetbrains"),
   socialLinksJson: text("social_links_json").notNull().default("[]"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });

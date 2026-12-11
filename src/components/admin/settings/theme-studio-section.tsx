@@ -33,6 +33,10 @@ const SURFACE_LABELS: Record<SurfaceTone, { label: string; note: string }> = {
   obsidian: { label: "Obsidian", note: "Deep neutral #09090b" },
   graphite: { label: "Graphite", note: "Cool slate-indigo #0d0d12" },
   midnight: { label: "Midnight", note: "Abyssal navy #070a12" },
+  alpine: { label: "Alpine Snow", note: "Crisp glacier white #f8fafc" },
+  linen: { label: "Bento Linen", note: "Warm archival paper #faf8f5" },
+  sakura: { label: "Tokyo Sakura", note: "Soft blossom wash #fff5f7" },
+  brutalist: { label: "Sulfur Pop", note: "Editorial yellow #fef08a" },
 };
 
 const GLOW_LABELS: Record<GlowIntensity, { label: string; note: string }> = {
@@ -45,6 +49,10 @@ const CARD_STYLE_LABELS: Record<CardStyle, { label: string; note: string }> = {
   glass: { label: "Glass", note: "Translucent backdrop blur" },
   bordered: { label: "Bordered", note: "Crisp accent-tinted edges" },
   minimal: { label: "Minimal", note: "Ultra-clean hairline surface" },
+  "neo-brutalist": {
+    label: "Neo-Brutalist",
+    note: "Bold 2px frame & hard offset shadow",
+  },
 };
 
 const LAYOUT_LABELS: Record<

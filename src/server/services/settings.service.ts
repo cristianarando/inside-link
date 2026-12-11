@@ -1,13 +1,18 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { isSafeWallpaperUrl } from "@/lib/hub-treatments";
 import {
+  BackgroundStyleSchema,
   CardStyleSchema,
   DirectoryLayoutSchema,
+  FontPairSchema,
   GlowIntensitySchema,
   HexColorSchema,
+  isBackgroundStyle,
   isCardStyle,
   isDirectoryLayout,
+  isFontPairId,
   isGlowIntensity,
   isSurfaceTone,
   isThemePresetId,
@@ -74,6 +79,16 @@ export const SocialLinkItemSchema = z.object({
 
 const SocialLinksArraySchema = z.array(SocialLinkItemSchema);
 
+const SafeWallpaperUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine(
+    (val) => isSafeWallpaperUrl(val),
+    "Wallpaper URL must be a public credential-free https:// image URL",
+  );
+
 export const UpdateSiteSettingsSchema = z.object({
   displayName: z.string().trim().min(1, "Display name is required").max(80),
   headline: z.string().trim().min(1, "Headline is required").max(120),
@@ -98,6 +113,14 @@ export const UpdateSiteSettingsSchema = z.object({
   cardStyle: CardStyleSchema,
   directoryLayout: DirectoryLayoutSchema,
   showProjectThumbnails: z.boolean().default(true),
+  backgroundStyle: BackgroundStyleSchema.default("minimal"),
+  backgroundImageUrl: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    SafeWallpaperUrlSchema.nullable(),
+  ),
+  backgroundScrimOpacity: z.number().int().min(0).max(95).default(62),
+  backgroundBlur: z.number().int().min(0).max(24).default(0),
+  fontPair: FontPairSchema.default("geist-jetbrains"),
   socialLinks: z.array(SocialLinkItemSchema).max(12),
 });
 
@@ -151,6 +174,11 @@ export function buildDefaultSiteSettings(
     cardStyle: "glass" as const,
     directoryLayout: "bento" as const,
     showProjectThumbnails: true,
+    backgroundStyle: "minimal" as const,
+    backgroundImageUrl: null,
+    backgroundScrimOpacity: 62,
+    backgroundBlur: 0,
+    fontPair: "geist-jetbrains" as const,
     socialLinks: [] as SocialLinkItem[],
     updatedAt: now.toISOString(),
   };
@@ -186,6 +214,25 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
   const statusColor = isStatusColor(row.statusColor)
     ? row.statusColor
     : "emerald";
+  const backgroundStyle = isBackgroundStyle(row.backgroundStyle)
+    ? row.backgroundStyle
+    : "minimal";
+  const backgroundImageUrl =
+    typeof row.backgroundImageUrl === "string" &&
+    isSafeWallpaperUrl(row.backgroundImageUrl)
+      ? row.backgroundImageUrl.trim()
+      : null;
+  const backgroundScrimOpacity =
+    typeof row.backgroundScrimOpacity === "number"
+      ? Math.min(95, Math.max(0, Math.round(row.backgroundScrimOpacity)))
+      : 62;
+  const backgroundBlur =
+    typeof row.backgroundBlur === "number"
+      ? Math.min(24, Math.max(0, Math.round(row.backgroundBlur)))
+      : 0;
+  const fontPair = isFontPairId(row.fontPair)
+    ? row.fontPair
+    : "geist-jetbrains";
 
   const resolvedTheme = resolveThemeTokens({
     themePreset,
@@ -193,6 +240,11 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
     surfaceTone,
     glowIntensity,
     cardStyle,
+    backgroundStyle,
+    backgroundImageUrl,
+    backgroundScrimOpacity,
+    backgroundBlur,
+    fontPair,
   });
 
   return {
@@ -211,6 +263,11 @@ export function toSiteSettingsDTO(row: SiteSettings): SiteSettingsDTO {
     cardStyle,
     directoryLayout,
     showProjectThumbnails: Boolean(row.showProjectThumbnails ?? true),
+    backgroundStyle,
+    backgroundImageUrl,
+    backgroundScrimOpacity,
+    backgroundBlur,
+    fontPair,
     socialLinks: parseSocialLinks(row.socialLinksJson),
     resolvedTheme,
     updatedAt: row.updatedAt.toISOString(),
@@ -302,6 +359,15 @@ export function createSettingsService(db: AppDatabase) {
         patch.showProjectThumbnails !== undefined
           ? patch.showProjectThumbnails
           : current.showProjectThumbnails,
+      backgroundStyle: patch.backgroundStyle ?? current.backgroundStyle,
+      backgroundImageUrl:
+        patch.backgroundImageUrl !== undefined
+          ? patch.backgroundImageUrl
+          : current.backgroundImageUrl,
+      backgroundScrimOpacity:
+        patch.backgroundScrimOpacity ?? current.backgroundScrimOpacity,
+      backgroundBlur: patch.backgroundBlur ?? current.backgroundBlur,
+      fontPair: patch.fontPair ?? current.fontPair,
       socialLinksJson: JSON.stringify(
         patch.socialLinks !== undefined
           ? patch.socialLinks
@@ -330,6 +396,11 @@ export function createSettingsService(db: AppDatabase) {
           cardStyle: nextValues.cardStyle,
           directoryLayout: nextValues.directoryLayout,
           showProjectThumbnails: nextValues.showProjectThumbnails,
+          backgroundStyle: nextValues.backgroundStyle,
+          backgroundImageUrl: nextValues.backgroundImageUrl,
+          backgroundScrimOpacity: nextValues.backgroundScrimOpacity,
+          backgroundBlur: nextValues.backgroundBlur,
+          fontPair: nextValues.fontPair,
           socialLinksJson: nextValues.socialLinksJson,
           updatedAt: nextValues.updatedAt,
         },

@@ -10,8 +10,10 @@ import type {
 } from "../hub-appearance";
 import type { RoutingRule } from "../smart-routing";
 import type {
+  BackgroundStyle,
   CardStyle,
   DirectoryLayout,
+  FontPairId,
   GlowIntensity,
   LinkThemeOverride,
   ResolvedThemeTokens,
@@ -150,6 +152,11 @@ export interface SiteSettingsDTO {
   cardStyle: CardStyle;
   directoryLayout: DirectoryLayout;
   showProjectThumbnails: boolean;
+  backgroundStyle: BackgroundStyle;
+  backgroundImageUrl: string | null;
+  backgroundScrimOpacity: number;
+  backgroundBlur: number;
+  fontPair: FontPairId;
   socialLinks: SocialLinkItem[];
   resolvedTheme: ResolvedThemeTokens;
   updatedAt: string;
