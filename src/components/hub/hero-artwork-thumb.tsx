@@ -14,16 +14,19 @@ function isValidArtworkId(value: string): value is HubHeroArtworkId {
 export function HeroArtworkThumb({
   artworkId,
   uid,
+  slice = false,
   className = "",
 }: {
   artworkId: HubHeroArtworkId;
   uid: string;
+  slice?: boolean;
   className?: string;
 }) {
   if (!isValidArtworkId(artworkId)) return null;
   const svgMarkup = renderHeroArtworkSvg(artworkId, {
     compact: true,
     animated: false,
+    slice,
     uid: `thumb-${uid}`,
   });
 

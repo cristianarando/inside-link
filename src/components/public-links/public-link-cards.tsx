@@ -93,11 +93,13 @@ function HubVisualMedia({
   item,
   imgFailed,
   onImgError,
+  slice = false,
   className = "",
 }: {
   item: PublicLinkDTO;
   imgFailed: boolean;
   onImgError: () => void;
+  slice?: boolean;
   className?: string;
 }) {
   if (item.heroArtwork) {
@@ -108,7 +110,11 @@ function HubVisualMedia({
           className,
         )}
       >
-        <HeroArtworkThumb artworkId={item.heroArtwork} uid={item.slug} />
+        <HeroArtworkThumb
+          artworkId={item.heroArtwork}
+          uid={item.slug}
+          slice={slice}
+        />
       </div>
     );
   }
@@ -568,8 +574,9 @@ export function PublicLinkCard({
             item={item}
             imgFailed={imgFailed}
             onImgError={() => setImgFailed(true)}
+            slice={isBentoSpotlight}
             className={
-              isBentoSpotlight ? "aspect-[21/9] sm:max-h-56" : "aspect-[16/9]"
+              isBentoSpotlight ? "aspect-[21/9] sm:max-h-64" : "aspect-[16/9]"
             }
           />
         </div>
