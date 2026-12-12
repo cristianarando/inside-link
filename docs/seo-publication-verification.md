@@ -22,7 +22,8 @@ access.
 1. Use a disposable database with migrated schema and dummy OAuth settings from
    the GitHub CI workflow. Run `pnpm verify:ci`, then `pnpm build` and `pnpm start`.
 2. Create a synthetic public HUB and an unlisted/noindex one. Verify `/robots.txt`
-   keeps `/api/` disallowed except for the generic PNGs and the hardened
+   keeps `/api/` disallowed except for the generic PNGs (`/api/v1/og/home/image.png`,
+   `/api/v1/og/default/image.png`, `/api/v1/og/protected/image.png`) and the hardened
    `/api/v1/og/published/…/image.png` URLs. Verify the home page advertises
    `/apple-icon.png` and that it responds as a 180×180 PNG. The legacy ICO remains
    available for browser compatibility.

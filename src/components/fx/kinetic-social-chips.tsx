@@ -32,7 +32,7 @@ export function KineticSocialChips({
             key={social.id}
             href={social.url}
             target={isExternal ? "_blank" : undefined}
-            rel={isExternal ? "noopener noreferrer" : undefined}
+            rel={isExternal ? "noopener noreferrer me" : undefined}
             style={{
               transform: "skewX(-6deg)",
               animationDelay:

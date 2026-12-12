@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { encodeLinkCursor, decodeLinkCursor } from "@/lib/cursor";
-import { isSocialPreviewBot, isPrefetchRequest } from "@/lib/bot-detector";
+import {
+  isSearchCrawler,
+  isSocialPreviewBot,
+  isPrefetchRequest,
+} from "@/lib/bot-detector";
 import { extractTrafficMetadata } from "@/lib/geo-headers";
 import { ulid } from "ulidx";
 
@@ -71,6 +75,19 @@ describe("Bot & Prefetch Detector", () => {
         "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
       ),
     ).toBe(true);
+    expect(
+      isSocialPreviewBot(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0",
+      ),
+    ).toBe(true);
+  });
+
+  it("classifies Applebot as a search crawler rather than a social preview bot", () => {
+    const applebotUa =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)";
+    expect(isSocialPreviewBot(applebotUa)).toBe(false);
+    expect(isSearchCrawler(applebotUa)).toBe(true);
+    expect(isSearchCrawler("Googlebot/2.1")).toBe(true);
   });
 
   it("does not flag regular human browsers as social preview bots", () => {

@@ -1,10 +1,15 @@
-import { DEFAULT_OG_PATH } from "@/lib/seo-assets";
+import {
+  buildHomeSeoTitle,
+  HOME_OG_PATH,
+  SITE_BRAND_NAME,
+} from "@/lib/seo-assets";
+import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo-jsonld";
 import React from "react";
 import type { Metadata } from "next";
 import { PublicLinkDirectory } from "@/components/public-links/public-link-directory";
 import { AmbientParticlesCanvas } from "@/components/fx/ambient-particles-canvas";
 import { CategorySlugSchema } from "@/lib/categories";
-import { env, getCanonicalHost, getCanonicalUrl } from "@/lib/env";
+import { env, getCanonicalUrl } from "@/lib/env";
 import { buildDirectoryBackgroundLayers } from "@/lib/hub-treatments";
 import type { PublicSiteMetrics } from "@/lib/pro-widgets";
 import { resolveThemeTokens, themeTokensToCssVars } from "@/lib/themes";
@@ -12,31 +17,18 @@ import type {
   PaginatedResult,
   PublicCategoryDTO,
   PublicLinkDTO,
-  SiteSettingsDTO,
 } from "@/lib/types/link-dto";
 import {
   analyticsService,
-  buildDefaultSiteSettings,
   categoryService,
   linkService,
-  settingsService,
 } from "@/server/services";
+import { getCachedSiteSettings } from "@/server/services/cached-site-settings";
 
 export const dynamic = "force-dynamic";
 
-const FALLBACK_TITLE = "Official Links & Projects — Cristian Arando";
 const FALLBACK_DESCRIPTION =
   "Public directory of software projects, repositories, social profiles, and technical resources by Cristian Arando.";
-
-const canonicalHost = getCanonicalHost();
-
-async function getSafeSiteSettings(): Promise<SiteSettingsDTO> {
-  try {
-    return await settingsService.getSiteSettings();
-  } catch {
-    return buildDefaultSiteSettings();
-  }
-}
 
 async function getSafePublicCategories(): Promise<PublicCategoryDTO[]> {
   try {
@@ -46,40 +38,65 @@ async function getSafePublicCategories(): Promise<PublicCategoryDTO[]> {
   }
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getSafeSiteSettings();
-  const title =
-    settings.displayName && settings.headline
-      ? `${settings.displayName} — ${settings.headline}`
-      : FALLBACK_TITLE;
+export async function generateMetadata({
+  searchParams,
+}: PublicLinksPageProps): Promise<Metadata> {
+  const [resolvedParams, settings] = await Promise.all([
+    searchParams,
+    getCachedSiteSettings(),
+  ]);
+  const hasFilterParams = Boolean(
+    readSingleParam(resolvedParams.q) ||
+    readSingleParam(resolvedParams.category) ||
+    readSingleParam(resolvedParams.kind) ||
+    readSingleParam(resolvedParams.tag),
+  );
+  const homeTitle = buildHomeSeoTitle(settings.displayName);
   const description = settings.bio?.trim() || FALLBACK_DESCRIPTION;
 
   return {
-    title,
+    title: {
+      absolute: homeTitle,
+    },
     description,
     alternates: {
       canonical: "/",
     },
+    robots: hasFilterParams
+      ? { index: false, follow: true }
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+            "max-video-preview": -1,
+          },
+        },
     openGraph: {
       type: "website",
+      locale: "en_US",
       url: "/",
-      siteName: canonicalHost,
-      title,
+      siteName: SITE_BRAND_NAME,
+      title: homeTitle,
       description,
       images: [
         {
-          url: DEFAULT_OG_PATH,
+          url: HOME_OG_PATH,
           width: 1200,
           height: 630,
-          alt: title,
+          type: "image/png",
+          alt: homeTitle,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: homeTitle,
       description,
-      images: [DEFAULT_OG_PATH],
+      images: [{ url: HOME_OG_PATH, alt: homeTitle }],
     },
   };
 }
@@ -127,11 +144,11 @@ export default async function PublicLinksPage({
       : "all";
 
   const [siteSettings, publicCategories] = await Promise.all([
-    getSafeSiteSettings(),
+    getCachedSiteSettings(),
     getSafePublicCategories(),
   ]);
 
-  const initialLimit = siteSettings.directoryLayout === "grouped" ? 50 : 12;
+  const initialLimit = 50;
 
   const shouldComputeMetrics =
     siteSettings.proWidgets.metricTile.enabled &&
@@ -176,18 +193,12 @@ export default async function PublicLinksPage({
   const portfolioUrl = env.NEXT_PUBLIC_PORTFOLIO_URL.replace(/\/+$/, "");
   const canonicalUrl = getCanonicalUrl();
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: `${siteSettings.displayName} — ${siteSettings.headline}`,
-    description: siteSettings.bio || FALLBACK_DESCRIPTION,
-    url: canonicalUrl,
-    author: {
-      "@type": "Person",
-      name: siteSettings.displayName,
-      url: portfolioUrl,
-    },
-  };
+  const jsonLd = buildHomeJsonLd({
+    canonicalUrl,
+    portfolioUrl,
+    siteSettings,
+    publicLinks: initialPage.items,
+  });
 
   const tokens = siteSettings.resolvedTheme ?? resolveThemeTokens(siteSettings);
   const bgLayers = buildDirectoryBackgroundLayers(tokens);
@@ -239,7 +250,7 @@ export default async function PublicLinksPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          __html: serializeJsonLd(jsonLd),
         }}
       />
       <div className="relative z-10 mx-auto max-w-6xl px-3 py-4 sm:py-8 sm:px-6 lg:px-8 lg:py-14">

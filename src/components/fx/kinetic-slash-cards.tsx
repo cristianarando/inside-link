@@ -69,11 +69,9 @@ export function KineticSlashCard({
             : "",
       )}
     >
-      <a
-        className="directory-card-link"
-        href={`/${item.slug}`}
-        aria-label={item.title}
-      />
+      <a className="directory-card-link" href={`/${item.slug}`}>
+        <span className="sr-only">{item.title}</span>
+      </a>
 
       {hasCover ? (
         <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-white/10 bg-[#05060a]">

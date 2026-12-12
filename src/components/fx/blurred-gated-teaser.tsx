@@ -86,11 +86,9 @@ export function BlurredGatedTeaser({
           />
         </div>
 
-        <a
-          className="directory-card-link"
-          href={`/${item.slug}`}
-          aria-label={`Unlock ${item.title}`}
-        />
+        <a className="directory-card-link" href={`/${item.slug}`}>
+          <span className="sr-only">Unlock {item.title}</span>
+        </a>
 
         <div className="relative z-2 flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">

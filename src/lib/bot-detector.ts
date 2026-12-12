@@ -11,7 +11,6 @@ const SOCIAL_BOT_PATTERNS = [
   /skypeuripreview/i,
   /vkshare/i,
   /redditbot/i,
-  /applebot/i,
 ];
 
 /**
@@ -28,7 +27,7 @@ export function isSocialPreviewBot(
 
 // This is for analytics only. User-Agent is not an authorization signal.
 const SEARCH_CRAWLER =
-  /\b(?:googlebot(?:-[a-z]+)?|bingbot|duckduckbot|yandexbot|baiduspider)\b/i;
+  /\b(?:googlebot(?:-[a-z]+)?|bingbot|duckduckbot|yandexbot|baiduspider|applebot)\b/i;
 
 export function isSearchCrawler(userAgent: string | null): boolean {
   return userAgent !== null && SEARCH_CRAWLER.test(userAgent);

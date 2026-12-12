@@ -8,6 +8,14 @@ import {
   type OgPresentation,
 } from "./presentation";
 
+export const PUBLIC_OG_CACHE_HEADERS = {
+  "Cache-Control":
+    "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+  "CDN-Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+  "Vercel-CDN-Cache-Control":
+    "public, s-maxage=3600, stale-while-revalidate=86400",
+} as const;
+
 const noStore = {
   "Cache-Control": "private, no-store",
   "Vercel-CDN-Cache-Control": "no-store",

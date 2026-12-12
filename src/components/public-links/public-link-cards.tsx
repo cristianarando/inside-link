@@ -189,11 +189,9 @@ export function CompactDirectLinkCard({
         className,
       )}
     >
-      <a
-        className="directory-card-link"
-        href={`/${item.slug}`}
-        aria-label={item.title}
-      />
+      <a className="directory-card-link" href={`/${item.slug}`}>
+        <span className="sr-only">{item.title}</span>
+      </a>
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <span className="il-icon-box flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
           <LinkIcon name={item.icon} className="h-4 w-4" />
@@ -265,11 +263,9 @@ function HorizontalSpotlightHubCard({
         fullWidth ? "sm:col-span-2 lg:col-span-3" : "sm:col-span-2",
       )}
     >
-      <a
-        className="directory-card-link"
-        href={`/${item.slug}`}
-        aria-label={item.title}
-      />
+      <a className="directory-card-link" href={`/${item.slug}`}>
+        <span className="sr-only">{item.title}</span>
+      </a>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-80 transition group-hover:opacity-100"
@@ -459,11 +455,9 @@ export function PublicLinkCard({
         style={cardAccentStyle}
         className="il-themed-card group relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border px-4 py-3.5 transition hover:-translate-y-0.5 sm:flex-row sm:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
       >
-        <a
-          className="directory-card-link"
-          href={`/${item.slug}`}
-          aria-label={item.title}
-        />
+        <a className="directory-card-link" href={`/${item.slug}`}>
+          <span className="sr-only">{item.title}</span>
+        </a>
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
           <span className="il-icon-box flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition group-hover:border-[rgba(var(--il-accent-rgb),0.45)] group-hover:text-[var(--il-accent-muted)]">
             <LinkIcon name={item.icon} className="h-5 w-5" />
@@ -553,11 +547,9 @@ export function PublicLinkCard({
         !showVisual && (isBentoSpotlight ? "p-4" : "p-3 sm:p-4"),
       )}
     >
-      <a
-        className="directory-card-link"
-        href={`/${item.slug}`}
-        aria-label={item.title}
-      />
+      <a className="directory-card-link" href={`/${item.slug}`}>
+        <span className="sr-only">{item.title}</span>
+      </a>
       {isBentoSpotlight ? (
         <div
           aria-hidden="true"

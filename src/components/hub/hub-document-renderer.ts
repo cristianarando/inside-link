@@ -33,17 +33,11 @@ import { renderHubStylesCss } from "./hub-styles";
 
 export { isSafeHttpUrl };
 
-function getCanonicalHostLabel(): string {
-  try {
-    return new URL(getPublicCanonicalBaseUrl()).host;
-  } catch {
-    return "links.cristianarando.dev";
-  }
-}
-
 export interface HubDocumentRenderOptions {
   themeTokens?: ResolvedThemeTokens;
   categoryLabel?: string;
+  authorName?: string;
+  portfolioUrl?: string;
   previewMode?: boolean;
   extraHeadHtml?: string;
   indexable?: boolean;
@@ -91,7 +85,22 @@ export function renderHubDocumentHtml(
   const cssVars = escapeHtml(
     `${themeTokensToInlineStyle(tokens)};--il-btn-primary:${tokens.accentHex};--il-btn-primary-text:${tokens.accentTextHex};--il-btn-primary-hover:${tokens.accentHoverHex};--il-ambient:${ambient};--il-background:${background};--il-overlay:${overlay};--il-hub-max-width:${preset.desktopMaxWidthPx}px;--il-hub-gap:${Math.min(20, Math.max(10, Math.round(preset.sectionGapPx / 2.5)))}px`,
   );
-  const canonicalHost = escapeHtml(getCanonicalHostLabel());
+  const rawPortfolioUrl = (
+    options.portfolioUrl || "https://cristianarando.dev"
+  ).replace(/\/+$/, "");
+  const safePortfolioUrl = isSafeHttpUrl(rawPortfolioUrl)
+    ? rawPortfolioUrl
+    : "https://cristianarando.dev";
+  const portfolioHost = (() => {
+    try {
+      return new URL(safePortfolioUrl).host;
+    } catch {
+      return "cristianarando.dev";
+    }
+  })();
+  const authorName = escapeHtml(
+    options.authorName?.trim() || "Cristian Arando",
+  );
   const shortUrl = escapeHtml(
     link.shortUrl || `${getPublicCanonicalBaseUrl()}/${link.slug}`,
   );
@@ -185,7 +194,11 @@ export function renderHubDocumentHtml(
 
   const footerHtml = isHubSectionVisible(vis, "footer")
     ? `<footer class="hub-footer">
-        <a href="/">← All links</a>
+        <div class="hub-footer-nav">
+          <a href="/">← All links</a>
+          <span class="hub-footer-sep" aria-hidden="true">·</span>
+          <a href="${escapeHtml(safePortfolioUrl)}" rel="noopener noreferrer me">${escapeHtml(portfolioHost)}</a>
+        </div>
         ${
           options.previewMode
             ? `<span class="slug-hint">/${slug}</span>`
@@ -209,7 +222,7 @@ export function renderHubDocumentHtml(
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   ${SEARCH_FAVICON_TAG}
-  <title>${title} — ${canonicalHost}</title>
+  <title>${title} — ${authorName} | InsideLink</title>
   <meta name="description" content="${description}" />
   ${robotsMetaTag}
   ${options.extraHeadHtml ?? ""}

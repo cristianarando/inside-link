@@ -285,6 +285,7 @@ export async function handleSlugGet(
         themeTokens,
         categoryLabel: categoryRow?.label,
         categoryVisible: result.categoryVisible,
+        authorName: globalSettings.displayName,
       });
       return new Response(html, { status: 200, headers });
     }

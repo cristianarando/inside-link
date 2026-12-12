@@ -5,7 +5,7 @@ import {
   PROTECTED_OG_PATH,
   PUBLISHED_OG_PREFIX,
 } from "@/lib/seo-assets";
-import type { LinkDTO } from "@/lib/types/link-dto";
+import type { LinkDTO, SiteSettingsDTO } from "@/lib/types/link-dto";
 import {
   allowsRichPreview,
   isPubliclyDiscoverable,
@@ -31,7 +31,7 @@ export function buildProtectedOgPresentation() {
   return {
     title: "Protected link",
     description: "This link requires a PIN to open.",
-    label: "INSIDELINK",
+    label: "PROTECTED",
     slug: "",
   };
 }
@@ -42,7 +42,7 @@ export function buildOgPresentation(link?: OgLink) {
     return {
       title: "InsideLink",
       description: "Official links and project resources.",
-      label: "INSIDELINK",
+      label: "DIRECTORY",
       slug: "",
     };
   }
@@ -55,6 +55,21 @@ export function buildOgPresentation(link?: OgLink) {
     ),
     label: link.type === "HUB" ? "PROJECT HUB" : link.category.toUpperCase(),
     slug: clip(`/${link.slug}`, 48),
+  };
+}
+
+export function buildHomeOgPresentation(
+  settings?: Partial<Pick<SiteSettingsDTO, "displayName" | "headline" | "bio">>,
+): OgPresentation {
+  const displayName = settings?.displayName?.trim() || "Cristian Arando";
+  const bio =
+    settings?.bio?.trim() ||
+    "Curated directory of full-stack software projects, interactive micro-landings, open-source repositories, and verified profiles.";
+  return {
+    title: clip(`${displayName} — Official Links & Projects`, 76),
+    description: clip(bio, 128),
+    label: "OFFICIAL LINKS & PROJECTS",
+    slug: "",
   };
 }
 

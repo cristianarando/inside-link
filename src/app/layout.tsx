@@ -1,4 +1,9 @@
-import { DEFAULT_OG_PATH, SEARCH_FAVICON } from "@/lib/seo-assets";
+import {
+  buildHomeSeoTitle,
+  HOME_OG_PATH,
+  SEARCH_FAVICON,
+  SITE_BRAND_NAME,
+} from "@/lib/seo-assets";
 import type { Metadata } from "next";
 import {
   Cinzel,
@@ -10,10 +15,9 @@ import {
   Playfair_Display,
   Space_Grotesk,
 } from "next/font/google";
-import { env, getCanonicalHost, getCanonicalUrl } from "@/lib/env";
+import { env, getCanonicalUrl } from "@/lib/env";
 import { resolveThemeTokens, themeTokensToCssVars } from "@/lib/themes";
-import type { SiteSettingsDTO } from "@/lib/types/link-dto";
-import { buildDefaultSiteSettings, settingsService } from "@/server/services";
+import { getCachedSiteSettings } from "@/server/services/cached-site-settings";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -64,27 +68,14 @@ const outfitFont = Outfit({
 });
 
 const canonicalUrl = getCanonicalUrl();
-const canonicalHost = getCanonicalHost();
 const portfolioUrl = env.NEXT_PUBLIC_PORTFOLIO_URL.replace(/\/+$/, "");
 
-const FALLBACK_TITLE = "Cristian Arando — Links & Projects";
 const FALLBACK_DESCRIPTION =
   "Curated directory of full-stack software projects, interactive micro-landings, open-source repositories, and verified profiles by Cristian Arando.";
 
-async function getSafeSiteSettings(): Promise<SiteSettingsDTO> {
-  try {
-    return await settingsService.getSiteSettings();
-  } catch {
-    return buildDefaultSiteSettings();
-  }
-}
-
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getSafeSiteSettings();
-  const title =
-    settings.displayName && settings.headline
-      ? `${settings.displayName} — ${settings.headline}`
-      : FALLBACK_TITLE;
+  const settings = await getCachedSiteSettings();
+  const title = buildHomeSeoTitle(settings.displayName);
   const description = settings.bio?.trim() || FALLBACK_DESCRIPTION;
 
   return {
@@ -96,7 +87,18 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     applicationName: "InsideLink",
     icons: {
-      icon: SEARCH_FAVICON,
+      icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+        SEARCH_FAVICON,
+      ],
+      apple: [
+        {
+          url: SEARCH_FAVICON.url,
+          sizes: SEARCH_FAVICON.sizes,
+          type: SEARCH_FAVICON.type,
+        },
+      ],
     },
     authors: [
       { name: settings.displayName || "Cristian Arando", url: portfolioUrl },
@@ -115,14 +117,15 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "en_US",
       url: "/",
-      siteName: canonicalHost,
+      siteName: SITE_BRAND_NAME,
       title,
       description,
       images: [
         {
-          url: DEFAULT_OG_PATH,
+          url: HOME_OG_PATH,
           width: 1200,
           height: 630,
+          type: "image/png",
           alt: title,
         },
       ],
@@ -131,11 +134,18 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title,
       description,
-      images: [DEFAULT_OG_PATH],
+      images: [{ url: HOME_OG_PATH, alt: title }],
     },
     robots: {
       index: true,
       follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
     },
   };
 }
@@ -145,7 +155,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const settings = await getSafeSiteSettings();
+  const settings = await getCachedSiteSettings();
   const tokens = settings.resolvedTheme ?? resolveThemeTokens(settings);
   const cssVars = themeTokensToCssVars(tokens);
 

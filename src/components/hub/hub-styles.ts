@@ -412,6 +412,8 @@ export function renderHubStylesCss(): string {
       font-size:11.5px;
       color:#a1a1aa;
     }
+    .hub-footer-nav{display:inline-flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+    .hub-footer-sep{opacity:.45}
     .hub-footer a{
       color:#a1a1aa;
       text-decoration:none;

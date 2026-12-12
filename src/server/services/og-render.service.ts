@@ -1,5 +1,4 @@
-import { SEARCH_FAVICON_TAG } from "@/lib/seo-assets";
-import { getCanonicalHost } from "@/lib/env";
+import { SEARCH_FAVICON_TAG, SITE_BRAND_NAME } from "@/lib/seo-assets";
 import type { LinkDTO } from "@/lib/types/link-dto";
 import {
   getCanonicalBaseUrl,
@@ -22,14 +21,14 @@ export function renderOgMetaTags(
   const url = escapeHtml(image.url);
   const canonical = escapeHtml(link.shortUrl);
   return `<meta property="og:type" content="website" />
-  <meta property="og:site_name" content="${escapeHtml(getCanonicalHost())}" />
+  <meta property="og:site_name" content="${escapeHtml(SITE_BRAND_NAME)}" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:title" content="${title}" />
   <meta property="og:description" content="${description}" />
   ${discoverable ? `<meta property="og:url" content="${canonical}" />` : ""}
   <meta property="og:image" content="${url}" />
   <meta property="og:image:alt" content="${title}" />
-  ${image.generated ? '<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />' : ""}
+  ${image.generated ? '<meta property="og:image:type" content="image/png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />' : ""}
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${title}" />
   <meta name="twitter:description" content="${description}" />

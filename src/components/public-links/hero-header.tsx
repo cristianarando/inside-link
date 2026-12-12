@@ -181,7 +181,7 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
                   key={social.id}
                   href={social.url}
                   target={isExternal ? "_blank" : undefined}
-                  rel={isExternal ? "noopener noreferrer" : undefined}
+                  rel={isExternal ? "noopener noreferrer me" : undefined}
                   className="il-chip-idle inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-medium transition hover:border-[rgba(var(--il-accent-rgb),0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
                 >
                   <LinkIcon
@@ -201,7 +201,7 @@ export function HeroHeader({ siteSettings }: HeroHeaderProps) {
     <a
       href={portfolioUrl}
       target="_blank"
-      rel="noopener noreferrer"
+      rel="noopener noreferrer me"
       className="il-chip-idle inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl border px-2.5 py-1 text-xs font-medium shadow-xs transition hover:border-[rgba(var(--il-accent-rgb),0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--il-accent-rgb),0.55)]"
     >
       <Globe className="h-4 w-4 text-[var(--il-accent-muted)]" />

@@ -204,9 +204,8 @@ export function PublicLinkDirectory({
 
   const buildPublicQueryUrl = useCallback(
     (cursor?: string | null) => {
-      const needsExpandedPage = layout === "grouped";
       const params = new URLSearchParams({
-        limit: needsExpandedPage ? "50" : "12",
+        limit: "50",
       });
       if (cursor) params.set("cursor", cursor);
       if (category !== "all") params.set("category", category);
@@ -215,7 +214,7 @@ export function PublicLinkDirectory({
       if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
       return `/api/v1/links/public?${params.toString()}`;
     },
-    [category, debouncedQuery, kindFilter, activeTag, layout],
+    [category, debouncedQuery, kindFilter, activeTag],
   );
 
   useEffect(() => {
@@ -675,6 +674,7 @@ export function PublicLinkDirectory({
           )
         ) : (
           <>
+            <h2 className="sr-only">Public Links &amp; Projects Directory</h2>
             <div className={containerLayoutClass}>
               {visibleItems.map((item, idx) => {
                 const slot = bentoPlan.get(item.slug);
