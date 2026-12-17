@@ -1,13 +1,4 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  inArray,
-  isNull,
-  sql,
-  type SQL,
-} from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { decodeLinkCursor, encodeLinkCursor } from "@/lib/cursor";
 import type {
@@ -17,20 +8,22 @@ import type {
   LinkVisibilityFilter,
 } from "@/lib/types/link-dto";
 import { LinkCategorySchema } from "@/lib/validations/link.schema";
-import { categories, links, type NewLink } from "../db/schema";
+import { links, type NewLink } from "../db/schema";
 import {
   asRecord,
   LinkServiceError,
   zodDetails,
   type AppDatabase,
 } from "./link-errors";
+import { assertCategoryInCatalog, toLinkDTO } from "./link-mappers";
 import {
-  assertCategoryInCatalog,
   expiredSql,
+  invalidatePublicMetricsCache,
   notExpiredSql,
+  publicDirectoryWhereSql,
+  publicDiscoverableWhereSql,
   searchSql,
-  toLinkDTO,
-} from "./link-mappers";
+} from "./public-visibility";
 
 export const DEFAULT_PAGE_SIZE = 12;
 export const MAX_PAGE_SIZE = 50;
@@ -105,6 +98,7 @@ export async function bulkActionLinksOp(
 
   if (action === "delete") {
     const res = await db.delete(links).where(inArray(links.id, uniqueIds));
+    invalidatePublicMetricsCache(db);
     return {
       action,
       requestedCount: uniqueIds.length,
@@ -125,6 +119,7 @@ export async function bulkActionLinksOp(
     .update(links)
     .set(updates)
     .where(inArray(links.id, uniqueIds));
+  invalidatePublicMetricsCache(db);
 
   return {
     action,
@@ -213,19 +208,7 @@ export async function listSitemapHubLinksOp(
       updatedAt: links.updatedAt,
     })
     .from(links)
-    .where(
-      and(
-        eq(links.type, "HUB"),
-        eq(links.isPublic, true),
-        eq(links.isActive, true),
-        eq(links.isNoindex, false),
-        eq(links.isCloaked, false),
-        isNull(links.passwordHash),
-        notExpiredSql(nowMs),
-        sql`(${links.startsAt} IS NULL OR ${links.startsAt} <= ${nowMs})`,
-        sql`EXISTS (SELECT 1 FROM ${categories} c WHERE c.slug = ${links.category} AND c.is_visible = 1)`,
-      ),
-    )
+    .where(and(eq(links.type, "HUB"), publicDiscoverableWhereSql(nowMs)))
     .orderBy(asc(links.sortOrder), desc(links.id))
     .limit(SITEMAP_HUB_LIMIT);
 }
@@ -287,7 +270,7 @@ export async function queryLinksPageOp(
   }
 
   const term = params.q?.trim().slice(0, MAX_SEARCH_LENGTH);
-  if (term) conditions.push(searchSql(term));
+  if (term) conditions.push(searchSql(term, scope));
 
   if (params.type && params.type.trim().toLowerCase() !== "all") {
     const upperType = params.type.trim().toUpperCase();
@@ -314,12 +297,7 @@ export async function queryLinksPageOp(
   }
 
   if (scope === "public") {
-    conditions.push(
-      eq(links.isPublic, true),
-      eq(links.isActive, true),
-      notExpiredSql(nowMs),
-      sql`EXISTS (SELECT 1 FROM ${categories} c WHERE c.slug = ${links.category} AND c.is_visible = 1)`,
-    );
+    conditions.push(publicDirectoryWhereSql(nowMs));
   } else {
     const statusResult = LinkStatusFilterSchema.safeParse(
       params.status || "all",

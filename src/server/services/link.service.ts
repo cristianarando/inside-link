@@ -52,6 +52,7 @@ import {
   reorderLinksOp,
   type ListLinksParams,
 } from "./link-query.ops";
+import { invalidatePublicMetricsCache } from "./public-visibility";
 
 export {
   httpStatusForLinkError,
@@ -310,6 +311,8 @@ export function createLinkService(db: AppDatabase) {
       throw err;
     }
 
+    invalidatePublicMetricsCache(db);
+
     const created = await findRowById(id);
     if (!created)
       throw new Error("Invariant violated: newly created link does not exist");
@@ -492,6 +495,8 @@ export function createLinkService(db: AppDatabase) {
       throw err;
     }
 
+    invalidatePublicMetricsCache(db);
+
     const updated = await findRowById(id);
     if (!updated) throw new LinkServiceError("NOT_FOUND", "Link not found");
     return toLinkDTO(updated);
@@ -545,6 +550,7 @@ export function createLinkService(db: AppDatabase) {
       db.delete(clickEvents).where(eq(clickEvents.linkId, id)),
       db.update(links).set({ clicksCount: 0 }).where(eq(links.id, id)),
     ]);
+    invalidatePublicMetricsCache(db);
 
     const updated = await findRowById(id);
     if (!updated) throw new LinkServiceError("NOT_FOUND", "Link not found");
@@ -555,6 +561,7 @@ export function createLinkService(db: AppDatabase) {
     const result = await db.delete(links).where(eq(links.id, id));
     if (result.rowsAffected === 0)
       throw new LinkServiceError("NOT_FOUND", "Link not found");
+    invalidatePublicMetricsCache(db);
   }
 
   async function listLinksPaginated(

@@ -21,6 +21,7 @@ import {
 } from "../crypto/pin-token";
 import { categories, clickEvents, links, type Link } from "../db/schema";
 import { toLinkDTO, type AppDatabase } from "./link.service";
+import { invalidatePublicMetricsCache } from "./public-visibility";
 
 const nextEventId = monotonicFactory();
 
@@ -464,6 +465,11 @@ export function createResolutionService(db: AppDatabase) {
       const now = input.now ?? new Date();
       const nowMs = now.getTime();
 
+      const meta = extractTrafficMetadata(
+        input.headers ?? {},
+        input.searchParams,
+      );
+
       if (input.subLinkId) {
         const activeHub = await db
           .select({ id: links.id })
@@ -482,46 +488,67 @@ export function createResolutionService(db: AppDatabase) {
         if (!activeHub[0]) {
           return false;
         }
-      } else {
-        const updateResult = await db
+
+        await db.insert(clickEvents).values({
+          id: nextEventId(),
+          linkId: input.linkId,
+          subLinkId: input.subLinkId,
+          country: meta.country,
+          city: meta.city,
+          device: meta.device,
+          os: meta.os,
+          browser: meta.browser,
+          referrer: meta.referrer,
+          queryParamRef: meta.queryParamRef,
+          clickedAt: now,
+        });
+
+        return true;
+      }
+
+      const eligiblePrimaryCondition = and(
+        eq(links.id, input.linkId),
+        eq(links.isActive, true),
+        sql`(${links.startsAt} IS NULL OR ${links.startsAt} <= ${nowMs})`,
+        sql`(${links.expiresAt} IS NULL OR ${links.expiresAt} > ${nowMs})`,
+        sql`(${links.maxClicks} IS NULL OR ${links.clicksCount} < ${links.maxClicks})`,
+      );
+
+      const eventId = nextEventId();
+      const conditionalInsertQuery = sql`INSERT INTO ${clickEvents} (
+        id, link_id, sub_link_id, country, city, device, os, browser, referrer, query_param_ref, clicked_at
+      )
+      SELECT
+        ${eventId},
+        ${links.id},
+        NULL,
+        ${meta.country},
+        ${meta.city},
+        ${meta.device},
+        ${meta.os},
+        ${meta.browser},
+        ${meta.referrer},
+        ${meta.queryParamRef},
+        ${nowMs}
+      FROM ${links}
+      WHERE ${eligiblePrimaryCondition}`;
+
+      const [, updateResult] = await db.batch([
+        db.run(conditionalInsertQuery),
+        db
           .update(links)
           .set({
             clicksCount: sql`${links.clicksCount} + 1`,
           })
-          .where(
-            and(
-              eq(links.id, input.linkId),
-              eq(links.isActive, true),
-              sql`(${links.startsAt} IS NULL OR ${links.startsAt} <= ${nowMs})`,
-              sql`(${links.expiresAt} IS NULL OR ${links.expiresAt} > ${nowMs})`,
-              sql`(${links.maxClicks} IS NULL OR ${links.clicksCount} < ${links.maxClicks})`,
-            ),
-          );
+          .where(eligiblePrimaryCondition),
+      ]);
 
-        if (updateResult.rowsAffected === 0) {
-          return false;
-        }
+      const recorded = (updateResult.rowsAffected ?? 0) > 0;
+      if (recorded) {
+        invalidatePublicMetricsCache(db);
       }
 
-      const meta = extractTrafficMetadata(
-        input.headers ?? {},
-        input.searchParams,
-      );
-      await db.insert(clickEvents).values({
-        id: nextEventId(),
-        linkId: input.linkId,
-        subLinkId: input.subLinkId ?? null,
-        country: meta.country,
-        city: meta.city,
-        device: meta.device,
-        os: meta.os,
-        browser: meta.browser,
-        referrer: meta.referrer,
-        queryParamRef: meta.queryParamRef,
-        clickedAt: now,
-      });
-
-      return true;
+      return recorded;
     } catch {
       return false;
     }

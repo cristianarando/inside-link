@@ -11,18 +11,14 @@ import { AmbientParticlesCanvas } from "@/components/fx/ambient-particles-canvas
 import { CategorySlugSchema } from "@/lib/categories";
 import { env, getCanonicalUrl } from "@/lib/env";
 import { buildDirectoryBackgroundLayers } from "@/lib/hub-treatments";
-import type { PublicSiteMetrics } from "@/lib/pro-widgets";
 import { resolveThemeTokens, themeTokensToCssVars } from "@/lib/themes";
 import type {
   PaginatedResult,
   PublicCategoryDTO,
   PublicLinkDTO,
 } from "@/lib/types/link-dto";
-import {
-  analyticsService,
-  categoryService,
-  linkService,
-} from "@/server/services";
+import { categoryService, linkService } from "@/server/services";
+import { getCachedPublicSiteMetricsForPage } from "@/server/services/cached-public-metrics";
 import { getCachedSiteSettings } from "@/server/services/cached-site-settings";
 
 export const dynamic = "force-dynamic";
@@ -171,22 +167,7 @@ export default async function PublicLinksPage({
         }),
       ),
     shouldComputeMetrics
-      ? Promise.all([
-          analyticsService.getAnalyticsSummary({
-            linkId: "overview",
-            range: "7d",
-          }),
-          linkService.listPublicLinks({ limit: 200 }),
-        ])
-          .then(([summary, allPublic]): PublicSiteMetrics | undefined => ({
-            publicLinksCount: allPublic.items.length,
-            hubCount: allPublic.items.filter((i) => i.type === "HUB").length,
-            clicks7d: summary?.totalClicksInRange ?? 0,
-            dailySeries7d: (summary?.dailySeries ?? [])
-              .slice(-7)
-              .map((d) => d.clicks),
-          }))
-          .catch(() => undefined)
+      ? getCachedPublicSiteMetricsForPage()
       : Promise.resolve(undefined),
   ]);
 

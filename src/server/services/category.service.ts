@@ -4,6 +4,10 @@ import { CategorySlugSchema, SEEDED_CATEGORIES } from "@/lib/categories";
 import type { CategoryDTO, PublicCategoryDTO } from "@/lib/types/link-dto";
 import { categories, links, type Category } from "../db/schema";
 import type { AppDatabase } from "./link.service";
+import {
+  invalidatePublicMetricsCache,
+  publicDirectoryLinkConditionsSql,
+} from "./public-visibility";
 
 export type CategoryServiceErrorCode =
   | "NOT_FOUND"
@@ -188,7 +192,7 @@ export function createCategoryService(db: AppDatabase) {
       .select({
         category: links.category,
         total: sql<number>`COUNT(*)`,
-        publicCount: sql<number>`COALESCE(SUM(CASE WHEN ${links.isPublic} = 1 AND ${links.isActive} = 1 AND (${links.expiresAt} IS NULL OR ${links.expiresAt} > ${nowMs}) AND (${links.maxClicks} IS NULL OR ${links.clicksCount} < ${links.maxClicks}) THEN 1 ELSE 0 END), 0)`,
+        publicCount: sql<number>`COALESCE(SUM(CASE WHEN ${publicDirectoryLinkConditionsSql(nowMs)} THEN 1 ELSE 0 END), 0)`,
       })
       .from(links)
       .groupBy(links.category);
@@ -340,6 +344,7 @@ export function createCategoryService(db: AppDatabase) {
       .update(categories)
       .set(updates)
       .where(eq(categories.slug, normalized));
+    invalidatePublicMetricsCache(db);
 
     const updated = await findBySlug(normalized);
     if (!updated) {
@@ -494,6 +499,7 @@ export function createCategoryService(db: AppDatabase) {
           .where(eq(links.category, normalized)),
         db.delete(categories).where(eq(categories.slug, normalized)),
       ]);
+      invalidatePublicMetricsCache(db);
 
       return {
         deletedSlug: normalized,
@@ -503,6 +509,7 @@ export function createCategoryService(db: AppDatabase) {
     }
 
     await db.delete(categories).where(eq(categories.slug, normalized));
+    invalidatePublicMetricsCache(db);
     return {
       deletedSlug: normalized,
       reassignedCount: 0,

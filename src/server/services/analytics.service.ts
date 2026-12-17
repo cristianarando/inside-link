@@ -13,8 +13,16 @@ import {
 } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { HUB_COVER_SUB_LINK_ID } from "@/lib/hub-appearance";
+import type { PublicSiteMetrics } from "@/lib/pro-widgets";
 import { clickEvents, links } from "../db/schema";
 import type { AppDatabase } from "./link.service";
+import {
+  getCachedPublicSiteMetrics,
+  PUBLIC_METRICS_CACHE_TTL_MS,
+  publicDiscoverableWhereSql,
+  setCachedPublicSiteMetrics,
+  type PublicSiteMetricsSnapshot,
+} from "./public-visibility";
 
 export type AnalyticsRange = "7d" | "30d" | "90d";
 
@@ -408,7 +416,12 @@ export function createAnalyticsService(db: AppDatabase) {
       ? db
           .select({ id: links.id, hubLinksJson: links.hubLinksJson })
           .from(links)
-          .where(isNotNull(links.hubLinksJson))
+          .where(
+            and(
+              isNotNull(links.hubLinksJson),
+              sql`EXISTS (SELECT 1 FROM ${clickEvents} ce WHERE ce.link_id = ${links.id} AND ce.sub_link_id IS NOT NULL AND ce.clicked_at >= ${startUtc.getTime()} AND ce.clicked_at < ${endUtc.getTime()})`,
+            ),
+          )
       : db
           .select({ id: links.id, hubLinksJson: links.hubLinksJson })
           .from(links)
@@ -747,8 +760,174 @@ export function createAnalyticsService(db: AppDatabase) {
     return summary;
   }
 
+  async function computePublicSiteMetricsSnapshot(
+    now: Date,
+  ): Promise<PublicSiteMetricsSnapshot> {
+    const nowMs = now.getTime();
+    const days = 7;
+    const startUtc = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate() - (days - 1),
+        0,
+        0,
+        0,
+        0,
+      ),
+    );
+    const endUtc = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate() + 1,
+        0,
+        0,
+        0,
+        0,
+      ),
+    );
+
+    const discoverableCondition = publicDiscoverableWhereSql(nowMs);
+    const dayExpr = sql<string>`strftime('%Y-%m-%d', ${clickEvents.clickedAt} / 1000, 'unixepoch')`;
+
+    const linkCountsQuery = db
+      .select({
+        publicLinksCount: sql<number>`COUNT(*)`,
+        hubCount: sql<number>`COALESCE(SUM(CASE WHEN ${links.type} = 'HUB' THEN 1 ELSE 0 END), 0)`,
+      })
+      .from(links)
+      .where(discoverableCondition);
+
+    const dailyClicksQuery = db
+      .select({
+        date: dayExpr,
+        count: sql<number>`COUNT(*)`,
+      })
+      .from(clickEvents)
+      .innerJoin(links, eq(clickEvents.linkId, links.id))
+      .where(
+        and(
+          isNull(clickEvents.subLinkId),
+          gte(clickEvents.clickedAt, startUtc),
+          lt(clickEvents.clickedAt, endUtc),
+          discoverableCondition,
+        ),
+      )
+      .groupBy(dayExpr)
+      .orderBy(asc(dayExpr));
+
+    const transitionBoundsQuery = db
+      .select({
+        nextStartsAt: sql<
+          number | null
+        >`MIN(CASE WHEN ${links.startsAt} > ${nowMs} THEN ${links.startsAt} END)`,
+        nextExpiresAt: sql<
+          number | null
+        >`MIN(CASE WHEN ${links.expiresAt} > ${nowMs} THEN ${links.expiresAt} END)`,
+      })
+      .from(links)
+      .where(and(eq(links.isPublic, true), eq(links.isActive, true)));
+
+    const [linkCountRows, dailyClickRows, transitionRows] = await db.batch([
+      linkCountsQuery,
+      dailyClicksQuery,
+      transitionBoundsQuery,
+    ]);
+
+    const dailyMap = new Map<string, number>();
+    for (let i = 0; i < days; i++) {
+      const d = new Date(
+        Date.UTC(
+          startUtc.getUTCFullYear(),
+          startUtc.getUTCMonth(),
+          startUtc.getUTCDate() + i,
+          0,
+          0,
+          0,
+        ),
+      );
+      dailyMap.set(toUtcDateKey(d), 0);
+    }
+
+    let clicks7d = 0;
+    for (const row of dailyClickRows) {
+      const count = Number(row.count ?? 0);
+      clicks7d += count;
+      if (row.date && dailyMap.has(row.date)) {
+        dailyMap.set(row.date, count);
+      }
+    }
+
+    const metrics: PublicSiteMetrics = {
+      publicLinksCount: Number(linkCountRows[0]?.publicLinksCount ?? 0),
+      hubCount: Number(linkCountRows[0]?.hubCount ?? 0),
+      clicks7d,
+      dailySeries7d: Array.from(dailyMap.values()),
+    };
+
+    const bounds = transitionRows[0];
+    const candidates = [nowMs + PUBLIC_METRICS_CACHE_TTL_MS, endUtc.getTime()];
+    if (bounds?.nextStartsAt !== null && bounds?.nextStartsAt !== undefined) {
+      const ts = Number(bounds.nextStartsAt);
+      if (Number.isFinite(ts) && ts > nowMs) candidates.push(ts);
+    }
+    if (bounds?.nextExpiresAt !== null && bounds?.nextExpiresAt !== undefined) {
+      const ts = Number(bounds.nextExpiresAt);
+      if (Number.isFinite(ts) && ts > nowMs) candidates.push(ts);
+    }
+
+    return {
+      metrics,
+      cachedAtMs: nowMs,
+      validUntilMs: Math.min(...candidates),
+    };
+  }
+
+  /**
+   * Dedicated public telemetry aggregation for `/` (`MetricPresenceTile`).
+   * Strictly separated from administrative `getAnalyticsSummary` and pagination limits:
+   * - Aggregates link and HUB totals directly in SQLite (`COUNT` / `SUM`) with no 50-row cap.
+   * - Filters both `links` and `click_events` (`sub_link_id IS NULL`) through the centralized
+   *   `publicDiscoverableWhereSql` predicate so private, hidden-category, noindex, cloaked,
+   *   PIN-protected, 18+, scheduled, expired, deactivated, and non-public HUB data never leak.
+   * - Caches results per database instance with automatic expiration at `startsAt`, `expiresAt`,
+   *   UTC day rollover, or mutation-triggered invalidation.
+   */
+  async function getPublicSiteMetrics(
+    input: { now?: Date; bypassCache?: boolean } = {},
+  ): Promise<PublicSiteMetrics> {
+    const now = input.now ?? new Date();
+    const nowMs = now.getTime();
+
+    if (!input.bypassCache) {
+      const cached = getCachedPublicSiteMetrics(db, nowMs);
+      if (cached) return cached;
+    }
+
+    const snapshot = await computePublicSiteMetricsSnapshot(now);
+    if (!input.bypassCache) {
+      setCachedPublicSiteMetrics(
+        db,
+        snapshot.metrics,
+        snapshot.cachedAtMs,
+        snapshot.validUntilMs,
+      );
+    }
+
+    return snapshot.metrics;
+  }
+
+  async function getPublicSiteMetricsSnapshot(
+    input: { now?: Date } = {},
+  ): Promise<PublicSiteMetricsSnapshot> {
+    return computePublicSiteMetricsSnapshot(input.now ?? new Date());
+  }
+
   return {
     getAnalyticsSummary,
+    getPublicSiteMetrics,
+    getPublicSiteMetricsSnapshot,
   };
 }
 

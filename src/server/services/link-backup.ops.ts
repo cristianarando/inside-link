@@ -26,6 +26,7 @@ import {
   toLinkBackupItem,
   validateOgMode,
 } from "./link-mappers";
+import { invalidatePublicMetricsCache } from "./public-visibility";
 
 const ImportBackupPayloadSchema = z.object({
   links: z
@@ -487,6 +488,7 @@ export async function importLinksBackupOp(
 
   if (writeQueries.length > 0) {
     await db.batch([writeQueries[0]!, ...writeQueries.slice(1)]);
+    invalidatePublicMetricsCache(db);
   }
 
   return {
