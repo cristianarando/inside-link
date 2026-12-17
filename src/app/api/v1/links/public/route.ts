@@ -23,7 +23,7 @@ export async function handleListPublicLinksGet(
     return NextResponse.json(page, {
       headers: {
         "Cache-Control":
-          "public, max-age=15, s-maxage=60, stale-while-revalidate=120",
+          "public, max-age=10, s-maxage=15, stale-while-revalidate=30",
       },
     });
   } catch (err) {

@@ -48,7 +48,10 @@ export async function handleListCategoriesGet(
   const service = deps.service ?? categoryService;
   try {
     const items = await service.listCategories();
-    return Response.json({ data: items }, { status: 200 });
+    return Response.json(
+      { data: items },
+      { status: 200, headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (err) {
     return handleCategoryError(err);
   }

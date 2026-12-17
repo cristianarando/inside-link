@@ -22,7 +22,10 @@ export async function handleGetLinkByIdGet(
         new LinkServiceError("NOT_FOUND", "Link not found"),
       );
     }
-    return Response.json(found, { status: 200 });
+    return Response.json(found, {
+      status: 200,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (err) {
     return handleLinkError(err);
   }

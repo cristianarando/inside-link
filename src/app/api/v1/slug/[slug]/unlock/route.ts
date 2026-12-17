@@ -12,7 +12,10 @@ import {
   extractSmartRoutingContext,
 } from "@/lib/smart-routing";
 import { verifyPin } from "@/server/crypto/pin";
-import { createPinUnlockCookieHeader } from "@/server/crypto/pin-token";
+import {
+  createPinUnlockCookieHeader,
+  hasValidAgeGateCookie,
+} from "@/server/crypto/pin-token";
 import {
   checkPinRateLimit,
   extractClientIdentifier,
@@ -119,6 +122,21 @@ export async function handlePinUnlockPost(
         },
       },
       { status: 400 },
+    );
+  }
+
+  if (
+    row.isAgeRestricted &&
+    !hasValidAgeGateCookie(request.headers, row.id, now)
+  ) {
+    return NextResponse.json(
+      {
+        error: {
+          code: "AGE_GATE_REQUIRED",
+          message: "Age verification required before unlocking PIN",
+        },
+      },
+      { status: 403, headers: { "Cache-Control": "private, no-store" } },
     );
   }
 

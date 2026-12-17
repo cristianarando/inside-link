@@ -11,11 +11,30 @@ function parseRange(raw: string | null): AnalyticsRange {
   return "30d";
 }
 
+export interface AnalyticsApiDeps {
+  service?: AnalyticsService;
+  checkAuth?: typeof assertAdminApiSession;
+}
+
+function isAnalyticsService(
+  value: AnalyticsService | AnalyticsApiDeps,
+): value is AnalyticsService {
+  return typeof (value as AnalyticsService).getAnalyticsSummary === "function";
+}
+
 export async function handleGetLinkAnalytics(
   request: Request,
   id: string,
-  service: AnalyticsService = analyticsService,
-): Promise<NextResponse> {
+  serviceOrDeps: AnalyticsService | AnalyticsApiDeps = {},
+): Promise<Response> {
+  const deps: AnalyticsApiDeps = isAnalyticsService(serviceOrDeps)
+    ? { service: serviceOrDeps }
+    : serviceOrDeps;
+  const checkAuth = deps.checkAuth ?? assertAdminApiSession;
+  const guard = await checkAuth(request.headers);
+  if (!guard.authorized) return guard.response;
+
+  const service = deps.service ?? analyticsService;
   const url = new URL(request.url);
   const range = parseRange(url.searchParams.get("range"));
 
@@ -24,22 +43,22 @@ export async function handleGetLinkAnalytics(
     range,
   });
 
+  const headers = { "Cache-Control": "private, no-store" };
+
   if (!summary) {
     return NextResponse.json(
       { error: { code: "NOT_FOUND", message: "Link not found" } },
-      { status: 404 },
+      { status: 404, headers },
     );
   }
 
-  return NextResponse.json({ data: summary });
+  return NextResponse.json({ data: summary }, { status: 200, headers });
 }
 
 export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  const guard = await assertAdminApiSession(request.headers);
-  if (!guard.authorized) return guard.response;
   const { id } = await context.params;
   return handleGetLinkAnalytics(request, id);
 }

@@ -8,7 +8,10 @@ import {
   safeParseHubAppearance,
 } from "@/lib/hub-appearance";
 import { HubLinkItemSchema } from "@/lib/validations/link.schema";
-import { hasValidPinUnlockCookie } from "@/server/crypto/pin-token";
+import {
+  hasValidAgeGateCookie,
+  hasValidPinUnlockCookie,
+} from "@/server/crypto/pin-token";
 import { db } from "@/server/db";
 import { links } from "@/server/db/schema";
 import { resolutionService, type AppDatabase } from "@/server/services";
@@ -80,6 +83,21 @@ export async function handleHubSubLinkClickPost(
         },
       },
       { status: 404 },
+    );
+  }
+
+  if (
+    row.isAgeRestricted &&
+    !hasValidAgeGateCookie(request.headers, row.id, now)
+  ) {
+    return NextResponse.json(
+      {
+        error: {
+          code: "AGE_GATE_REQUIRED",
+          message: "Age verification required",
+        },
+      },
+      { status: 403, headers: { "Cache-Control": "private, no-store" } },
     );
   }
 

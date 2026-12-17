@@ -61,7 +61,10 @@ export async function handleListLinksGet(
       visibility: url.searchParams.get("visibility"),
       tag: url.searchParams.get("tag"),
     });
-    return Response.json(page, { status: 200 });
+    return Response.json(page, {
+      status: 200,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (err) {
     return handleLinkError(err);
   }
