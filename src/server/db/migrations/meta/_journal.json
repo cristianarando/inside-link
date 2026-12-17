@@ -71,6 +71,13 @@
       "when": 1797100000000,
       "tag": "0009_phase4_pro_widgets",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797200000000,
+      "tag": "0010_public_metrics_indexes",
+      "breakpoints": true
     }
   ]
 }

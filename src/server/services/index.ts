@@ -17,3 +17,4 @@ export * from "./resolution.service";
 export * from "./analytics.service";
 export * from "./metadata.service";
 export * from "./settings.service";
+export * from "./public-visibility";

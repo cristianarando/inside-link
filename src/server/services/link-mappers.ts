@@ -1,4 +1,4 @@
-import { eq, sql, type SQL } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { normalizeCategorySlug } from "@/lib/categories";
 import {
@@ -22,7 +22,7 @@ import {
   HubLinkItemSchema,
   type HubLinkItem,
 } from "@/lib/validations/link.schema";
-import { categories, links, type Link } from "../db/schema";
+import { categories, type Link } from "../db/schema";
 import { LinkServiceError, type AppDatabase } from "./link-errors";
 
 export const TagsSchema = z.array(z.string());
@@ -323,6 +323,8 @@ export function toPublicLinkDTO(
     sortOrder: row.sortOrder ?? 0,
     hasPin,
     isAgeRestricted,
+    isNoindex: Boolean(row.isNoindex),
+    isCloaked: Boolean(row.isCloaked),
     isScheduled: scheduled,
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
     theme: safeParseTheme(row.themeJson),
@@ -379,17 +381,4 @@ export function toLinkBackupItem(row: Link): LinkBackupItem {
   };
 }
 
-export function notExpiredSql(nowMs: number): SQL {
-  return sql`((${links.expiresAt} IS NULL OR ${links.expiresAt} > ${nowMs}) AND (${links.maxClicks} IS NULL OR ${links.clicksCount} < ${links.maxClicks}))`;
-}
-
-export function expiredSql(nowMs: number): SQL {
-  return sql`((${links.expiresAt} IS NOT NULL AND ${links.expiresAt} <= ${nowMs}) OR (${links.maxClicks} IS NOT NULL AND ${links.clicksCount} >= ${links.maxClicks}))`;
-}
-
-export function searchSql(term: string): SQL {
-  // Escape SQLite LIKE wildcards so searches match literal characters safely.
-  const escaped = term.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-  const pattern = `%${escaped}%`;
-  return sql`(${links.slug} LIKE ${pattern} ESCAPE '\\' OR ${links.title} LIKE ${pattern} ESCAPE '\\' OR ${links.description} LIKE ${pattern} ESCAPE '\\' OR ${links.destinationUrl} LIKE ${pattern} ESCAPE '\\' OR ${links.tagsJson} LIKE ${pattern} ESCAPE '\\')`;
-}
+export { expiredSql, notExpiredSql, searchSql } from "./public-visibility";

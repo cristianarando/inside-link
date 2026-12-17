@@ -124,6 +124,8 @@ export interface PublicLinkDTO {
   sortOrder: number;
   hasPin: boolean;
   isAgeRestricted: boolean;
+  isNoindex?: boolean;
+  isCloaked?: boolean;
   isScheduled: boolean;
   startsAt: string | null;
   theme: LinkThemeOverride | null;

@@ -93,7 +93,12 @@ export function buildHomeJsonLd({
 
   const itemListElement = publicLinks
     .filter(
-      (item) => !item.hasPin && !item.isAgeRestricted && !item.isScheduled,
+      (item) =>
+        !item.hasPin &&
+        !item.isAgeRestricted &&
+        !item.isScheduled &&
+        !item.isNoindex &&
+        !item.isCloaked,
     )
     .map((item, index) => ({
       "@type": "ListItem",

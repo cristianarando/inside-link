@@ -180,6 +180,11 @@ export const clickEvents = sqliteTable(
       table.subLinkId,
       table.clickedAt,
     ),
+    index("idx_click_events_primary_window").on(
+      table.subLinkId,
+      table.clickedAt,
+      table.linkId,
+    ),
   ],
 );
 
