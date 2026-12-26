@@ -122,6 +122,26 @@ describe("Infinite Scroll Observer & Guard Logic", () => {
     expect(disconnected).toBe(true);
   });
 
+  it("ignores queued intersections after the directory filters change", () => {
+    let deliver!: () => void;
+    let calls = 0;
+    const dispose = attachInfiniteScrollObserver({
+      element: {} as Element,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      onLoadMore: () => {
+        calls++;
+      },
+      createObserver: (callback) => {
+        deliver = () => callback([{ isIntersecting: true }]);
+        return { observe() {}, disconnect() {} };
+      },
+    });
+    dispose();
+    deliver();
+    expect(calls).toBe(0);
+  });
+
   it("does not bind observer while isFetchingNextPage is true", () => {
     let observerCreated = false;
     const fakeElement = {} as Element;

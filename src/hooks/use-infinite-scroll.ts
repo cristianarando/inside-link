@@ -87,6 +87,8 @@ export function attachInfiniteScrollObserver(params: {
   observer.observe(element);
 
   return () => {
+    // Ignore callbacks already queued when the filters changed.
+    triggeredInCycle = true;
     observer.disconnect();
   };
 }

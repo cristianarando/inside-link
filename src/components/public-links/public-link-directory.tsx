@@ -169,6 +169,7 @@ export function PublicLinkDirectory({
   const debouncedQuery = useDebouncedValue(searchQuery, 300);
   const isInitialLoading =
     loadState === "loading" || searchQuery.trim() !== debouncedQuery.trim();
+  const nextPageRequest = useRef<AbortController | null>(null);
   const isFirstFetchEffectRef = useRef(true);
   const hasMountedUrlSyncRef = useRef(false);
 
@@ -238,6 +239,15 @@ export function PublicLinkDirectory({
     window.history.replaceState(null, "", nextUrl);
   }, [category, kindFilter, activeTag, debouncedQuery]);
 
+  // A cursor only belongs to the filter set that issued it.
+  useEffect(() => {
+    setIsFetchingNextPage(false);
+    return () => {
+      nextPageRequest.current?.abort();
+      nextPageRequest.current = null;
+    };
+  }, [buildPublicQueryUrl]);
+
   useEffect(() => {
     if (isFirstFetchEffectRef.current) {
       isFirstFetchEffectRef.current = false;
@@ -269,14 +279,25 @@ export function PublicLinkDirectory({
   }, [buildPublicQueryUrl, retry]);
 
   const handleLoadMore = useCallback(async () => {
-    if (!hasNextPage || !nextCursor || isFetchingNextPage || isInitialLoading) {
+    if (
+      !hasNextPage ||
+      !nextCursor ||
+      nextPageRequest.current ||
+      isFetchingNextPage ||
+      isInitialLoading
+    ) {
       return;
     }
+    const controller = new AbortController();
+    nextPageRequest.current = controller;
     setIsFetchingNextPage(true);
     try {
-      const res = await fetch(buildPublicQueryUrl(nextCursor));
+      const res = await fetch(buildPublicQueryUrl(nextCursor), {
+        signal: controller.signal,
+      });
       if (!res.ok) return;
       const page = (await res.json()) as PaginatedResult<PublicLinkDTO>;
+      if (controller.signal.aborted) return;
       setItems((prev) => {
         const seen = new Set(prev.map((i) => i.slug));
         const nextItems = page.items.filter((i) => !seen.has(i.slug));
@@ -284,8 +305,13 @@ export function PublicLinkDirectory({
       });
       setNextCursor(page.nextCursor);
       setHasNextPage(page.hasNextPage);
+    } catch (err) {
+      if (!controller.signal.aborted) throw err;
     } finally {
-      setIsFetchingNextPage(false);
+      if (nextPageRequest.current === controller) {
+        nextPageRequest.current = null;
+        setIsFetchingNextPage(false);
+      }
     }
   }, [
     hasNextPage,
