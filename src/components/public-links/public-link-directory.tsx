@@ -164,7 +164,10 @@ export function PublicLinkDirectory({
   useEffect(() => {
     setShowThumbnails(settings.showProjectThumbnails ?? true);
   }, [settings.showProjectThumbnails]);
-  const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
+  const [nextPageState, setNextPageState] = useState<
+    "idle" | "loading" | "error"
+  >("idle");
+  const isFetchingNextPage = nextPageState === "loading";
 
   const debouncedQuery = useDebouncedValue(searchQuery, 300);
   const isInitialLoading =
@@ -241,7 +244,7 @@ export function PublicLinkDirectory({
 
   // A cursor only belongs to the filter set that issued it.
   useEffect(() => {
-    setIsFetchingNextPage(false);
+    setNextPageState("idle");
     return () => {
       nextPageRequest.current?.abort();
       nextPageRequest.current = null;
@@ -290,12 +293,12 @@ export function PublicLinkDirectory({
     }
     const controller = new AbortController();
     nextPageRequest.current = controller;
-    setIsFetchingNextPage(true);
+    setNextPageState("loading");
     try {
       const res = await fetch(buildPublicQueryUrl(nextCursor), {
         signal: controller.signal,
       });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`Page request failed (${res.status})`);
       const page = (await res.json()) as PaginatedResult<PublicLinkDTO>;
       if (controller.signal.aborted) return;
       setItems((prev) => {
@@ -305,13 +308,12 @@ export function PublicLinkDirectory({
       });
       setNextCursor(page.nextCursor);
       setHasNextPage(page.hasNextPage);
-    } catch (err) {
-      if (!controller.signal.aborted) throw err;
+      setNextPageState("idle");
+    } catch {
+      if (!controller.signal.aborted) setNextPageState("error");
     } finally {
-      if (nextPageRequest.current === controller) {
+      if (nextPageRequest.current === controller)
         nextPageRequest.current = null;
-        setIsFetchingNextPage(false);
-      }
     }
   }, [
     hasNextPage,
@@ -324,7 +326,7 @@ export function PublicLinkDirectory({
   const { sentinelRef } = useInfiniteScroll({
     hasNextPage,
     isFetchingNextPage,
-    disabled: isInitialLoading,
+    disabled: isInitialLoading || nextPageState === "error",
     onLoadMore: handleLoadMore,
   });
 
@@ -675,13 +677,6 @@ export function PublicLinkDirectory({
                 Show all public links
               </button>
             ) : null}
-            {hasNextPage && (
-              <div
-                ref={sentinelRef}
-                aria-hidden="true"
-                className="h-6 w-full"
-              />
-            )}
           </div>
         ) : layout === "grouped" ? (
           groupedSections.length > 0 ? (
@@ -696,14 +691,6 @@ export function PublicLinkDirectory({
                 onCopy={handleCopyShortLink}
                 onTagClick={handleTagClick}
               />
-
-              {hasNextPage && (
-                <div
-                  ref={sentinelRef}
-                  aria-hidden="true"
-                  className="h-6 w-full"
-                />
-              )}
             </>
           ) : (
             <div className="il-themed-card rounded-2xl border p-10 text-center">
@@ -713,13 +700,6 @@ export function PublicLinkDirectory({
               <p className="il-text-muted mt-1 text-xs">
                 Select a category or search to explore additional resources.
               </p>
-              {hasNextPage && (
-                <div
-                  ref={sentinelRef}
-                  aria-hidden="true"
-                  className="h-6 w-full"
-                />
-              )}
             </div>
           )
         ) : (
@@ -753,16 +733,25 @@ export function PublicLinkDirectory({
                   <Skeleton key={`pub-sk-${i}`} className="h-36 w-full" />
                 ))}
             </div>
-
-            {hasNextPage && (
-              <div
-                ref={sentinelRef}
-                aria-hidden="true"
-                className="h-6 w-full"
-              />
-            )}
           </>
         )}
+        {!isInitialLoading &&
+          loadState === "ready" &&
+          hasNextPage &&
+          (nextPageState === "error" ? (
+            <div className="il-text-muted flex flex-wrap items-center justify-center gap-3 py-4 text-sm">
+              <span role="alert">Couldn’t load more links.</span>
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                className="il-accent-btn cursor-pointer rounded-xl px-4 py-2 font-semibold"
+              >
+                Retry loading more
+              </button>
+            </div>
+          ) : (
+            <div ref={sentinelRef} aria-hidden="true" className="h-6 w-full" />
+          ))}
       </div>
 
       <ProWidgetsBottomDock settings={settings} />
