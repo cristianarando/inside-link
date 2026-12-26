@@ -28,6 +28,7 @@ import {
   SEEDED_CATEGORY_MAP,
   type DefaultCategorySlug,
 } from "@/lib/categories";
+import { directoryUrl } from "@/lib/directory-url";
 import { getCanonicalHost } from "@/lib/env";
 import {
   DEFAULT_PRO_WIDGETS_CONFIG,
@@ -228,10 +229,7 @@ export function PublicLinkDirectory({
     if (kindFilter !== "all") params.set("kind", kindFilter);
     if (activeTag) params.set("tag", activeTag);
     if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
-    const qs = params.toString();
-    const nextUrl = qs
-      ? `${window.location.pathname}?${qs}`
-      : window.location.pathname;
+    const nextUrl = directoryUrl(new URL(window.location.href), params);
     window.history.replaceState(null, "", nextUrl);
   }, [category, kindFilter, activeTag, debouncedQuery]);
 
