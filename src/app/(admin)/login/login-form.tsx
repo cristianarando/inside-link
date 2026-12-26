@@ -103,7 +103,7 @@ export default function LoginForm() {
         <div className="mt-8 border-t border-zinc-800/80 pt-4 text-center">
           <a
             href={portfolioUrl}
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-500 transition hover:text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50 rounded-md px-1"
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-300 transition hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/50 rounded-md px-1"
           >
             <ArrowLeft className="h-3 w-3" />
             Back to {portfolioHost}
