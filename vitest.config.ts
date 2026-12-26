@@ -9,6 +9,8 @@ if (fs.existsSync(".env")) {
 export default defineConfig({
   test: {
     globals: true,
+    // Keep URL expectations stable when a developer uses a local canonical origin.
+    env: { NEXT_PUBLIC_CANONICAL_URL: "https://links.cristianarando.dev" },
     environment: "node",
     pool: "threads",
     include: ["tests/**/*.test.ts", "tests/e2e/**/*.spec.ts"],

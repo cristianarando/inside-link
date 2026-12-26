@@ -6,7 +6,7 @@
 [![Drizzle ORM](https://img.shields.io/badge/Drizzle_ORM-0.45.4-C5F74F?style=flat&logo=drizzle)](https://orm.drizzle.team/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com/)
 [![Better-Auth](https://img.shields.io/badge/Auth-Better--Auth%20GitHub-purple?style=flat)](https://www.better-auth.com/)
-[![Vitest](https://img.shields.io/badge/Tests-129%20Passing-success?style=flat&logo=vitest)](https://vitest.dev/)
+[![CI](https://github.com/cristianarando/inside-link/actions/workflows/ci.yml/badge.svg)](https://github.com/cristianarando/inside-link/actions/workflows/ci.yml)
 [![Status](https://img.shields.io/badge/Production-links.cristianarando.dev-emerald?style=flat)](https://links.cristianarando.dev/)
 
 **InsideLink v2** is a self-hosted, single-owner shortlink engine, compact neutral project HUB micro-landing platform (`type = 'HUB'`), visual theme & appearance studio, QR code generator, privacy-aware Open Graph/SEO publisher, and 3-tier Grouped / Bento directory deployed standalone on **`https://links.cristianarando.dev`** alongside **`https://cristianarando.dev`**.
@@ -110,7 +110,7 @@ flowchart TD
 | **Authentication**            | Better-Auth (`1.7.x`)                                                     | Single-owner GitHub OAuth (`ALLOWED_GITHUB_ID` fail-closed guard)                                 |
 | **Styling & UI**              | Tailwind CSS v4 + Lucide React                                            | Obsidian dark-only design system, 6 presets, Grouped / Bento / Grid / List layouts                |
 | **Validation & Security**     | Zod + `ulidx` + `node:crypto`                                             | Monotonic ULIDs, strict URL/slug validation, SSRF guards, `scrypt` & `HMAC-SHA256`                |
-| **Testing & Quality Gates**   | Vitest (`129` tests / `32` suites) + ESLint 9 + Prettier + TypeScript 5.9 | Unit, `:memory:` SQLite integration, E2E route specs, strict typechecking                         |
+| **Testing & Quality Gates**   | Vitest + ESLint 9 + Prettier + TypeScript 5.9 | Unit, `:memory:` SQLite integration, E2E route specs, strict typechecking                         |
 
 ---
 
@@ -194,7 +194,7 @@ Available local routes:
 | **Production Build** | `pnpm build`                         | Builds Next.js App Router bundle and `src/proxy.ts`                                              |
 | **Start Production** | `pnpm start`                         | Runs the compiled production server                                                              |
 | **Verify CI**        | `pnpm verify:ci`                     | Runs full CI verification pipeline (`format:check`, `lint`, `next typegen`, `typecheck`, `test`) |
-| **Test Suite**       | `pnpm test` (`pnpm exec vitest run`) | Runs all `32` Vitest suites (`129` unit, `:memory:` integration & E2E tests)                     |
+| **Test Suite**       | `pnpm test` (`pnpm exec vitest run`) | Runs Vitest unit, in-memory integration and E2E tests                     |
 | **Test Watch**       | `pnpm test:watch`                    | Runs Vitest in interactive watch mode                                                            |
 | **Typecheck**        | `pnpm typecheck`                     | Strict `tsc --noEmit` verification                                                               |
 | **Lint**             | `pnpm lint`                          | Runs ESLint 9 across `src` and `tests`                                                           |
