@@ -109,7 +109,7 @@ function normalizeInitialKind(initialKind?: string): LinkType | "all" {
 }
 
 export interface PublicLinkDirectoryProps {
-  initialPage: PaginatedResult<PublicLinkDTO>;
+  initialPage: PaginatedResult<PublicLinkDTO> | null;
   publicCategories?: PublicCategoryDTO[];
   siteSettings?: SiteSettingsDTO;
   publicMetrics?: PublicSiteMetrics;
@@ -133,12 +133,12 @@ export function PublicLinkDirectory({
   const layout: DirectoryLayout = settings.directoryLayout ?? "grouped";
   const canonicalHost = getCanonicalHost();
 
-  const [items, setItems] = useState<PublicLinkDTO[]>(initialPage.items);
+  const [items, setItems] = useState<PublicLinkDTO[]>(initialPage?.items ?? []);
   const [nextCursor, setNextCursor] = useState<string | null>(
-    initialPage.nextCursor,
+    initialPage?.nextCursor ?? null,
   );
   const [hasNextPage, setHasNextPage] = useState<boolean>(
-    initialPage.hasNextPage,
+    initialPage?.hasNextPage ?? false,
   );
 
   const [category, setCategory] = useState<string>(() =>
@@ -156,7 +156,10 @@ export function PublicLinkDirectory({
   const [showThumbnails, setShowThumbnails] = useState<boolean>(
     settings.showProjectThumbnails ?? true,
   );
-  const [isInitialLoading, setIsInitialLoading] = useState(false);
+  const [loadState, setLoadState] = useState<"ready" | "loading" | "error">(
+    initialPage ? "ready" : "error",
+  );
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     setShowThumbnails(settings.showProjectThumbnails ?? true);
@@ -164,6 +167,8 @@ export function PublicLinkDirectory({
   const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
 
   const debouncedQuery = useDebouncedValue(searchQuery, 300);
+  const isInitialLoading =
+    loadState === "loading" || searchQuery.trim() !== debouncedQuery.trim();
   const isFirstFetchEffectRef = useRef(true);
   const hasMountedUrlSyncRef = useRef(false);
 
@@ -175,7 +180,7 @@ export function PublicLinkDirectory({
     }
 
     const counts = new Map<string, number>();
-    for (const item of initialPage.items) {
+    for (const item of initialPage?.items ?? []) {
       counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
     }
     return Array.from(counts.entries())
@@ -193,7 +198,7 @@ export function PublicLinkDirectory({
       .sort(
         (a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug),
       );
-  }, [publicCategories, initialPage.items]);
+  }, [publicCategories, initialPage]);
 
   const categoryMetaMap = useMemo(() => {
     const map = new Map<string, PublicCategoryDTO>();
@@ -240,25 +245,28 @@ export function PublicLinkDirectory({
     }
 
     const controller = new AbortController();
-    setIsInitialLoading(true);
+    setLoadState("loading");
+    setItems([]);
+    setNextCursor(null);
+    setHasNextPage(false);
 
     fetch(buildPublicQueryUrl(null), { signal: controller.signal })
       .then(async (res) => {
-        if (!res.ok) return;
+        if (!res.ok)
+          throw new Error(`Directory request failed (${res.status})`);
         const page = (await res.json()) as PaginatedResult<PublicLinkDTO>;
+        if (controller.signal.aborted) return;
         setItems(page.items);
         setNextCursor(page.nextCursor);
         setHasNextPage(page.hasNextPage);
+        setLoadState("ready");
       })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setIsInitialLoading(false);
-        }
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadState("error");
       });
 
     return () => controller.abort();
-  }, [buildPublicQueryUrl]);
+  }, [buildPublicQueryUrl, retry]);
 
   const handleLoadMore = useCallback(async () => {
     if (!hasNextPage || !nextCursor || isFetchingNextPage || isInitialLoading) {
@@ -572,10 +580,12 @@ export function PublicLinkDirectory({
                   </button>
                 </span>
               ) : null}
-              <span className="il-text-muted">
-                Showing {visibleItems.length}{" "}
-                {visibleItems.length === 1 ? "link" : "links"}
-              </span>
+              {!isInitialLoading && loadState === "ready" && (
+                <span className="il-text-muted" role="status">
+                  Showing {visibleItems.length}{" "}
+                  {visibleItems.length === 1 ? "link" : "links"}
+                </span>
+              )}
             </div>
 
             {hasActiveFilters ? (
@@ -604,6 +614,22 @@ export function PublicLinkDirectory({
                 )}
               />
             ))}
+          </div>
+        ) : loadState === "error" ? (
+          <div
+            role="alert"
+            className="il-themed-card rounded-2xl border p-8 text-center"
+          >
+            <p className="il-text-primary text-sm">
+              Couldn’t load the links. Please try again.
+            </p>
+            <button
+              type="button"
+              className="il-accent-btn mt-4 cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold"
+              onClick={() => setRetry((n) => n + 1)}
+            >
+              Retry
+            </button>
           </div>
         ) : visibleItems.length === 0 ? (
           <div className="il-themed-card rounded-2xl border p-10 text-center">

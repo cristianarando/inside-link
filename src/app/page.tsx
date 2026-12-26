@@ -12,11 +12,7 @@ import { CategorySlugSchema } from "@/lib/categories";
 import { env, getCanonicalUrl } from "@/lib/env";
 import { buildDirectoryBackgroundLayers } from "@/lib/hub-treatments";
 import { resolveThemeTokens, themeTokensToCssVars } from "@/lib/themes";
-import type {
-  PaginatedResult,
-  PublicCategoryDTO,
-  PublicLinkDTO,
-} from "@/lib/types/link-dto";
+import type { PublicCategoryDTO } from "@/lib/types/link-dto";
 import { categoryService, linkService } from "@/server/services";
 import { getCachedPublicSiteMetricsForPage } from "@/server/services/cached-public-metrics";
 import { getCachedSiteSettings } from "@/server/services/cached-site-settings";
@@ -159,13 +155,7 @@ export default async function PublicLinksPage({
         type: normalizedKind || undefined,
         tag: initialTag || undefined,
       })
-      .catch(
-        (): PaginatedResult<PublicLinkDTO> => ({
-          items: [],
-          nextCursor: null,
-          hasNextPage: false,
-        }),
-      ),
+      .catch(() => null),
     shouldComputeMetrics
       ? getCachedPublicSiteMetricsForPage()
       : Promise.resolve(undefined),
@@ -178,7 +168,7 @@ export default async function PublicLinksPage({
     canonicalUrl,
     portfolioUrl,
     siteSettings,
-    publicLinks: initialPage.items,
+    publicLinks: initialPage?.items ?? [],
   });
 
   const tokens = siteSettings.resolvedTheme ?? resolveThemeTokens(siteSettings);
